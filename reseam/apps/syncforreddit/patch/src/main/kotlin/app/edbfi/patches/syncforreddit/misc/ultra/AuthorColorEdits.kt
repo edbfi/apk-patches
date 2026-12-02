@@ -170,9 +170,12 @@ internal fun PatchRuntime.resolveAuthorColorEdits(): () -> Unit {
             opcode(Opcode.MOVE)
             then { opcode(Opcode.GOTO) }
             then { opcode(Opcode.MOVE) }
-        }.captureAs("hasPaint", Type.Boolean)
+        }
         .next { calls(readAuthor) }
         .captureArgumentAs("comment", 0)
+    // The unpainted path's flag write. The painted path jumps past it to the join, so code after it runs only
+    // when Sync applied no paint.
+    val unpainted = join.previous { opcode(Opcode.MOVE) }.captureAs("hasPaint", Type.Boolean)
 
     val end = authorEnd.index
     val span = nativePaint.index
@@ -247,16 +250,13 @@ internal fun PatchRuntime.resolveAuthorColorEdits(): () -> Unit {
                 returnVoid()
             }
         }
-        join.before {
-            val hasPaint = capture("hasPaint")
-            whenFalse(hasPaint) {
-                val color = AuthorColors.savedColor(capture("comment").call(readAuthor))
-                whenNotNull(color) {
-                    val rgb = color.callVirtual("java.lang.Integer", "intValue", "()I")
-                    val pill = newInstance(roundedSpan.descriptor, "(I)V", rgb)
-                    capture("builder").call(setSpan, pill, capture("start"), capture("end"), capture("flags"))
-                    hasPaint.assign(bool(true))
-                }
+        unpainted.after {
+            val color = AuthorColors.savedColor(capture("comment").call(readAuthor))
+            whenNotNull(color) {
+                val rgb = color.callVirtual("java.lang.Integer", "intValue", "()I")
+                val pill = newInstance(roundedSpan.descriptor, "(I)V", rgb)
+                capture("builder").call(setSpan, pill, capture("start"), capture("end"), capture("flags"))
+                capture("hasPaint").assign(bool(true))
             }
         }
         ultraSettings.after {

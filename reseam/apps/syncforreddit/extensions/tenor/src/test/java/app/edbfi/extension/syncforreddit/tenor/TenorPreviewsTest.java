@@ -34,7 +34,7 @@ public final class TenorPreviewsTest {
     }
 
     @Test
-    public void postSkipsSensitiveAndAlreadyProvidedThumbnails() {
+    public void postSkipsSensitiveAndAlreadyProvidedThumbnails() throws Exception {
         JSONObject post = new JSONObject().put("url", PAGE.toString());
         assertNotNull(TenorPreviews.postModel(post, null));
         assertEquals("existing", TenorPreviews.postModel(post, "existing"));
