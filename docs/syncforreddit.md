@@ -14,38 +14,31 @@ Patches for Sync for Reddit, package `com.laurencedawson.reddit_sync`, for use w
 | Patch | What it does | Default |
 | --- | --- | --- |
 | Disable ads | Removes ads and the ad consent form, and keeps the ad SDKs from starting. | On |
-| Disable Sync for Lemmy bottom sheet | Removes the Sync for Lemmy promotion that shows at every start. † | On |
-| Enable Sync Ultra † | Enables the Sync Ultra features that work without Sync's servers, and loads website previews on the device. † | On |
+| Disable Sync for Lemmy bottom sheet | Removes the Sync for Lemmy promotion that shows at every start. | On |
+| Enable Sync Ultra | Enables the Sync Ultra features that work without Sync's servers, and loads website previews on the device. † | On |
 | Fix /s/ links | Opens Reddit share links (/s/) as the post they point to, from the app and from other apps. | On |
 | Fix galleries | Fixes Reddit galleries failing to open. † | On |
-| Fix Imgur | Fixes Imgur albums failing to open, album previews in comments and posts staying blank, and Imgur uploads failing. † | On † |
-| Fix Other discussions | Fixes "Other discussions" failing to load, by searching Reddit for the link instead. † | On |
+| Fix Imgur | Fixes Imgur albums failing to open, album previews in comments and posts staying blank, and Imgur uploads failing. | On |
+| Fix Other discussions | Fixes "Other discussions" failing to load, by searching Reddit for the link instead. | On |
 | Fix post thumbnails | Fixes post thumbnails not loading. | On |
-| Fix Redgifs | Fixes Redgifs videos not loading, Enhanced autoplay's included. † | On |
-| Fix Tenor previews | Fixes previews of Tenor links in comments and posts staying blank. † | On |
+| Fix Redgifs | Fixes Redgifs videos not loading, Enhanced autoplay's included. | On |
+| Fix Tenor previews | Fixes previews of Tenor links in comments and posts staying blank. | On |
 | Fix video downloads | Fixes downloaded Reddit videos having only audio. | On |
-| Fix View more comments | Fixes "View more" not loading further comments. † | On |
-| Hide Gfycat link previews | Hides the blank previews of Gfycat links in comments and posts. Gfycat shut down in 2023. † | On |
-| Spoof client | Restores login and browsing by using another app's Reddit OAuth client. † | On |
-| Use /user/ endpoint | Requests user profiles from /user/ instead of /u/. Not needed today: Reddit redirects /u/ to /user/, and the app follows the redirect. † | Off |
+| Fix View more comments | Fixes "View more" not loading further comments. | On |
+| Hide Gfycat link previews | Hides the blank previews of Gfycat links in comments and posts. Gfycat shut down in 2023. | On |
+| Spoof client | Restores login and browsing by using another app's Reddit OAuth client. | On |
+| Use /user/ endpoint | Requests user profiles from /user/ instead of /u/. Not needed today: Reddit redirects /u/ to /user/, and the app follows the redirect. | Off |
 
 † Differs in an edition. Its section below says how.
 
-## Known issues
+## Options
 
-- **"Other discussions" can miss a post of the same link, or show a post of a different one.** It searches Reddit for the link.
-
-<details>
-<summary>Morphe</summary>
-
-### Options
-
-#### Fix Imgur
+### Fix Imgur
 
 `Imgur client ID` sets the Imgur client the app uses. Change it only if Imgur stops accepting RedReader's public one,
 whose quota every RedReader user shares too.
 
-#### Spoof client
+### Spoof client
 
 `OAuth client ID`, `Redirect URI` and `User-Agent` set the Reddit client the app logs in with. Change them only if
 Reddit stops accepting [RedReader](https://github.com/QuantumBadger/RedReader)'s public client, whose rate limit every
@@ -54,6 +47,13 @@ RedReader user shares:
 1. Set all three to another "installed app" client: its client ID, the redirect URI registered for that ID, and the
    User-Agent that app sends.
 2. Remove your accounts in Sync and add them again: their tokens belong to the old client.
+
+## Known issues
+
+- **"Other discussions" can miss a post of the same link, or show a post of a different one.** It searches Reddit for the link.
+
+<details>
+<summary>Morphe</summary>
 
 ### Known issues
 
@@ -74,47 +74,13 @@ RedReader user shares:
 
 | Patch | What differs | In Reseam |
 | --- | --- | --- |
-| Disable Sync for Lemmy bottom sheet | What it does | Prevents the Sync for Lemmy bottom sheet from opening at startup. |
-| Enable Sync Ultra | Name | Fix website previews and hide retired cloud backup |
-| Enable Sync Ultra | What it does | Loads eligible website previews directly in comments and link options. Hides retired cloud backup controls and the Pushshift comment restore action. Keeps local backup and restore available. Stores user tags and lets guests color comment authors on the device. Lets guests extract selectable text from images on the device. Lets guests translate comments and text posts on the device. |
+| Enable Sync Ultra | What it does | Enables Sync Ultra's local tags, author colors, text extraction and translation, loads website previews on the device, and hides the retired cloud backup and comment restore. |
 | Fix galleries | What it does | Restores loading Reddit galleries from the post listing. |
-| Fix Imgur | What it does | Loads Imgur albums and covers and uploads images through the Imgur API. |
-| Fix Imgur | Default | Off |
-| Fix Imgur | Option `Imgur client ID` (`imgurClientId`): default | none |
-| Fix Other discussions | What it does | Fixes “Other discussions” failing to load, by searching Reddit for the link instead. |
-| Fix Redgifs | What it does | Opens RedGIFs clips in the public embedded player and uses available Reddit video previews for Enhanced autoplay. |
-| Fix Tenor previews | What it does | Loads missing Tenor thumbnails from public GIF pages. |
-| Fix View more comments | What it does | Fixes “View more” not loading further comments. |
-| Hide Gfycat link previews | What it does | Hides broken Gfycat link previews. |
-| Spoof client | What it does | Uses your own Reddit OAuth registration when all three options are set. Leaves the app’s configuration in place when they are blank. |
-| Spoof client | Option `OAuth client ID` (`clientId`): default | none |
-| Spoof client | Option `OAuth client ID` (`clientId`): required | no |
-| Spoof client | Option `Redirect URI` (`redirectUri`): default | none |
-| Spoof client | Option `Redirect URI` (`redirectUri`): required | no |
-| Spoof client | Option `User-Agent` (`userAgent`): default | none |
-| Spoof client | Option `User-Agent` (`userAgent`): required | no |
-| Use /user/ endpoint | What it does | Requests user profiles from /user/ instead of /u/. |
 
-### Options
+### Imgur
 
-#### Fix Imgur
-
-`Imgur client ID` identifies an Imgur application you are authorized to use. Reseam stores the ID in the
-patched APK for viewing albums, fetching covers and uploading editor attachments. A gallery link to a
-single image opens in the native viewer. Each upload returns its own link for insertion into the draft.
-
-#### Spoof client
-
-Set all three patch-time options together for your own Reddit installed-app registration.
-
-- `OAuth client ID` is the public ID from your registration.
-- `Redirect URI` is the exact registered HTTP(S) or app callback URI. Use a URI without a fragment.
-- `User-Agent` describes your app and identifies its operator.
-
-Leave all three blank to keep Sync’s shipped OAuth configuration. If you switch registrations, remove each
-existing account from Sync’s account picker before adding it again. Sync checks for duplicate account names,
-and the old tokens belong to the previous registration. A cached guest token can stay in use until it expires.
-Live Reddit sign-in and browsing with a custom registration still need verification.
+A gallery link to a single image opens in the native viewer. Each upload returns its own link for insertion into the
+draft.
 
 ### RedGIFs links
 

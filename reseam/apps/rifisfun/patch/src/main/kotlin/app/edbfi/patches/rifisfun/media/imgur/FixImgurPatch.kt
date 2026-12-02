@@ -4,12 +4,11 @@ package app.edbfi.patches.rifisfun.media.imgur
 
 import app.edbfi.extension.shared.imgur.bindings.Imgur
 import app.edbfi.patches.rifisfun.RifPatchStrings
-import app.edbfi.patches.rifisfun.misc.medialinks.openLink
+import app.edbfi.patches.rifisfun.links.medialinks.openLink
 import app.edbfi.patches.rifisfun.rifIsFun
 import app.reseam.patch.Type
 import app.reseam.patch.before
 import app.reseam.patch.classTarget
-import app.reseam.patch.dex.stringValue
 import app.reseam.patch.method
 import app.reseam.patch.patch
 import app.reseam.patch.replace
@@ -68,19 +67,18 @@ val fixImgur = patch(RifPatchStrings.fixImgur) {
         "imgurClientId",
         RifPatchStrings.imgurClientId,
         RifPatchStrings.imgurClientIdDescription,
+        // rif's own Imgur client, which Imgur still accepts with its full quota.
+        default = "4d7e2f74f1a519c",
+        required = true,
     )
 
     execute {
-        val override = options.getOrNull(clientId)?.trim()?.takeIf { it.isNotEmpty() }
+        val id = options[clientId].trim()
         albumUrl.method
         albumHeaders.method
-        val coverMethods = listOf(albumCover.method, galleryCover.method)
+        albumCover.method
+        galleryCover.method
         openLink.method
-        val id = override ?: coverMethods.map { method ->
-            // Keep this package's existing Imgur authorization in the same album and cover feature.
-            method.instructions.mapNotNull { it.stringValue }
-                .single { it.startsWith(CLIENT_ID_PREFIX) }.removePrefix(CLIENT_ID_PREFIX)
-        }.distinct().single()
         require(validClientId.matches(id)) { "Enter an authorized Imgur client ID." }
 
         albumUrl.replace { returnValue(Imgur.albumUri(param(0), param(1))) }

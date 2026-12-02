@@ -172,6 +172,10 @@ def check(app: App) -> None:
         if "reseam_id" in patch:
             require(isinstance(patch["reseam_id"], str) and patch["reseam_id"] not in reseam_ids,
                     f"{label}: bad or repeated reseam_id")
+            # Reseam's patch id is the Kotlin package and property, so its package follows the catalog's area and id.
+            prefix = f'app.edbfi.patches.{app.id}.{patch["area"]}.{patch["id"]}.'
+            require(patch["reseam_id"].startswith(prefix) and patch["reseam_id"][len(prefix):].isidentifier(),
+                    f"{label}: reseam_id must be {prefix}<property>")
             reseam_ids.add(patch["reseam_id"])
         options = {}
         for option in patch.get("option", []):

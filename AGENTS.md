@@ -121,8 +121,9 @@ All trees follow the naming and matching rules. Use the Reseam section for its l
   doesn't. `scripts/catalog/catalog.py` documents the schema and checks it.
 - Each edition's check compares its built bundle with the catalog and its README column with
   `scripts/catalog/parity.py`: Morphe matches patches by name, which Morphe Manager stores selections under, and
-  Reseam by manifest id. Only patches users see count. A change to a patch's name, description, default, versions or
-  options changes the catalog in the same commit, and the page is rendered again.
+  Reseam by manifest id, which must be `app.edbfi.patches.<app>.<area>.<id>.<property>`. Only patches users see count.
+  A change to a patch's name, description, default, versions or options changes the catalog in the same commit, and
+  the page is rendered again.
 - Keep the product name "edbfi patches" (`apk-patches` for the repository). Morphe's NOTICE forbids "Morphe" in a
   project, bundle or product name; secondary wording such as "for use with Morphe" is fine.
 
