@@ -145,7 +145,7 @@ reseam-check: reseam-build
         exit 1
     fi
     test ! -e "$scratch/wrong-site/patches.json"
-    python3 scripts/reseam-check-docs.py reseam/build/reseam/unsigned/edbfi-patches.reseam
+    python3 scripts/catalog/parity.py reseam reseam/build/reseam/unsigned/edbfi-patches.reseam
 
 # Apply the local Reseam bundle to a clean APK and sign with the shared test certificate
 [positional-arguments]

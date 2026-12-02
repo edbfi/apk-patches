@@ -1,0 +1,322 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# rif is fun's patches. scripts/catalog/render.py writes docs/rifisfun.md from this file, and each edition's build
+# checks its bundle against it with scripts/catalog/parity.py. See AGENTS.md, Catalog.
+
+[app]
+name = "rif is fun"
+package = "com.andrewshu.android.reddit"
+
+[app.compatibility]
+morphe = { label = "Tested version", versions = ["5.6.22"] }
+reseam = { label = "Compatible version", versions = ["5.6.22"], codes = [4622] }
+
+[[patch]]
+id = "disableads"
+area = "ads"
+name = "Disable ads"
+description = "Removes ads and the ad consent form, and keeps the ad SDKs from starting."
+default = true
+ecosystems = ["morphe", "reseam"]
+reseam_id = "app.edbfi.patches.rifisfun.ads.disable.disableAds"
+
+[[patch]]
+id = "goldenplatinum"
+area = "features"
+name = "Enable golden platinum"
+description = "Enables the golden platinum features that work without rif's servers, and makes the ads setting switch only ads."
+default = true
+ecosystems = ["morphe", "reseam"]
+reseam_id = "app.edbfi.patches.rifisfun.misc.goldenplatinum.goldenPlatinum"
+
+[[patch.difference]]
+ecosystem = "reseam"
+field = "name"
+value = "Hide retired service controls"
+
+[[patch.difference]]
+ecosystem = "reseam"
+field = "description"
+value = "Makes the ads checkbox control ad placement independently of Cards, native albums and folder themes. Hides disabled Synccit and new-post notification settings, new subscriptions, and the remote theme catalog."
+
+[[patch]]
+id = "sharelinks"
+area = "links"
+name = "Fix /s/ links"
+description = "Opens Reddit share links (/s/) as the post they point to, from the app and from other apps."
+default = true
+ecosystems = ["morphe", "reseam"]
+reseam_id = "app.edbfi.patches.rifisfun.misc.sharelinks.fixShareLinks"
+
+[[patch]]
+id = "galleries"
+area = "media"
+name = "Fix galleries"
+description = "Fixes Reddit galleries and inline Reddit videos failing to load, including gallery images Reddit marks as failed."
+default = true
+ecosystems = ["morphe", "reseam"]
+reseam_id = "app.edbfi.patches.rifisfun.media.galleries.fixGalleries"
+
+[[patch.difference]]
+ecosystem = "reseam"
+field = "description"
+value = "Restores Reddit gallery and inline video lookup and uses available previews for failed gallery images."
+
+[[patch]]
+id = "imgur"
+area = "media"
+name = "Fix Imgur"
+description = "Fixes Imgur albums and album thumbnails failing to load, and links with a title in them."
+default = true
+ecosystems = ["morphe", "reseam"]
+reseam_id = "app.edbfi.patches.rifisfun.media.imgur.fixImgur"
+
+[[patch.option]]
+id = "imgurclientid"
+title = "Imgur client ID"
+type = "string"
+default = "4d7e2f74f1a519c"
+required = true
+keys = { morphe = "Imgur client ID", reseam = "imgurClientId" }
+
+[[patch.difference]]
+ecosystem = "reseam"
+field = "description"
+value = "Loads Imgur albums and covers through the Imgur API and opens titled album links."
+
+[[patch.difference]]
+ecosystem = "reseam"
+option = "imgurclientid"
+field = "default"
+absent = true
+
+[[patch.difference]]
+ecosystem = "reseam"
+option = "imgurclientid"
+field = "required"
+value = false
+
+[patch.options_text]
+morphe = """
+`Imgur client ID` sets the Imgur client the app loads albums with. Change it only if Imgur stops accepting the app's
+own.
+"""
+reseam = """
+`Imgur client ID` can override rif’s bundled Imgur registration with one you are authorized to use.
+Reseam stores the override in the patched APK so rif can request albums and covers.
+"""
+
+[[patch]]
+id = "morecomments"
+area = "api"
+name = "Fix load more comments"
+description = 'Fixes "load more comments" not loading further comments.'
+default = true
+ecosystems = ["morphe", "reseam"]
+reseam_id = "app.edbfi.patches.rifisfun.api.morecomments.fixLoadMoreComments"
+
+[[patch]]
+id = "markdownlinks"
+area = "links"
+name = "Fix markdown links"
+description = "Shows markdown links that Reddit leaves as raw text, such as links to u/name, as links."
+default = true
+ecosystems = ["morphe", "reseam"]
+reseam_id = "app.edbfi.patches.rifisfun.layout.markdownlinks.fixMarkdownLinks"
+
+[[patch]]
+id = "medialinks"
+area = "links"
+name = "Fix media links"
+description = "Opens reddit.com/media links as the Reddit-hosted image they wrap."
+default = true
+ecosystems = ["morphe", "reseam"]
+reseam_id = "app.edbfi.patches.rifisfun.misc.medialinks.fixMediaLinks"
+
+[[patch]]
+id = "redgifs"
+area = "media"
+name = "Fix Redgifs"
+description = "Fixes Redgifs videos not loading."
+default = true
+ecosystems = ["morphe", "reseam"]
+reseam_id = "app.edbfi.patches.rifisfun.media.redgifs.fixRedgifs"
+
+[[patch.difference]]
+ecosystem = "reseam"
+field = "description"
+value = "Opens RedGIFs video links in the public embedded player inside rif’s browser."
+
+[[patch]]
+id = "youtube"
+area = "media"
+name = "Fix YouTube player"
+description = "Fixes the built-in YouTube player, which showed a black screen and error code 0."
+default = true
+ecosystems = ["morphe", "reseam"]
+reseam_id = "app.edbfi.patches.rifisfun.video.youtube.fixYouTubePlayer"
+
+[[patch]]
+id = "typedtext"
+area = "layout"
+name = "Keep typed text in view"
+description = "Keeps the line being typed in view when writing a long reply."
+default = true
+ecosystems = ["morphe", "reseam"]
+reseam_id = "app.edbfi.patches.rifisfun.layout.replyeditor.keepTypedTextInView"
+
+[[patch]]
+id = "spoofclient"
+area = "api"
+name = "Spoof client"
+description = "Restores login and browsing by using another app's Reddit OAuth client."
+default = true
+ecosystems = ["morphe", "reseam"]
+reseam_id = "app.edbfi.patches.rifisfun.api.oauth.spoofClient"
+
+[[patch.option]]
+id = "clientid"
+title = "OAuth client ID"
+type = "string"
+default = "yH0aTnJEt6qUgGn835B4vg"
+required = true
+keys = { morphe = "OAuth client ID", reseam = "clientId" }
+
+[[patch.option]]
+id = "redirecturi"
+title = "Redirect URI"
+type = "string"
+default = "redreader://rr_oauth_redir"
+required = true
+keys = { morphe = "Redirect URI", reseam = "redirectUri" }
+
+[[patch.option]]
+id = "useragent"
+title = "User-Agent"
+type = "string"
+default = "org.quantumbadger.redreader/1.27"
+required = true
+keys = { morphe = "User-Agent", reseam = "userAgent" }
+
+[[patch.difference]]
+ecosystem = "reseam"
+field = "description"
+value = "Uses your own Reddit OAuth registration when all three options are set. Leaves the app’s configuration in place when they are blank."
+
+[[patch.difference]]
+ecosystem = "reseam"
+option = "clientid"
+field = "default"
+absent = true
+
+[[patch.difference]]
+ecosystem = "reseam"
+option = "clientid"
+field = "required"
+value = false
+
+[[patch.difference]]
+ecosystem = "reseam"
+option = "redirecturi"
+field = "default"
+absent = true
+
+[[patch.difference]]
+ecosystem = "reseam"
+option = "redirecturi"
+field = "required"
+value = false
+
+[[patch.difference]]
+ecosystem = "reseam"
+option = "useragent"
+field = "default"
+absent = true
+
+[[patch.difference]]
+ecosystem = "reseam"
+option = "useragent"
+field = "required"
+value = false
+
+[patch.options_text]
+morphe = """
+`OAuth client ID`, `Redirect URI` and `User-Agent` set the Reddit client the app logs in with. Change them only if
+Reddit stops accepting [RedReader](https://github.com/QuantumBadger/RedReader)'s public client, whose rate limit every
+RedReader user shares:
+
+1. Set all three to another "installed app" client: its client ID, the redirect URI registered for that ID, and the
+   User-Agent that app sends.
+2. If you are logged in, remove the account and add it again: its token belongs to the old client. Logged out, the app
+   gets a new token by itself.
+"""
+reseam = """
+Set all three patch-time options together for your own Reddit installed-app registration.
+
+- `OAuth client ID` is the public ID from your registration.
+- `Redirect URI` is the exact registered HTTP(S) or app callback URI. Use a URI without a fragment.
+- `User-Agent` describes your app and identifies its operator.
+
+Leave all three blank to keep the app’s shipped OAuth configuration. If you change registrations, add your
+Reddit accounts again so they can obtain tokens for the new client. A cached guest token can stay in use
+until it expires. The patch preserves app settings.
+Live Reddit sign-in and browsing with a custom registration still need verification.
+"""
+
+[[note]]
+ecosystems = ["reseam"]
+title = "Ad display"
+text = """
+With **Hide retired service controls** applied, use **Settings → General settings → Show ads** to
+control feed, banner and native album ads. Cards, native albums and folder themes keep their settings
+when you turn ads off. Restart rif to refresh open screens. **Disable ads** takes precedence over
+**Show ads** and also disables ad consent and SDK startup.
+"""
+
+[[note]]
+ecosystems = ["reseam"]
+title = "Local themes"
+text = """
+With **Hide retired service controls** applied, open **Theme**, turn on
+**Enable developer mode** and tap **Select theme directory**. Open the folder containing the theme’s
+`manifest.json`, then tap **Use this folder → Allow**. After editing the files, choose **Reload files**,
+then close and reopen rif. An active folder theme uses rif’s list layout. Turn off developer mode
+to see the saved Cards layout with a built-in theme.
+"""
+
+[[known_issue]]
+ecosystems = ["morphe"]
+symptom = "Imgur uploads fail."
+cause = """The app uploads through a RapidAPI proxy of Imgur's API that no longer accepts its key ("You are not \
+subscribed to this API")."""
+
+[[known_issue]]
+ecosystems = ["morphe"]
+symptom = "Synccit, new post notifications and downloadable themes are gone."
+cause = """They need servers that no longer answer: synccit.com, and rif's rifnotifier.talklittle.com and \
+redditthemes.com, so Enable golden platinum hides their settings, menu items and theme list. Themes from a folder still \
+work (**Theme**, **Enable developer mode**)."""
+
+[[known_issue]]
+ecosystems = ["reseam"]
+symptom = "Previously enabled Synccit and notification settings can still appear."
+cause = "The patch preserves rif’s opt-out controls and their availability rules."
+
+[[known_issue]]
+ecosystems = ["reseam"]
+symptom = "Some gallery images are skipped."
+cause = "Reddit supplies neither the full image nor a usable preview for those items."
+
+[[known_issue]]
+ecosystems = ["reseam"]
+symptom = "Imgur uploads use the original proxy."
+cause = "The album and cover patch leaves that upload path in place."
+
+[[known_issue]]
+ecosystems = ["reseam"]
+symptom = "Some YouTube videos cannot play in rif."
+cause = "The video must be available and allow embedding."
+
+[[known_issue]]
+ecosystems = ["reseam"]
+symptom = "RedGIFs native playback and download options are unavailable for embedded videos."
+cause = "The public player handles the media inside rif’s browser."
