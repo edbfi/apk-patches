@@ -1,8 +1,9 @@
 # Agent instructions
 
 Patches by edbfi for several Android apps. The independent Gradle builds in `revanced/`, `morphe/` and `reseam/`
-produce `patches-<version>.rvp`, `patches-<version>.mpp` and `edbfi-patches.reseam`. Each has its own code, extensions,
-tests, docs and patch list. Only the release is shared.
+produce `patches-<version>.rvp`, `patches-<version>.mpp` and `edbfi-patches.reseam`. Each has its own code, extensions
+and tests. Morphe and Reseam share `catalog/`, which lists what each app's patches are and do, and the app pages made
+from it; the release is shared too.
 CI comes from [edbfi-ci](https://github.com/edbfi/edbfi-ci); its rules apply here. `CLAUDE.md` is a symlink to this
 file.
 
@@ -10,8 +11,9 @@ file.
 
 - Each bundle tree has its own Gradle wrapper and configuration. Paths in Patches and in each tree's section are
   relative to the tree.
-- At the root are `docs/<ecosystem>/` for the bundles' app pages, `keys/release-signing.asc` for the ReVanced and
-  Morphe GPG key, `scripts/` for the release and REA, `justfile`, and `.github/`.
+- At the root are `catalog/<app>.toml`, `docs/<app>.md` made from it and `docs/revanced/` for ReVanced's pages,
+  `keys/release-signing.asc` for the ReVanced and Morphe GPG key, `scripts/` for the catalog, the release and REA,
+  `justfile`, and `.github/`.
 - ReVanced and Morphe each load their bundles into a shared class loader. A bundle file with a conflicting path can be
   read in place of ours. Both trees use `edbfi` in resource and extension paths, checked by `PatchMetadataTest`.
 
@@ -98,13 +100,29 @@ All trees follow the naming and matching rules. Use the Reseam section for its l
   the code they explain. No reports, plans or notes in the repo: evidence goes in the PR body.
 - When a fact changes, fix or delete every other statement of it; never append history.
 - `README.md` lists each app in Supported apps: its name, its package, and a column per ecosystem that links the
-  app's page for that bundle, named by its number of patches, or holds `—` where the bundle has none. It also holds
-  what all apps share, such as Install for each manager and CLI. Each app has a page per bundle,
-  `docs/<ecosystem>/<app>.md` (`<app>` as in its package dir), titled with
-  its name: Tested version, Patches (name and description as in the code, On/Off default), Options (what they are for,
-  not their defaults) and Known issues (bold symptom, then cause; deleted once fixed). Leave out an empty Options or
-  Known issues. The ReVanced and Morphe `ReadmeTest` classes and the Reseam catalog check each validate their own
-  column and pages. Use `Compatible version` for Reseam until the build has runtime evidence for every listed version.
+  app's page, named by its number of patches, or holds `—` where the bundle has none. It also holds what all apps
+  share, such as Install for each manager and CLI.
+- Morphe and Reseam share one page per app, `docs/<app>.md` (`<app>` as in its package dir), which
+  `python3 scripts/catalog/render.py` writes from `catalog/<app>.toml`; never edit it by hand. Its top holds what both
+  editions share: versions, Patches (name, description and On/Off default, † where an edition differs), shared Options
+  text (what options are for, not their defaults) and Known issues (bold symptom, then cause; deleted once fixed).
+  Each edition's differences, own options text, notes and known issues go in its collapsed section.
+  A prek hook fails on a stale page.
+- ReVanced keeps a page per app, `docs/revanced/<app>.md`: Tested version, Patches, Options and Known issues, checked
+  by its `ReadmeTest`.
+- Use `Compatible version` for Reseam until the build has runtime evidence for every listed version.
+
+## Catalog
+
+- `catalog/<app>.toml` lists each patch once: `id` and `area` (`ads`, `api`, `media`, `links`, `layout`,
+  `features`), name, description, default, the editions it is in, Reseam's manifest id, and options with each
+  edition's key. Its values hold for every edition unless a `[[patch.difference]]` gives one edition another value for
+  a field or an option's field. Declare a difference only where an edition really differs, and remove it once it
+  doesn't. `scripts/catalog/catalog.py` documents the schema and checks it.
+- Each edition's check compares its built bundle with the catalog and its README column with
+  `scripts/catalog/parity.py`: Morphe matches patches by name, which Morphe Manager stores selections under, and
+  Reseam by manifest id. Only patches users see count. A change to a patch's name, description, default, versions or
+  options changes the catalog in the same commit, and the page is rendered again.
 - Keep the product name "edbfi patches" (`apk-patches` for the repository). Morphe's NOTICE forbids "Morphe" in a
   project, bundle or product name; secondary wording such as "for use with Morphe" is fine.
 
@@ -112,7 +130,7 @@ All trees follow the naming and matching rules. Use the Reseam section for its l
 
 - Conventional Commits with a DCO sign-off (`git commit -s`), through a PR. Scope a change to one app's patches with
   its ecosystem and app, `<ecosystem>-<app>` (`fix(morphe-syncforreddit): …`, `feat(revanced-rifisfun): …`), a change
-  to a whole tree with `revanced`, `morphe` or `reseam`, and the rest by area (`ci`, `rea`, `docs`).
+  to a whole tree with `revanced`, `morphe` or `reseam`, and the rest by area (`catalog`, `ci`, `rea`, `docs`).
 - New source files carry `SPDX-License-Identifier: AGPL-3.0-or-later`. Other patch repos are reference only:
   nothing is copied from them.
 - The bundles share one [SemVer](https://semver.org/) version. Publish a GitHub release from main tagged `vX.Y.Z`.
@@ -154,7 +172,9 @@ All trees follow the naming and matching rules. Use the Reseam section for its l
   desktop both ship, and bump it by hand: Manager warns on a bundle whose `Patcher-Version` is newer than its own.
   The justfile's `morphe_cli_version` pins the Morphe desktop jar that `just morphe-patch` and the release's signature
   check use.
-- Its app pages are `docs/morphe/<app>.md`, and its README column is Morphe.
+- Its README column is Morphe. `CatalogExportTest` writes the bundle's patches to
+  `patches/build/catalog/morphe.json`, and the `catalogParity` task, part of `./gradlew check`, compares them with
+  `catalog/`. It needs Python 3.11 or later as `python3`.
 - `just morphe-check` lints, tests and builds the bundle; `just morphe-build` builds
   `morphe/patches/build/libs/patches-<version>.mpp`, unsigned. `just morphe-patch <apk>` applies it with the pinned
   Morphe CLI into `tmp/out/`, signed with the shared `tmp/test-signing.keystore`.
@@ -184,7 +204,9 @@ All trees follow the naming and matching rules. Use the Reseam section for its l
 - Pin each app's package and supported version in `compatibleWith`. Resolve required targets uniquely before
   editing. Use SDK targets, points and typed code blocks where they express the edit. Put in-app code in
   `apps/<app>/extensions/<name>/` and call it through generated bindings when needed.
-- `just reseam-check` runs the extensions’ JVM tests and checks the compiled catalog with Python 3.11 or later.
+- Its README column is Reseam preview. `just reseam-check` runs the extensions’ JVM tests and checks the compiled
+  bundle against `catalog/` with `scripts/catalog/parity.py` and Python 3.11 or later. CI runs it on every pull
+  request and on `main`, and the release gates on it.
   Put JVM regression tests in the extension’s `src/test/`. `just reseam-build` writes
   `reseam/build/reseam/unsigned/edbfi-patches.reseam`. `just reseam-patch <apk>` uses temporary EC signing for the
   CLI output, then re-signs it with the shared test certificate using `apksigner` from Build Tools in `ANDROID_HOME`.
