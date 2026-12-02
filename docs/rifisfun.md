@@ -17,28 +17,25 @@ Patches for rif is fun, package `com.andrewshu.android.reddit`, for use with Mor
 | Enable golden platinum † | Enables the golden platinum features that work without rif's servers, and makes the ads setting switch only ads. † | On |
 | Fix /s/ links | Opens Reddit share links (/s/) as the post they point to, from the app and from other apps. | On |
 | Fix galleries | Fixes Reddit galleries and inline Reddit videos failing to load, including gallery images Reddit marks as failed. † | On |
-| Fix Imgur | Fixes Imgur albums and album thumbnails failing to load, and links with a title in them. † | On |
+| Fix Imgur | Fixes Imgur albums and album thumbnails failing to load, and links with a title in them. | On |
 | Fix load more comments | Fixes "load more comments" not loading further comments. | On |
 | Fix markdown links | Shows markdown links that Reddit leaves as raw text, such as links to u/name, as links. | On |
 | Fix media links | Opens reddit.com/media links as the Reddit-hosted image they wrap. | On |
-| Fix Redgifs | Fixes Redgifs videos not loading. † | On |
+| Fix Redgifs | Fixes Redgifs videos not loading. | On |
 | Fix YouTube player | Fixes the built-in YouTube player, which showed a black screen and error code 0. | On |
 | Keep typed text in view | Keeps the line being typed in view when writing a long reply. | On |
 | Spoof client | Restores login and browsing by using another app's Reddit OAuth client. † | On |
 
 † Differs in an edition. Its section below says how.
 
-<details>
-<summary>Morphe</summary>
+## Options
 
-### Options
-
-#### Fix Imgur
+### Fix Imgur
 
 `Imgur client ID` sets the Imgur client the app loads albums with. Change it only if Imgur stops accepting the app's
 own.
 
-#### Spoof client
+### Spoof client
 
 `OAuth client ID`, `Redirect URI` and `User-Agent` set the Reddit client the app logs in with. Change them only if
 Reddit stops accepting [RedReader](https://github.com/QuantumBadger/RedReader)'s public client, whose rate limit every
@@ -46,8 +43,16 @@ RedReader user shares:
 
 1. Set all three to another "installed app" client: its client ID, the redirect URI registered for that ID, and the
    User-Agent that app sends.
-2. If you are logged in, remove the account and add it again: its token belongs to the old client. Logged out, the app
-   gets a new token by itself.
+2. If you are logged in, remove the account and add it again: its token belongs to the old client.
+
+<details>
+<summary>Morphe</summary>
+
+### Options
+
+#### Spoof client
+
+After a client change, the app gets a new logged-out token by itself.
 
 ### Known issues
 
@@ -66,37 +71,13 @@ RedReader user shares:
 | Enable golden platinum | Name | Hide retired service controls |
 | Enable golden platinum | What it does | Makes the ads checkbox control ad placement independently of Cards, native albums and folder themes. Hides disabled Synccit and new-post notification settings, new subscriptions, and the remote theme catalog. |
 | Fix galleries | What it does | Restores Reddit gallery and inline video lookup and uses available previews for failed gallery images. |
-| Fix Imgur | What it does | Loads Imgur albums and covers through the Imgur API and opens titled album links. |
-| Fix Imgur | Option `Imgur client ID` (`imgurClientId`): default | none |
-| Fix Imgur | Option `Imgur client ID` (`imgurClientId`): required | no |
-| Fix Redgifs | What it does | Opens RedGIFs video links in the public embedded player inside rif’s browser. |
-| Spoof client | What it does | Uses your own Reddit OAuth registration when all three options are set. Leaves the app’s configuration in place when they are blank. |
-| Spoof client | Option `OAuth client ID` (`clientId`): default | none |
-| Spoof client | Option `OAuth client ID` (`clientId`): required | no |
-| Spoof client | Option `Redirect URI` (`redirectUri`): default | none |
-| Spoof client | Option `Redirect URI` (`redirectUri`): required | no |
-| Spoof client | Option `User-Agent` (`userAgent`): default | none |
-| Spoof client | Option `User-Agent` (`userAgent`): required | no |
+| Spoof client | What it does | Restores login by using another app's Reddit OAuth client. |
 
 ### Options
 
-#### Fix Imgur
-
-`Imgur client ID` can override rif’s bundled Imgur registration with one you are authorized to use.
-Reseam stores the override in the patched APK so rif can request albums and covers.
-
 #### Spoof client
 
-Set all three patch-time options together for your own Reddit installed-app registration.
-
-- `OAuth client ID` is the public ID from your registration.
-- `Redirect URI` is the exact registered HTTP(S) or app callback URI. Use a URI without a fragment.
-- `User-Agent` describes your app and identifies its operator.
-
-Leave all three blank to keep the app’s shipped OAuth configuration. If you change registrations, add your
-Reddit accounts again so they can obtain tokens for the new client. A cached guest token can stay in use
-until it expires. The patch preserves app settings.
-Live Reddit sign-in and browsing with a custom registration still need verification.
+After a client change, the app keeps its old logged-out token until it expires.
 
 ### Ad display
 
@@ -115,6 +96,7 @@ to see the saved Cards layout with a built-in theme.
 
 ### Known issues
 
+- **Browsing without an account fails.** Reddit refuses rif's requests that carry no account token (HTTP 403).
 - **Previously enabled Synccit and notification settings can still appear.** The patch preserves rif’s opt-out controls and their availability rules.
 - **Some gallery images are skipped.** Reddit supplies neither the full image nor a usable preview for those items.
 - **Imgur uploads use the original proxy.** The album and cover patch leaves that upload path in place.

@@ -6,7 +6,7 @@ import app.edbfi.extension.shared.imgur.bindings.Imgur
 import app.edbfi.extension.syncforreddit.imgur.bindings.AlbumRequests
 import app.edbfi.patches.syncforreddit.SyncPatchStrings
 import app.edbfi.patches.syncforreddit.layout.glideImageRequestUrl
-import app.edbfi.patches.syncforreddit.layout.thumbnails.postThumbnail
+import app.edbfi.patches.syncforreddit.media.thumbnails.postThumbnail
 import app.edbfi.patches.syncforreddit.syncForReddit
 import app.reseam.patch.Type
 import app.reseam.patch.after
@@ -148,11 +148,12 @@ private val commentCoverModel = commentPreview.points("Build the Imgur comment c
 val fixImgur = patch(SyncPatchStrings.fixImgur) {
     description(SyncPatchStrings.fixImgurDescription)
     compatibleWith(syncForReddit)
-    enabledByDefault(false)
     val clientId = stringOption(
         "imgurClientId",
         SyncPatchStrings.imgurClientId,
         SyncPatchStrings.imgurClientIdDescription,
+        // RedReader's public Imgur client, as in the Morphe bundle.
+        default = "c3713d9e7674477",
         required = true,
     )
 
