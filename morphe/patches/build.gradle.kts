@@ -56,12 +56,8 @@ val catalogParity by tasks.registering(Exec::class) {
     val repository = rootProject.layout.projectDirectory.dir("..")
     val export = layout.buildDirectory.file("catalog/morphe.json")
     dependsOn(tasks.test)
-    inputs.file(export)
-    inputs.dir(repository.dir("catalog"))
-    inputs.dir(repository.dir("scripts/catalog"))
-    inputs.file(repository.file("README.md"))
     workingDir(repository)
-    // -B: no bytecode in scripts/catalog/, an input of this task.
+    // A task without outputs runs on every check. -B keeps bytecode out of scripts/catalog/.
     commandLine("python3", "-B", "scripts/catalog/parity.py", "morphe", export.get().asFile.absolutePath)
 }
 

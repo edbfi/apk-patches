@@ -108,7 +108,8 @@ All trees follow the naming and matching rules. Use the Reseam section for its l
   text (what options are for, not their defaults) and Known issues (bold symptom, then cause; deleted once fixed).
   Each edition's differences, own options text, notes and known issues go in its collapsed section.
   A prek hook fails on a stale page.
-- ReVanced keeps a page per app, `docs/revanced/<app>.md`, in the same shape, checked by its `ReadmeTest`.
+- ReVanced keeps a page per app, `docs/revanced/<app>.md`: Tested version, Patches, Options and Known issues, checked
+  by its `ReadmeTest`.
 - Use `Compatible version` for Reseam until the build has runtime evidence for every listed version.
 
 ## Catalog

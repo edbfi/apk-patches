@@ -188,6 +188,8 @@ def check(app: App) -> None:
             keys = [option["keys"][ecosystem] for option in options.values()]
             require(len(set(keys)) == len(keys), f"{label}: two options share a {ecosystem} key")
         declared = set()
+        # A patch in one edition holds that edition's values already.
+        require(not patch.get("difference") or len(ecosystems) > 1, f"{label}: differences need a patch in two editions")
         for difference in patch.get("difference", []):
             require(set(difference) <= {"ecosystem", "field", "option", "value", "absent"}, f"{label}: unknown difference key")
             require(difference.get("ecosystem") in ecosystems, f"{label}: difference for an ecosystem it isn't in")

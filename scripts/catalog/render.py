@@ -97,6 +97,9 @@ def render(app: App) -> str:
     rows = []
     for patch in shared:
         fields = {d["field"] for d in patch.get("difference", []) if "option" not in d}
+        # An edition that differs only in an option still gets a mark, on the name.
+        if any("option" in d for d in patch.get("difference", [])) and not fields:
+            fields = {"name"}
         mark = {name: " †" if name in fields else "" for name in ("name", "description", "default")}
         marked |= bool(fields)
         rows.append([cell(patch["name"]) + mark["name"], cell(patch["description"]) + mark["description"],
