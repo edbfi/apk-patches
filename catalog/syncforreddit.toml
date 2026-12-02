@@ -194,6 +194,9 @@ RedReader user shares:
    User-Agent that app sends.
 2. Remove your accounts in Sync and add them again: their tokens belong to the old client.
 """
+reseam = """
+After a client change, the app keeps its old logged-out token until it expires.
+"""
 
 [[patch]]
 id = "userendpoint"

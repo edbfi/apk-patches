@@ -77,6 +77,12 @@ RedReader user shares:
 | Enable Sync Ultra | What it does | Enables Sync Ultra's local tags, author colors, text extraction and translation, loads website previews on the device, and hides the retired cloud backup and comment restore. |
 | Fix galleries | What it does | Restores loading Reddit galleries from the post listing. |
 
+### Options
+
+#### Spoof client
+
+After a client change, the app keeps its old logged-out token until it expires.
+
 ### Imgur
 
 A gallery link to a single image opens in the native viewer. Each upload returns its own link for insertion into the
