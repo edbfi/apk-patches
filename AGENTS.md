@@ -138,8 +138,9 @@ All trees follow the naming and matching rules. Use the Reseam section for its l
 ## Behaviour
 
 - `behaviour/<runs>/<domain>/<area>/` holds Java that Morphe and Reseam both compile: `app/` runs inside the patched
-  app, `patch/` inside the patcher. It is pure logic on strings, bytes and JSON: `java.*` and `org.json` only, no
-  `android.*`, app stubs, hooks, `@Export` or Kotlin, and only APIs Android API 21 (rif's minSdk) has. Each leaf has
+  app, `patch/` inside the patcher. It is pure logic on strings, bytes, JSON and parsed XML: only `java.*`, `org.json`
+  and `org.w3c.dom` nodes the app has already parsed (tests may parse with `javax.xml.parsers`), no `android.*`, app
+  stubs, hooks, `@Export` or Kotlin, and only APIs Android API 21 (rif's minSdk) has. Each leaf has
   `src/{main,test}/java/app/edbfi/behaviour/<domain>/<area>/`, with JUnit 4 tests.
 - Morphe adds an `app/` leaf's `src/main/java` and `src/test/java` as source folders of each app extension that uses
   it: its settings plugin makes every project under `extensions/` an app extension, so a leaf is no module there. Lint
@@ -182,6 +183,12 @@ All trees follow the naming and matching rules. Use the Reseam section for its l
   "Edit current" sheet's chip as a guest in Sync in each edition, and check through a proxy that each sends one
   `oauth.reddit.com/search.json?q=url:` request with the token and no `submit.json?url=`, lists the link's posts under
   its stock title, and pages.
+  After changing `Mpd`, with autoplay off and without opening the player, share as a guest in Sync in each edition
+  through a post's Share → Image a current v.redd.it video, the 2020 video fdbh95823fa51 (post hpte63) and the
+  silent 6acynbtucoj11 (post 9c5lzd), and download another current one from Swipe mode's download button. Check
+  through a proxy that each requests from v.redd.it its `DASHPlaylist.mpd`, then a `CMAF_<height>` and a
+  `CMAF_AUDIO_*` file, a `DASH_<height>` and an `audio` file, or only its video, and with `ffprobe` on the saved MP4
+  that it has a video track, and an audio track where the post has one.
 
 ## Commits and releases
 

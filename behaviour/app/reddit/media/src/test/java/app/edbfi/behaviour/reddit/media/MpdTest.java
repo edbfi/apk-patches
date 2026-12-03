@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-package app.edbfi.extension.syncforreddit;
+package app.edbfi.behaviour.reddit.media;
 
 import static org.junit.Assert.assertEquals;
 
