@@ -98,6 +98,9 @@ All trees follow the naming and matching rules. Use the Reseam section for its l
   comment edit, self-post edit, new message (with its markdown bar shown and hidden) and, where the account moderates,
   new modmail and modmail reply boxes in each edition, then cancel; the owner checks the boxes a guest can't open,
   logged in. Check that the typed line stays whole, also after moving the caret, and that nothing crashes.
+- After changing Fix YouTube player, with autoplay off and rif's YouTube player set to WebView, open a `watch`, an
+  `m.youtube.com`, a `youtu.be` and a `shorts` link as a guest in rif in each edition, and check through logs that the
+  player page loads with the app's origin and no error 0 toast shows.
 
 ## rea
 
