@@ -14,12 +14,9 @@ import android.widget.Toast;
 import app.edbfi.behaviour.reddit.links.ShareLinks.Reply;
 import java.io.IOException;
 import java.net.HttpURLConnection;
-import java.net.URI;
-import java.net.URISyntaxException;
 import java.net.URL;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 
 /**
@@ -194,25 +191,6 @@ public final class ShareLinks {
             return new Reply(status, locations);
         } finally {
             connection.disconnect();
-        }
-    }
-
-    /** Whether the URI is http(s) on reddit.com or one of its subdomains. {@link MediaLinks} reads it. */
-    static boolean isReddit(URI uri) {
-        String scheme = uri.getScheme();
-        String host = uri.getHost();
-        if (scheme == null || host == null) return false;
-        if (!scheme.equalsIgnoreCase("https") && !scheme.equalsIgnoreCase("http")) return false;
-        host = host.toLowerCase(Locale.ROOT);
-        return host.equals("reddit.com") || host.endsWith(".reddit.com");
-    }
-
-    static URI parse(String url) {
-        if (url == null) return null;
-        try {
-            return new URI(url);
-        } catch (URISyntaxException error) {
-            return null;
         }
     }
 }

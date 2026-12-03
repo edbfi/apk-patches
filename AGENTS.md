@@ -165,6 +165,12 @@ All trees follow the naming and matching rules. Use the Reseam section for its l
   After changing `MoreComments`, expand a nested, a sibling and a top-level "more" row in a large thread as a guest in
   each app and edition; the owner checks it logged in. Check through a proxy that only `/comments/<post>/_/<id>.json`
   pages are requested and no `morechildren`, and that a failure leaves the row to tap again.
+  After changing `MarkdownLinks`, open as a guest in rif in each edition comments 19tf547ol90jn (post 1y987vo),
+  pe1lml4 (1wubcvf) and 19tkbbtna2n7n (1ybqr7m), and a proxy-injected comment, self post and sidebar holding
+  `[label](r/x)` and `[label](u/x)` as Reddit renders them, an escaped `\[label\](https://…)` link and a code span;
+  check each label shows as one link that opens its target, and the code stays literal. After changing `MediaLinks`,
+  tap in a proxy-injected comment `reddit.com/media?url=` links to i.redd.it and preview.redd.it and one to another
+  host in rif in each edition, and check the first two open rif's image viewer and the third stays as it is.
 
 ## Commits and releases
 
@@ -251,10 +257,9 @@ All trees follow the naming and matching rules. Use the Reseam section for its l
   Put JVM regression tests in the extension’s `src/test/`. `just reseam-build` writes
   `reseam/build/reseam/unsigned/edbfi-patches.reseam`. `just reseam-patch <apk>` uses temporary EC signing for the
   CLI output, then re-signs it with the shared test certificate using `apksigner` from Build Tools in `ANDROID_HOME`.
-- Run the on-demand Redroid check after changing rif’s Markdown links, media links or Settings Search.
-  Install SDK Platform 36 and Build Tools 36.0.0 under `ANDROID_HOME`, set `ANDROID_SERIAL` and run
-  `bash reseam/tests/android-framework/run.sh reseam/build/reseam/unsigned/edbfi-patches.reseam` after building.
-  For rif Settings Search, patch rif 5.6.22 with that same bundle and pass the resulting APK as the second argument.
+- Run the on-demand Redroid check after changing rif’s Settings Search. Install SDK Platform 36 and Build Tools 36.0.0
+  under `ANDROID_HOME`, patch rif 5.6.22 with the built bundle, set `ANDROID_SERIAL` and run
+  `bash reseam/tests/android-framework/run.sh <patched rif APK>`.
 - After changing Sync’s Backup screen, test backup and restore on a disposable profile. Change a harmless setting
   after saving, restore the backup, and verify the saved value after a cold start.
 - For Sync’s locally implemented features, use a fresh, unsubscribed install on a disposable device as the primary

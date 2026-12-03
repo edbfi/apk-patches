@@ -2,16 +2,16 @@
 
 package app.edbfi.patches.rifisfun.links.medialinks
 
-import app.edbfi.extension.rifisfun.reading.bindings.MediaLinks
+import app.edbfi.extension.rifisfun.medialinks.bindings.MediaLinks
 import app.edbfi.patches.rifisfun.RifPatchStrings
 import app.edbfi.patches.rifisfun.rifIsFun
 import app.reseam.patch.Type
+import app.reseam.patch.before
 import app.reseam.patch.dex.AccessFlags
 import app.reseam.patch.method
 import app.reseam.patch.patch
-import app.reseam.patch.points
-import app.reseam.patch.redirectTo
 
+/** rif's in-app link opener; the link is its first parameter. Fix share links hooks it as well. */
 internal val openLink = method("open in-app link") {
     flags(AccessFlags.STATIC)
     paramCount(10)
@@ -26,14 +26,12 @@ internal val openLink = method("open in-app link") {
     returns(Type.Void)
 }
 
-private val parseLink = openLink.points("parse in-app link") {
-    invokeStatic { owner("android.net.Uri"); name("parse"); params(Type.String) }
-}.single()
-
 val fixMediaLinks = patch(RifPatchStrings.fixMediaLinks) {
     description(RifPatchStrings.fixMediaLinksDescription)
     compatibleWith(rifIsFun)
     execute {
-        parseLink.redirectTo(MediaLinks.parseLink)
+        // Before rif classifies the link. Its order beside Fix share links' hook doesn't matter: a media link's path is
+        // /media, never a share link's.
+        openLink.before { param(0).assign(MediaLinks.unwrap(param(0))) }
     }
 }
