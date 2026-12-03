@@ -2,83 +2,72 @@
 
 package app.edbfi.patches.rifisfun.links.sharelinks
 
-import app.edbfi.extension.rifisfun.reading.bindings.ShareLinks
+import app.edbfi.extension.rifisfun.sharelinks.bindings.ShareLinks
 import app.edbfi.patches.rifisfun.RifPatchStrings
+import app.edbfi.patches.rifisfun.api.spoofclient.userAgent
 import app.edbfi.patches.rifisfun.links.medialinks.openLink
 import app.edbfi.patches.rifisfun.rifIsFun
+import app.reseam.patch.MethodTarget
 import app.reseam.patch.Type
+import app.reseam.patch.after
 import app.reseam.patch.before
+import app.reseam.patch.dex.Opcode
 import app.reseam.patch.klass
 import app.reseam.patch.method
 import app.reseam.patch.patch
 import app.reseam.patch.points
 
+private const val PACKAGE = "com.andrewshu.android.reddit"
+
+/** `MainActivity`'s method that opens the link of the intent it was started with. */
 private val dispatchIncoming = method("dispatch incoming Reddit link") {
-    strings("reddit url type %s", "android.intent.action.VIEW", "thread_uri")
+    inClass(klass("$PACKAGE.MainActivity"))
+    strings("reddit url type %s")
     params()
     returns(Type.Void)
     calls { owner("android.content.Intent"); name("getData") }
 }
 
-private val dispatchUserPath = method("dispatch incoming user path") {
-    inClass(klass("com.andrewshu.android.reddit.intentfilter.UserPathDummyActivity"))
+private fun onCreate(activity: String): MethodTarget = method("$activity.onCreate") {
+    inClass(klass("$PACKAGE.intentfilter.$activity"))
     name("onCreate")
     params("android.os.Bundle")
     returns(Type.Void)
 }
 
-private val startUserPath = dispatchUserPath.points("launch stock profile or post activity") {
+// The activity that takes /u/ and /user/ links from other apps; it opens them once super.onCreate has run.
+private val startUserPath = onCreate("UserPathDummyActivity").points("launch stock profile or post activity") {
     invokeVirtual { owner("android.content.Context"); name("startActivity"); params("android.content.Intent") }
-}.single().captureArgumentAs("stockIntent", 1)
+}.single()
 
-private val openBrowser = method("open native browser or launch its activity") {
-    paramCount(9)
-    param(0, "android.net.Uri")
-    param(6, "androidx.fragment.app.FragmentManager")
-    param(7, "android.content.Context")
-    returns(Type.Void)
-    strings("android.intent.action.VIEW", "thread_uri", "com.andrewshu.android.reddit.EXTRA_BROWSER_DISPLAY_URL")
-}
-
-private val launchBrowser = openBrowser.points("launch prepared browser intent") {
-    invokeStatic { params("android.content.Intent", "android.content.Context"); returns(Type.Void) }
-}.single().captureArgumentAs("browserIntent", 0)
+// The invisible activity that routes a Reddit URL to the activity for its type.
+private val routerCreated = onCreate("RedditMailClickDummyActivity").points("router super.onCreate") {
+    invoke(Opcode.INVOKE_SUPER) { name("onCreate"); params("android.os.Bundle") }
+}.single()
 
 val fixShareLinks = patch(RifPatchStrings.fixShareLinks) {
     description(RifPatchStrings.fixShareLinksDescription)
     compatibleWith(rifIsFun)
     execute {
-        val types = openLink.parameterTypes
-        check(dispatchIncoming.owner == "Lcom/andrewshu/android/reddit/MainActivity;")
+        openLink.method
+        dispatchIncoming.method
         startUserPath.instruction
-        launchBrowser.instruction
-        manifest.edit {
-            val activity = findByTag("activity").single {
-                it["android:name"] == "com.andrewshu.android.reddit.intentfilter.UserPathDummyActivity"
-            }
-            val filter = activity.children.single { element ->
-                element.children.any { it["android:pathPrefix"] == "/user/" }
-            }
-            filter.appendChild(createElement("data").apply { this["android:host"] = "np.reddit.com" })
-        }
-        ShareLinks.resumeInApp.implement {
-            call(openLink, param(0), param(1), param(2).cast(types[2]), param(3), param(4), param(5),
-                param(6).cast(types[6]), param(7).cast(types[7]), param(8), param(9).cast(types[9]))
-            returnVoid()
-        }
+        routerCreated.instruction
+        userAgent.method
+
+        // The link is the opener's first parameter, and its context the ninth.
         openLink.before {
-            whenTrue(ShareLinks.resolveInApp(param(0), param(1), param(2), param(3), param(4),
-                param(5), param(6), param(7), param(8), param(9))) { returnVoid() }
-        }
-        startUserPath.before {
-            // Leave the trampoline alive until it has launched the resolved or original target.
-            whenTrue(ShareLinks.resolveUserPath(thisObject, capture("stockIntent"))) { returnVoid() }
-        }
-        launchBrowser.before {
-            ShareLinks.markStockBrowserIntent(capture("browserIntent"))
+            whenTrue(ShareLinks.open(param(0), param(8))) { returnVoid() }
         }
         dispatchIncoming.before {
-            whenTrue(ShareLinks.resolveIncoming(thisObject)) { returnVoid() }
+            whenTrue(ShareLinks.forward(thisObject)) { returnVoid() }
+        }
+        startUserPath.before {
+            whenTrue(ShareLinks.forward(thisObject)) { returnVoid() }
+        }
+        routerCreated.after {
+            // The router stays open while the share link resolves, and opens the result through itself.
+            whenTrue(ShareLinks.resolve(thisObject, call(userAgent))) { returnVoid() }
         }
     }
 }

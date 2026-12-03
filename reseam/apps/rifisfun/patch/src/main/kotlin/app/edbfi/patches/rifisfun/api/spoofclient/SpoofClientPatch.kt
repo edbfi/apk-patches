@@ -4,12 +4,14 @@ package app.edbfi.patches.rifisfun.api.spoofclient
 
 import app.edbfi.extension.rifisfun.guesttoken.bindings.GuestRequests
 import app.edbfi.extension.shared.oauth.bindings.OAuthRedirect
+import app.edbfi.extension.shared.oauth.bindings.RedditUserAgent
 import app.edbfi.patches.rifisfun.RifPatchStrings
 import app.edbfi.patches.rifisfun.rifIsFun
 import app.edbfi.patches.shared.oauth.OAuthConfig
 import app.reseam.patch.MethodTarget
 import app.reseam.patch.Type
 import app.reseam.patch.after
+import app.reseam.patch.appEntry
 import app.reseam.patch.before
 import app.reseam.patch.classTarget
 import app.reseam.patch.dex.AccessFlags
@@ -116,7 +118,8 @@ private val webUserAgent = method("rif OAuth WebView settings") {
     calls { owner("android.webkit.WebSettings"); name("setUserAgentString"); params(Type.String) }
 }
 
-private val userAgent = webUserAgent.points("rif stock User-Agent provider") {
+// rif's own User-Agent, which Spoof client leaves for other hosts; Fix /s/ links sends it Reddit without Spoof client.
+internal val userAgent = webUserAgent.points("rif stock User-Agent provider") {
     invokeStatic { returns(Type.String); params() }
 }.single().callee()
 
@@ -268,6 +271,8 @@ val spoofClient = patch(RifPatchStrings.spoofClient) {
         // Logged out, every Reddit API request takes the app-only token; see behaviour/app/reddit/api.
         appTokenCheck.replace { returnValue(GuestRequests.usesAppToken(param(0))) }
         loginUserAgentHeader.before { capture("agent").assign(string(config.userAgent)) }
+        // For the requests extensions send Reddit themselves, such as a share link's.
+        appEntry { RedditUserAgent.set(string(config.userAgent)) }
         val flags = (AccessFlags.PUBLIC or AccessFlags.SYNTHETIC).toUInt()
         markedClasses.forEach { it.addField(NewField(REDDIT_AGENT, Type.Boolean, flags, null)) }
         requestUserAgent.after { param(0).set(markedBuilder, bool(true)) }
