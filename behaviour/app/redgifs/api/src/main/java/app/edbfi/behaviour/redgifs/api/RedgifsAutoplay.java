@@ -49,7 +49,7 @@ public final class RedgifsAutoplay {
         } catch (IOException error) {
             throw error;
         } catch (Exception error) {
-            FileNotFoundException missing = new FileNotFoundException("Redgifs autoplay failed: " + url);
+            FileNotFoundException missing = new FileNotFoundException("No Redgifs video for " + url + ": " + error);
             missing.initCause(error);
             throw missing;
         }
