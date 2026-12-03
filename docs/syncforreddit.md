@@ -17,7 +17,7 @@ Patches for Sync for Reddit, package `com.laurencedawson.reddit_sync`, for use w
 | Disable Sync for Lemmy bottom sheet | Removes the Sync for Lemmy promotion that shows at every start. | On |
 | Enable Sync Ultra | Enables the Sync Ultra features that work without Sync's servers, and loads website previews on the device. † | On |
 | Fix /s/ links | Opens Reddit share links (/s/) as the post they point to, from the app and from other apps. | On |
-| Fix galleries | Fixes Reddit galleries failing to open. † | On |
+| Fix galleries | Fixes Reddit galleries failing to open. | On |
 | Fix Imgur | Fixes Imgur albums failing to open, album previews in comments and posts staying blank, and Imgur uploads failing. | On |
 | Fix Other discussions | Fixes "Other discussions" failing to load, by searching Reddit for the link instead. | On |
 | Fix post thumbnails | Fixes post thumbnails not loading. | On |
@@ -75,7 +75,6 @@ RedReader user shares:
 | Patch | What differs | In Reseam |
 | --- | --- | --- |
 | Enable Sync Ultra | What it does | Enables Sync Ultra's local tags, author colors, text extraction and translation, loads website previews on the device, and hides the retired cloud backup and comment restore. |
-| Fix galleries | What it does | Restores loading Reddit galleries from the post listing. |
 
 ### Options
 

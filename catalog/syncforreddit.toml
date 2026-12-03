@@ -60,11 +60,6 @@ default = true
 ecosystems = ["morphe", "reseam"]
 reseam_id = "app.edbfi.patches.syncforreddit.media.galleries.fixGalleries"
 
-[[patch.difference]]
-ecosystem = "reseam"
-field = "description"
-value = "Restores loading Reddit galleries from the post listing."
-
 [[patch]]
 id = "imgur"
 area = "media"

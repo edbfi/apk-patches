@@ -4,7 +4,6 @@ package app.edbfi.extension.rifisfun;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
-import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
@@ -60,34 +59,6 @@ public class GalleriesTest {
     }
 
     @Test
-    public void takesOnlyRequestsForOnePost() {
-        assertEquals("1xnx8tw", Galleries.postId(INFO + "1xnx8tw"));
-        assertEquals("1xnx8tw", Galleries.postId("https://oauth.reddit.com/api/info.json?id=t3_1XNX8TW"));
-        assertEquals("1xnx8tw", Galleries.postId("https://www.reddit.com/api/info.json?id=t3_1xnx8tw"));
-        // Several posts, comments and lookups by URL keep going to Reddit as the app sent them.
-        assertNull(Galleries.postId("https://oauth.reddit.com/api/info.json?id=t3_a%2Ct3_b"));
-        assertNull(Galleries.postId("https://oauth.reddit.com/api/info.json?id=t3_a,t3_b"));
-        assertNull(Galleries.postId("https://oauth.reddit.com/api/info.json?id=t3_a&id=t3_b"));
-        assertNull(Galleries.postId("https://oauth.reddit.com/api/info.json?id=t1_abc"));
-        assertNull(Galleries.postId("https://oauth.reddit.com/api/info.json?url=https://i.redd.it/x.jpg"));
-        assertNull(Galleries.postId("https://oauth.reddit.com/api/info.json?id=t3_abc&url=x"));
-        assertNull(Galleries.postId("https://oauth.reddit.com/api/info.json?id=t3_../me"));
-        assertNull(Galleries.postId("https://oauth.reddit.com/api/info.json"));
-        assertNull(Galleries.postId("https://oauth.reddit.com/r/pics/api/info.json?id=t3_abc"));
-        assertNull(Galleries.postId("https://oauth.reddit.com/comments/abc.json"));
-        assertNull(Galleries.postId("not a url"));
-        assertNull(Galleries.postId(null));
-    }
-
-    @Test
-    public void asksForThePostsPageOnTheAppsHost() throws Exception {
-        assertEquals("https://oauth.reddit.com/comments/1xnx8tw.json?limit=1&raw_json=1",
-                Galleries.pageUrl(INFO + "1xnx8tw", "1xnx8tw"));
-        assertEquals("https://oauth.reddit.com/comments/1xnx8tw.json?limit=1",
-                Galleries.pageUrl("https://oauth.reddit.com/api/info.json?id=t3_1xnx8tw", "1xnx8tw"));
-    }
-
-    @Test
     public void rewritesTheRequestToThePostsPage() throws Exception {
         RequestHook.Request request = new RequestHook.Request(INFO + "1xnx8tw", "token", null);
         assertTrue(Galleries.HANDLER.handles(request));
@@ -97,13 +68,6 @@ public class GalleriesTest {
         assertFalse(Galleries.HANDLER.handles(new RequestHook.Request("https://oauth.reddit.com/hot.json", "token", null)));
         // Off as built, so the hook leaves the request alone without the patch.
         assertFalse(Galleries.HANDLER.isOn());
-    }
-
-    @Test
-    public void answersWithThePagesListing() throws JSONException {
-        JSONArray page = new JSONArray("[{\"kind\":\"Listing\",\"data\":{\"children\":[{\"kind\":\"t3\",\"data\":{\"id\":\"abc\"}}]}},"
-                + "{\"kind\":\"Listing\",\"data\":{\"children\":[{\"kind\":\"t1\",\"data\":{\"id\":\"c\"}}]}}]");
-        assertSame(page.getJSONObject(0), Galleries.listing(page, "abc"));
     }
 
     @Test
@@ -131,23 +95,6 @@ public class GalleriesTest {
             fail("Answered for another post");
         } catch (JSONException expected) {
             // The app treats the request as failed.
-        }
-    }
-
-    @Test
-    public void refusesAPageAboutAnotherPost() throws JSONException {
-        for (String children : new String[] {
-            "[{\"kind\":\"t3\",\"data\":{\"id\":\"other\"}}]",
-            "[{\"kind\":\"t1\",\"data\":{\"id\":\"abc\"}}]",
-            "[{\"kind\":\"t3\",\"data\":{\"id\":\"abc\"}},{\"kind\":\"t3\",\"data\":{\"id\":\"x\"}}]",
-        }) {
-            JSONArray page = new JSONArray("[{\"kind\":\"Listing\",\"data\":{\"children\":" + children + "}}]");
-            try {
-                Galleries.listing(page, "abc");
-                fail("Accepted " + children);
-            } catch (JSONException expected) {
-                // The app reports the gallery as failed instead of showing another post.
-            }
         }
     }
 

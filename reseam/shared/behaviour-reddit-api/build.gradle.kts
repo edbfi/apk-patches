@@ -5,3 +5,7 @@
 val behaviour = rootDir.resolve("../behaviour/app/reddit/api")
 the<SourceSetContainer>().named("main") { java.srcDir(behaviour.resolve("src/main/java")) }
 the<SourceSetContainer>().named("test") { java.srcDir(behaviour.resolve("src/test/java")) }
+
+dependencies {
+    testImplementation("org.json:json:20260814")
+}

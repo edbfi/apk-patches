@@ -142,7 +142,9 @@ All trees follow the naming and matching rules. Use the Reseam section for its l
   adds to `reseamExtensions`. Extensions take it `compileOnly` and wrap it with `@Export`.
 - Move logic into `behaviour/` with its tests unchanged, and delete each edition's own copy in the same PR. ReVanced's
   frozen copy stays until ReVanced is deleted.
-- After changing `AppToken`, load rif's front page logged out on a fresh install of each edition.
+- After changing `AppToken`, load rif's front page logged out on a fresh install of each edition. After changing
+  `PostPage`, open a multi-image gallery as a guest in each app and edition, and check rif's inline video loads its
+  stream (through logs; playback crashes Redroid).
 
 ## Commits and releases
 

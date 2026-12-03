@@ -2,7 +2,6 @@
 
 package app.edbfi.extension.shared.redditgallery;
 
-import android.net.Uri;
 import app.reseam.runtime.Export;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
@@ -20,42 +19,6 @@ public final class GalleryRequests {
     private static final int MAX_NORMALIZED_BYTES = 2 * 1024 * 1024;
 
     private GalleryRequests() {}
-
-    @Export
-    public static Uri byIdUri(Uri original) {
-        if (original == null) {
-            return null;
-        }
-        String url = original.toString();
-        String replacement = byIdUrl(url);
-        return replacement.equals(url) ? original : Uri.parse(replacement);
-    }
-
-    @Export
-    public static String byIdUrl(String original) {
-        try {
-            URI url = new URI(original);
-            String host = url.getHost();
-            if (!"https".equals(url.getScheme())
-                    || (!"oauth.reddit.com".equals(host) && !"api.reddit.com".equals(host)
-                            && !"www.reddit.com".equals(host))
-                    || url.getRawUserInfo() != null || url.getPort() != -1
-                    || !"/api/info.json".equals(url.getRawPath())) {
-                return original;
-            }
-            String query = url.getRawQuery();
-            if (query != null) {
-                for (String part : query.split("&")) {
-                    if (part.matches("id=t3_[a-z0-9]+")) {
-                        return "https://" + host + "/by_id/" + part.substring(3) + ".json?raw_json=1";
-                    }
-                }
-            }
-        } catch (URISyntaxException ignored) {
-            // Leave unsupported request shapes to the original client.
-        }
-        return original;
-    }
 
     @Export
     public static InputStream normalizeGalleryResponse(InputStream input) throws IOException {
