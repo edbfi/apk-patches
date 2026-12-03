@@ -43,31 +43,29 @@ val disableAdsPatch =
             val feedAdCheck = feedAdCheckResult(feedAdRow)
             val bannerCheck = BannerCheckFingerprint.matchSingle().method
             if (localRegisters(bannerCheck) < 1) throw PatchException("The banner check has no register for its result")
-            val documents = listOf(document("AndroidManifest.xml"), document("res/xml/$SECURITY_PRIVACY.xml"))
-            try {
-                val (manifest, privacy) = documents
-                // The SDKs' manifest providers start them at process start, before the app runs any code of its own.
-                val providers = SDK_INIT_PROVIDERS.map { manifest.provider(it) }
-                val revokeConsent = privacy.preference(REVOKE_CONSENT)
-                if (revokeConsent.tagName != "Preference") throw PatchException("$REVOKE_CONSENT is a ${revokeConsent.tagName}, not a Preference")
+            document("AndroidManifest.xml").use { manifest ->
+                document("res/xml/$SECURITY_PRIVACY.xml").use { privacy ->
+                    // The SDKs' manifest providers start them at process start, before the app runs any code of its own.
+                    val providers = SDK_INIT_PROVIDERS.map { manifest.provider(it) }
+                    val revokeConsent = privacy.preference(REVOKE_CONSENT)
+                    if (revokeConsent.tagName != "Preference") throw PatchException("$REVOKE_CONSENT is a ${revokeConsent.tagName}, not a Preference")
 
-                // The feed and album ad helpers stay idle: no consent form, no ad loader, and so no SDK. The activity keeps
-                // them, so skipping their teardown leaves nothing behind.
-                adHelperLifecycle.forEach { it.returnEarly() }
-                // Revoking consent would start the SDK too, and then do nothing: the setting goes, and with it the
-                // result in Settings Search, which reads the same screen.
-                initAdsSdk.returnEarly()
-                revokeConsent.parentNode.removeChild(revokeConsent)
-                // Albums keep their own adapter, without ad slots.
-                albumAdapter.addInstructions(0, "return-object p2")
-                // No feed ad row, which would otherwise show "loading" forever.
-                val (index, register) = feedAdCheck
-                feedAdRow.replaceInstruction(index, if (register <= 15) "const/4 v$register, 0x0" else "const/16 v$register, 0x0")
-                // No banner: the pane layout then hides the banner's frame, as it does on a layout without room for it.
-                bannerCheck.returnEarly(false)
-                providers.forEach { it.disableProvider() }
-            } finally {
-                documents.forEach { it.close() }
+                    // The feed and album ad helpers stay idle: no consent form, no ad loader, and so no SDK. The activity keeps
+                    // them, so skipping their teardown leaves nothing behind.
+                    adHelperLifecycle.forEach { it.returnEarly() }
+                    // Revoking consent would start the SDK too, and then do nothing: the setting goes, and with it the
+                    // result in Settings Search, which reads the same screen.
+                    initAdsSdk.returnEarly()
+                    revokeConsent.parentNode.removeChild(revokeConsent)
+                    // Albums keep their own adapter, without ad slots.
+                    albumAdapter.addInstructions(0, "return-object p2")
+                    // No feed ad row, which would otherwise show "loading" forever.
+                    val (index, register) = feedAdCheck
+                    feedAdRow.replaceInstruction(index, if (register <= 15) "const/4 v$register, 0x0" else "const/16 v$register, 0x0")
+                    // No banner: the pane layout then hides the banner's frame, as it does on a layout without room for it.
+                    bannerCheck.returnEarly(false)
+                    providers.forEach { it.disableProvider() }
+                }
             }
         }
     }
@@ -76,10 +74,10 @@ private const val SECURITY_PRIVACY = "security_privacy_preferences"
 private const val REVOKE_CONSENT = "REVOKE_ADS_GDPR_CONSENT"
 private val SDK_INIT_PROVIDERS = listOf("com.applovin.sdk.AppLovinInitProvider", "com.google.android.gms.ads.MobileAdsInitProvider")
 
-/** The one preference of [key] on a settings screen. */
+/** The one preference of [key] on a settings screen, which rif's stock screens key with `android:key`. */
 private fun Document.preference(key: String): Element {
     val all = getElementsByTagName("*").let { list -> (0 until list.length).map { list.item(it) as Element } }
-    val found = all.filter { it.getAttribute("android:key") == key || it.getAttribute("app:key") == key }
+    val found = all.filter { it.getAttribute("android:key") == key }
     return found.singleOrNull() ?: throw PatchException("Expected one preference $key in $SECURITY_PRIVACY, found ${found.size}")
 }
 

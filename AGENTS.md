@@ -89,11 +89,11 @@ All trees follow the naming and matching rules. Use the Reseam section for its l
   Gfycat and look-alike links get no preview while other links keep theirs, and that nothing asks thumbs.gfycat.com,
   a post's Gfycat link or Sync's image server, whose requests show only in logcat.
 - After changing Disable ads, check each app and edition as a guest through a proxy. Check that the feed, in list and
-  cards, has no ad row, a thread no banner (in rif, with a theme that puts it at the bottom), an album no ad slot, and
-  Sync's drawer and account picker no **Remove ads**; that no consent form shows; and through logs and the proxy that
-  no ad SDK starts and no ad host is asked. Check that rif's **Revoke data consent for ads** is gone from Security &
-  Privacy and Settings Search, and shows in a build without the patch, and that Sync's **Purchases** lists "Ads
-  removed".
+  cards, has no ad row; that there is no banner (Sync's in the feed and a thread, rif's under the feed with a theme
+  that puts it at the bottom); that an album has no ad slot and Sync's drawer and account picker no **Remove ads**;
+  that no consent form shows; and through logs and the proxy that no ad SDK starts and no ad host is asked. Check
+  that rif's **Revoke data consent for ads** is gone from Security & privacy and Settings Search, and shows in a
+  build without the patch, and that Sync's **Purchases** lists "Ads removed".
 
 ## rea
 
