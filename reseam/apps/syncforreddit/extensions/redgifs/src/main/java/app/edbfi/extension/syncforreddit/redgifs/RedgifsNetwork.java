@@ -30,7 +30,7 @@ public final class RedgifsNetwork {
         if (!RedgifsRequests.handles(url)) return null;
         RedgifsApi.Reply reply = RedgifsRequests.answer(url, API);
         if (reply.status == RedgifsRequests.FAILURE) {
-            Log.w(TAG, "Redgifs request failed: " + url);
+            Log.w(TAG, "Redgifs request failed: " + url + ": " + reply.reason);
         }
         return new NetworkResponse(reply.status, reply.body, reply.headers, false, 0);
     }

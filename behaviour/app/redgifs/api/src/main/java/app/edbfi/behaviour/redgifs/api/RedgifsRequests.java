@@ -41,10 +41,10 @@ public final class RedgifsRequests {
                 return json(new JSONObject().put("remote-addr", addr == null ? "" : addr));
             }
             String id = RedgifsGifs.idFromApiUrl(url);
-            if (id == null) return failure();
+            if (id == null) return failure("not a gif lookup");
             return api.gif(id);
         } catch (Exception error) {
-            return failure();
+            return failure(error.toString());
         }
     }
 
@@ -52,7 +52,7 @@ public final class RedgifsRequests {
         return new RedgifsApi.Reply(200, body.toString().getBytes(StandardCharsets.UTF_8), JSON);
     }
 
-    private static RedgifsApi.Reply failure() {
-        return new RedgifsApi.Reply(FAILURE, new byte[0], JSON);
+    private static RedgifsApi.Reply failure(String reason) {
+        return new RedgifsApi.Reply(FAILURE, new byte[0], JSON, reason);
     }
 }

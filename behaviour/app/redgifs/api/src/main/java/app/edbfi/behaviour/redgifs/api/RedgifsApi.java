@@ -20,8 +20,15 @@ public final class RedgifsApi {
         public final int status;
         public final byte[] body;
         public final Map<String, String> headers;
+        /** Why an answer made on the device failed, for the log; null otherwise. */
+        public final String reason;
 
         public Reply(int status, byte[] body, Map<String, String> headers) {
+            this(status, body, headers, null);
+        }
+
+        public Reply(int status, byte[] body, Map<String, String> headers, String reason) {
+            this.reason = reason;
             this.status = status;
             this.body = body == null ? new byte[0] : body;
             Map<String, String> copy = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);

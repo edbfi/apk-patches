@@ -41,7 +41,7 @@ public final class Redgifs {
      */
     static NetworkResponse answer(String url) {
         RedgifsApi.Reply reply = RedgifsRequests.answer(url, API);
-        if (reply.status == RedgifsRequests.FAILURE) Log.w(VolleyHook.TAG, "Redgifs request failed: " + url);
+        if (reply.status == RedgifsRequests.FAILURE) Log.w(VolleyHook.TAG, "Redgifs request failed: " + url + ": " + reply.reason);
         return VolleyHook.response(new Http.Reply(reply.status, reply.body, reply.headers));
     }
 

@@ -89,5 +89,9 @@ public class RedgifsRequestsTest {
                 new RedgifsApi(new FakeTransport().fail(new IOException("offline"))));
         assertEquals(502, failure.status);
         assertEquals(0, failure.body.length);
+        // The log says why.
+        assertEquals("java.io.IOException: offline", failure.reason);
+        assertEquals(null, RedgifsRequests.answer("https://api.redgifs.com/info",
+                new RedgifsApi(new FakeTransport().token("t1"))).reason);
     }
 }
