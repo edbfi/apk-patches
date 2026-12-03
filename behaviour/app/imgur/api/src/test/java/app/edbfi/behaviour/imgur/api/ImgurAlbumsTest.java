@@ -65,9 +65,9 @@ public class ImgurAlbumsTest {
     @Test
     public void failsForAGalleryImageWithoutAnId() {
         FakeApi api = new FakeApi().answer("image/AbC1234", 200, "{\"data\":{\"id\":null}}");
-        assertThrows(org.json.JSONException.class, () -> album("AbC1234", api));
+        assertThrows(JSONException.class, () -> album("AbC1234", api));
         api.answer("image/AbC1234", 200, "{\"data\":{\"id\":\"../x\"}}");
-        assertThrows(org.json.JSONException.class, () -> album("AbC1234", api));
+        assertThrows(JSONException.class, () -> album("AbC1234", api));
     }
 
     @Test

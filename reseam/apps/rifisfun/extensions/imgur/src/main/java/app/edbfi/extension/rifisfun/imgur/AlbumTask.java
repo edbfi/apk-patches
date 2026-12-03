@@ -8,8 +8,6 @@ import app.edbfi.behaviour.imgur.api.ImgurLinks;
 import app.edbfi.extension.shared.imgur.Imgur;
 import app.reseam.runtime.Export;
 import java.io.ByteArrayInputStream;
-import java.net.URI;
-import java.net.URISyntaxException;
 
 /**
  * rif's album viewer, loaded from Imgur's API. Its task would send its request, with rif's Reddit User-Agent and
@@ -18,8 +16,6 @@ import java.net.URISyntaxException;
  */
 public final class AlbumTask {
     private static final String TAG = "edbfi";
-    // The path of the proxy's album URLs, which the viewer builds: …/album/<id> or …/gallery/album/<id>.
-    private static final String PROXY_PATH = "/api/imgur/3/";
     // rif's own requests time out after 20 seconds.
     private static final int TIMEOUT_MS = 20_000;
 
@@ -37,7 +33,7 @@ public final class AlbumTask {
     static Object load(Object task, String proxyUrl, ImgurAlbums.Api api) {
         byte[] album;
         try {
-            album = ImgurAlbums.album(proxyAlbumId(proxyUrl), api);
+            album = ImgurAlbums.album(ImgurLinks.rifProxyAlbumId(proxyUrl), api);
         } catch (Exception error) {
             Log.w(TAG, "Imgur album failed: " + proxyUrl, error);
             return null;
@@ -54,23 +50,5 @@ public final class AlbumTask {
     @Export
     public static String cover(Object link, String clientId) {
         return Imgur.cover(String.valueOf(link), clientId, "l");
-    }
-
-    /** The album ID at the end of the viewer's proxy URL, …/api/imgur/3/(gallery/)album/<id>, titled or not. */
-    static String proxyAlbumId(String url) {
-        String path;
-        try {
-            path = new URI(url).getPath();
-        } catch (URISyntaxException | NullPointerException error) {
-            throw new IllegalArgumentException("Bad URL: " + url, error);
-        }
-        if (path == null || !path.startsWith(PROXY_PATH)) {
-            throw new IllegalArgumentException("Unexpected Imgur album URL: " + url);
-        }
-        String[] segments = path.substring(PROXY_PATH.length()).split("/");
-        boolean album = segments.length == 2 && segments[0].equals("album")
-                || segments.length == 3 && segments[0].equals("gallery") && segments[1].equals("album");
-        if (!album) throw new IllegalArgumentException("Unexpected Imgur album URL: " + url);
-        return ImgurLinks.id(segments[segments.length - 1]);
     }
 }

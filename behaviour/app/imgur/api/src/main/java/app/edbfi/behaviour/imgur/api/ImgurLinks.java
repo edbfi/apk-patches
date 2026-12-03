@@ -18,6 +18,8 @@ public final class ImgurLinks {
     private static final Pattern TITLED_ID = Pattern.compile("[A-Za-z0-9]{5}|[A-Za-z0-9]{7}");
     // Where an ID ends: a query, a fragment, an extension, or a backtick left over from Markdown.
     private static final char[] ID_END = {'#', '?', '&', '.', '`'};
+    // The path of rif's album URLs on its developer's proxy: …/album/<id> or …/gallery/album/<id>.
+    private static final String RIF_PROXY_PATH = "/api/imgur/3/";
 
     private ImgurLinks() {}
 
@@ -74,6 +76,28 @@ public final class ImgurLinks {
         }
         if (segment == null) throw new IllegalArgumentException("Not an Imgur album link: " + url);
         return id(segment);
+    }
+
+    /**
+     * The album ID at the end of the URL rif's album viewer builds for its developer's proxy,
+     * {@code …/api/imgur/3/album/<id>} or {@code …/api/imgur/3/gallery/album/<id>}. The viewer puts in the link's whole
+     * segment, percent-encoded, title included. Throws for any other URL.
+     */
+    public static String rifProxyAlbumId(String url) {
+        String path;
+        try {
+            path = url == null ? null : new URI(url).getPath();
+        } catch (URISyntaxException error) {
+            throw new IllegalArgumentException("Bad URL: " + url, error);
+        }
+        if (path == null || !path.startsWith(RIF_PROXY_PATH)) {
+            throw new IllegalArgumentException("Unexpected Imgur album URL: " + url);
+        }
+        String[] segments = path.substring(RIF_PROXY_PATH.length()).split("/", -1);
+        boolean album = segments.length == 2 && segments[0].equals("album")
+                || segments.length == 3 && segments[0].equals("gallery") && segments[1].equals("album");
+        if (!album) throw new IllegalArgumentException("Unexpected Imgur album URL: " + url);
+        return id(segments[segments.length - 1]);
     }
 
     /** {@link #linkAlbumId}, or null for a link that isn't an album link. */

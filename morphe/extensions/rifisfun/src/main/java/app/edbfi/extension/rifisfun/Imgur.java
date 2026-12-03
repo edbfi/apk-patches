@@ -7,12 +7,7 @@ import app.edbfi.behaviour.imgur.api.ImgurAlbums;
 import app.edbfi.behaviour.imgur.api.ImgurLinks;
 import java.io.ByteArrayInputStream;
 import java.io.InputStream;
-import java.net.URI;
-import java.net.URISyntaxException;
-import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 
 /**
@@ -22,8 +17,6 @@ import java.util.Map;
  */
 public final class Imgur {
     private static final String API = "https://api.imgur.com/3/";
-    // The path of the proxy's album URLs, which the album viewer builds: …/album/<id> or …/gallery/album/<id>.
-    private static final String PROXY_PATH = "/api/imgur/3/";
 
     /** Imgur's API, sent the client ID and the system's own User-Agent. */
     static final ImgurAlbums.Api IMGUR = path -> {
@@ -54,7 +47,7 @@ public final class Imgur {
         String url = String.valueOf(proxyUrl);
         if (!isEnabled()) return null;
         try {
-            return new ByteArrayInputStream(ImgurAlbums.album(proxyAlbumId(url), IMGUR));
+            return new ByteArrayInputStream(ImgurAlbums.album(ImgurLinks.rifProxyAlbumId(url), IMGUR));
         } catch (Exception error) {
             Log.w(App.TAG, "Imgur album failed: " + url, error);
             return null;
@@ -79,35 +72,5 @@ public final class Imgur {
             Log.w(App.TAG, "Imgur album cover failed: " + url, error);
             return null;
         }
-    }
-
-    /** The album ID at the end of the viewer's proxy URL, …/api/imgur/3/(gallery/)album/<id>. */
-    static String proxyAlbumId(String url) {
-        List<String> segments = segments(url);
-        String path = "/" + String.join("/", segments) + "/";
-        int size = segments.size();
-        if (!path.startsWith(PROXY_PATH) || size < 5 || !"album".equals(segments.get(size - 2))) {
-            throw new IllegalArgumentException("Unexpected Imgur album URL: " + url);
-        }
-        try {
-            return ImgurLinks.id(segments.get(size - 1));
-        } catch (IllegalArgumentException error) {
-            throw new IllegalArgumentException("No Imgur ID in " + url, error);
-        }
-    }
-
-    private static List<String> segments(String url) {
-        String path;
-        try {
-            path = new URI(url).getPath();
-        } catch (URISyntaxException error) {
-            throw new IllegalArgumentException("Bad URL: " + url, error);
-        }
-        List<String> segments = new ArrayList<>();
-        if (path == null) return segments;
-        for (String segment : Arrays.asList(path.split("/"))) {
-            if (!segment.isEmpty()) segments.add(segment);
-        }
-        return segments;
     }
 }

@@ -92,6 +92,37 @@ public class ImgurLinksTest {
         assertThrows(IllegalArgumentException.class, () -> ImgurLinks.id(""));
     }
 
+    private static final String RIF_PROXY = "https://api.redditisfun.com/api/imgur/3/";
+
+    @Test
+    public void readsTheAlbumIdOfRifsProxyUrl() {
+        assertEquals("AbC1234", ImgurLinks.rifProxyAlbumId(RIF_PROXY + "album/AbC1234"));
+        assertEquals("AbC1234", ImgurLinks.rifProxyAlbumId(RIF_PROXY + "gallery/album/AbC1234"));
+        assertEquals("aBc12", ImgurLinks.rifProxyAlbumId(RIF_PROXY + "album/aBc12"));
+        // The viewer takes a titled link's whole segment for the ID.
+        assertEquals("rIDUyCA", ImgurLinks.rifProxyAlbumId(RIF_PROXY + "gallery/album/purrfect-gallery-rIDUyCA"));
+        // It percent-encodes the segment (Uri.Builder.appendPath), so a backtick Markdown left arrives as %60.
+        assertEquals("AbC1234", ImgurLinks.rifProxyAlbumId(RIF_PROXY + "album/AbC1234%60"));
+        assertEquals("AbC1234", ImgurLinks.rifProxyAlbumId(RIF_PROXY + "gallery/album/funny-cat-AbC1234%60"));
+    }
+
+    @Test
+    public void rejectsOtherRifProxyUrls() {
+        for (String url : new String[] {
+            RIF_PROXY + "album/AbC1234/cover",
+            RIF_PROXY + "image/AbC1234",
+            RIF_PROXY + "x/album/AbC1234",
+            "https://api.redditisfun.com/album/AbC1234",
+            RIF_PROXY + "album/",
+            RIF_PROXY + "album/..%2Fx",
+            RIF_PROXY + "album/AbC1234`",
+            "null",
+        }) {
+            assertThrows(url, IllegalArgumentException.class, () -> ImgurLinks.rifProxyAlbumId(url));
+        }
+        assertThrows(IllegalArgumentException.class, () -> ImgurLinks.rifProxyAlbumId(null));
+    }
+
     @Test
     public void albumIdOrNullNeverThrows() {
         assertEquals("AbC1234", ImgurLinks.albumIdOrNull("https://imgur.com/a/title-AbC1234#0"));
