@@ -91,12 +91,6 @@ After a client change, the app keeps its old logged-out token until it expires.
 
 A link post to an Imgur album that Reddit gave no thumbnail shows the album's cover.
 
-### RedGIFs links
-
-With RedGIFs link handling enabled, tapping a RedGIFs watch link, embed link or RedGIFs media file opens the
-public player in the browser selected in Sync. Turning RedGIFs link handling off opens the original link.
-Enhanced autoplay can play a video preview supplied by Reddit. Without one, tap the post to open the player.
-
 ### Website previews
 
 **Settings → Link handling → Website previews** controls Open Graph images in comments and in **Link options**
@@ -131,7 +125,6 @@ original text. If Sync cannot identify the language of a single item, choose its
 
 ### Known issues
 
-- **RedGIFs image peek and native downloads can fail.** Both still use Sync’s old RedGIFs API lookup.
 - **Some Tenor thumbnails stay blank.** Sync contacts the public GIF page, which must publish a preview image.
 - **Extract text can report that Google Play services is unavailable.** Sync relies on Play services to supply the ML Kit Latin recognition module. If the module is downloading, wait for it to finish and retry.
 - **Translate can report that language detection or a translation model is unavailable.** Automatic detection uses the ML Kit language identification module from Google Play services. On first use, Sync downloads the source language’s translation model over Wi-Fi. Once the download finishes, reopen **Translate** to retry.

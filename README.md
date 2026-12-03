@@ -120,7 +120,7 @@ java -jar morphe-desktop-<version>-all.jar patch -p https://github.com/edbfi/apk
 
 ### Reseam preview
 
-Use Reseam Manager 1.4.0 or later and put the [Reseam 1.3.1 CLI](https://github.com/Reseam/reseam/releases/tag/v1.3.1)
+Use Reseam Manager 1.4.0 or later and put the [Reseam 1.3.2 CLI](https://github.com/Reseam/reseam/releases/tag/v1.3.2)
 on your `PATH` as `reseam`. The CLI needs Java 17 or newer. On arm64 Linux, use the x64 JVM and wrapper
 described in [AGENTS.md](AGENTS.md#reseam-reseam).
 In Manager, open **Settings → Patch sources → Add patch source**. For a local build, use the loopback URL below.

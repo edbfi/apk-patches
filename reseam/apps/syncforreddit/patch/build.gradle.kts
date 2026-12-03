@@ -12,6 +12,7 @@ dependencies {
     add("reseamExtensions", project(":shared:behaviour-reddit-api"))
     add("reseamExtensions", project(":shared:behaviour-reddit-media"))
     add("reseamExtensions", project(":shared:behaviour-imgur-api"))
+    add("reseamExtensions", project(":shared:behaviour-redgifs-api"))
 }
 
 kotlin.sourceSets.named("main") {

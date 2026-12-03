@@ -226,8 +226,3 @@ cause = "The patch preserves rif’s opt-out controls and their availability rul
 ecosystems = ["reseam"]
 symptom = "Some YouTube videos cannot play in rif."
 cause = "The video must be available and allow embedding."
-
-[[known_issue]]
-ecosystems = ["reseam"]
-symptom = "RedGIFs native playback and download options are unavailable for embedded videos."
-cause = "The public player handles the media inside rif’s browser."
