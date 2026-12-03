@@ -52,4 +52,19 @@ public final class GalleryPagesTest {
             // As above.
         }
     }
+
+    @Test
+    public void repairsAGalleryAfterReadingItsListing() throws Exception {
+        String post = "{\"kind\":\"t3\",\"data\":{\"id\":\"abc\",\"thumbnail\":\"self\","
+                + "\"gallery_data\":{\"items\":[{\"media_id\":\"a\"},{\"media_id\":\"b\"},{\"media_id\":\"c\"}]},"
+                + "\"media_metadata\":{\"a\":{\"status\":\"valid\",\"s\":{\"u\":\"https://i.redd.it/a.jpg\"}},"
+                + "\"b\":{\"status\":\"failed\"},\"c\":{\"status\":\"failed\"}}}}";
+        byte[] page = ("[{\"kind\":\"Listing\",\"data\":{\"children\":[" + post + "]}}]").getBytes(StandardCharsets.UTF_8);
+        byte[] listing = GalleryPages.listing(page, URL, url -> url.equals("https://i.redd.it/b.png"));
+        JSONObject data = new JSONObject(new String(listing, StandardCharsets.UTF_8))
+                .getJSONObject("data").getJSONArray("children").getJSONObject(0).getJSONObject("data");
+        assertEquals("https://i.redd.it/b.png",
+                data.getJSONObject("media_metadata").getJSONObject("b").getJSONObject("s").getString("u"));
+        assertEquals(2, data.getJSONObject("gallery_data").getJSONArray("items").length());
+    }
 }
