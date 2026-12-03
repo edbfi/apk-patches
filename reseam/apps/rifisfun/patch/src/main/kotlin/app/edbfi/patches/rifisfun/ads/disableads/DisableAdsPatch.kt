@@ -3,6 +3,8 @@
 package app.edbfi.patches.rifisfun.ads.disableads
 
 import app.edbfi.patches.rifisfun.RifPatchStrings
+import app.edbfi.patches.rifisfun.features.goldenplatinum.requirePreference
+import app.edbfi.patches.rifisfun.features.goldenplatinum.stockPreferenceScreen
 import app.edbfi.patches.rifisfun.rifIsFun
 import app.reseam.patch.Type
 import app.reseam.patch.alwaysReturn
@@ -17,6 +19,7 @@ private const val THEMED_ACTIVITY = "com.andrewshu.android.reddit.theme.BaseThem
 private const val THEME_MANIFEST = "com.andrewshu.android.reddit.theme.manifest.ThemeManifest"
 private const val MOBILE_ADS_PROVIDER = "com.google.android.gms.ads.MobileAdsInitProvider"
 private const val APPLOVIN_PROVIDER = "com.applovin.sdk.AppLovinInitProvider"
+private const val REVOKE_CONSENT = "REVOKE_ADS_GDPR_CONSENT"
 
 private val adHelpers = klass(MAIN_ACTIVITY).method("<clinit>") {
     opcode(Opcode.CONST_CLASS, Opcode.SPUT_OBJECT)
@@ -60,12 +63,17 @@ val disableAds = patch(RifPatchStrings.disableAds) {
         allowBanner.method
         allowNativeThreadAds.method
         startConsentSdk.method
-        manifest.edit {
-            val providers = findByTag("provider")
-            val mobileAds = providers.single { it["android:name"] == MOBILE_ADS_PROVIDER }
-            val appLovin = providers.single { it["android:name"] == APPLOVIN_PROVIDER }
-            mobileAds.setBool("android:enabled", false)
-            appLovin.setBool("android:enabled", false)
+        stockPreferenceScreen("security_privacy_preferences").use { privacy ->
+            val revokeConsent = privacy.requirePreference(REVOKE_CONSENT, "Preference")
+            manifest.edit {
+                val providers = findByTag("provider")
+                val mobileAds = providers.single { it["android:name"] == MOBILE_ADS_PROVIDER }
+                val appLovin = providers.single { it["android:name"] == APPLOVIN_PROVIDER }
+                mobileAds.setBool("android:enabled", false)
+                appLovin.setBool("android:enabled", false)
+            }
+            // Revoking consent would start the SDK, then do nothing. Settings Search reads the same screen.
+            revokeConsent.remove()
         }
         adHelpers.alwaysReturn()
         allowBanner.alwaysReturn(false)
