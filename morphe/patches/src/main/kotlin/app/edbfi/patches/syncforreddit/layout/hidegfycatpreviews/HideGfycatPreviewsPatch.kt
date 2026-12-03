@@ -179,8 +179,8 @@ private fun adapterTypeEdit(isGfycat: String): Edit {
     if (setOf(type, cursor, scratch, self).size != 4 || listOf(type, cursor, scratch, self).any { it > 15 }) {
         throw PatchException("${adapter.name} has no free low registers for the type check")
     }
-    // The hook goes after the type is read and uses the cursor's and the column name's registers, which the method
-    // writes again before it reads them.
+    // The hook goes after the type is read and uses the cursor's and the column name's registers. The check below only
+    // shows that the next instruction naming each of them, in order, writes it: true of Sync 23033, not a flow proof.
     val after = name + 5
     val resume = code.getOrNull(after) ?: throw PatchException("${adapter.name} ends after reading sync_type")
     if (resume.location.labels.isNotEmpty()) throw PatchException("A branch lands after ${adapter.name} reads sync_type")
