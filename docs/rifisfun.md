@@ -48,6 +48,7 @@ RedReader user shares:
 ## Known issues
 
 - **Imgur uploads fail.** The app uploads through a RapidAPI proxy of Imgur's API that no longer accepts its key ("You are not subscribed to this API").
+- **Some YouTube videos cannot play in rif.** The video must be available and allow embedding.
 
 <details>
 <summary>Morphe</summary>
@@ -98,6 +99,5 @@ to see the saved Cards layout with a built-in theme.
 ### Known issues
 
 - **Previously enabled Synccit and notification settings can still appear.** The patch preserves rif’s opt-out controls and their availability rules.
-- **Some YouTube videos cannot play in rif.** The video must be available and allow embedding.
 
 </details>

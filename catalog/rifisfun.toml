@@ -211,6 +211,11 @@ cause = """The app uploads through a RapidAPI proxy of Imgur's API that no longe
 subscribed to this API")."""
 
 [[known_issue]]
+ecosystems = ["morphe", "reseam"]
+symptom = "Some YouTube videos cannot play in rif."
+cause = "The video must be available and allow embedding."
+
+[[known_issue]]
 ecosystems = ["morphe"]
 symptom = "Synccit, new post notifications and downloadable themes are gone."
 cause = """They need servers that no longer answer: synccit.com, and rif's rifnotifier.talklittle.com and \
@@ -221,8 +226,3 @@ work (**Theme**, **Enable developer mode**)."""
 ecosystems = ["reseam"]
 symptom = "Previously enabled Synccit and notification settings can still appear."
 cause = "The patch preserves rif’s opt-out controls and their availability rules."
-
-[[known_issue]]
-ecosystems = ["reseam"]
-symptom = "Some YouTube videos cannot play in rif."
-cause = "The video must be available and allow embedding."
