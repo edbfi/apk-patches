@@ -81,6 +81,13 @@ All trees follow the naming and matching rules. Use the Reseam section for its l
   `apksigner`.
 - Agents never type account credentials. The owner logs in through scrcpy; the agent then keeps the login by
   updating with `adb install -r`, never uninstalling.
+- After changing Sync's Gfycat previews, check each edition as a guest through a proxy. Load a listing holding a
+  lowercase Gfycat link post without a Reddit preview, a mixed-case one and one with a Reddit preview, first with a
+  build without the patch and then updated over it with `adb install -r`, and again after clearing the app's data;
+  open each post. Put Gfycat links, the Gfycat homepage and a look-alike host such as `notgfycat.com` in a
+  proxy-injected comment and self post. Check that the posts show as plain links or with Reddit's preview, that the
+  Gfycat and look-alike links get no preview while other links keep theirs, and that nothing asks thumbs.gfycat.com,
+  a post's Gfycat link or Sync's image server, which logcat shows.
 
 ## rea
 
