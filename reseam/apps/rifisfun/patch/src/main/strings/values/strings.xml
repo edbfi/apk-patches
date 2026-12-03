@@ -28,7 +28,7 @@
     <string name="show_ads">Show ads</string>
     <string name="show_ads_summary">Shows ads in feeds and image albums when rif allows them. Restart rif to refresh open screens.</string>
     <string name="spoof_client">Spoof client</string>
-    <string name="spoof_client_description">Restores login by using another app\'s Reddit OAuth client.</string>
+    <string name="spoof_client_description">Restores login and browsing by using another app\'s Reddit OAuth client.</string>
     <string name="oauth_client_id">OAuth client ID</string>
     <string name="oauth_client_id_description">The Reddit OAuth client ID of an installed app. The default is RedReader\'s. Change the redirect URI and User-Agent with it.</string>
     <string name="oauth_redirect_uri">Redirect URI</string>

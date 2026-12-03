@@ -24,7 +24,7 @@ Patches for rif is fun, package `com.andrewshu.android.reddit`, for use with Mor
 | Fix Redgifs | Fixes Redgifs videos not loading. | On |
 | Fix YouTube player | Fixes the built-in YouTube player, which showed a black screen and error code 0. | On |
 | Keep typed text in view | Keeps the line being typed in view when writing a long reply. | On |
-| Spoof client | Restores login and browsing by using another app's Reddit OAuth client. † | On |
+| Spoof client | Restores login and browsing by using another app's Reddit OAuth client. | On |
 
 † Differs in an edition. Its section below says how.
 
@@ -71,7 +71,6 @@ After a client change, the app gets a new logged-out token by itself.
 | Enable golden platinum | Name | Hide retired service controls |
 | Enable golden platinum | What it does | Makes the ads checkbox control ad placement independently of Cards, native albums and folder themes. Hides disabled Synccit and new-post notification settings, new subscriptions, and the remote theme catalog. |
 | Fix galleries | What it does | Restores Reddit gallery and inline video lookup and uses available previews for failed gallery images. |
-| Spoof client | What it does | Restores login by using another app's Reddit OAuth client. |
 
 ### Options
 
@@ -96,7 +95,6 @@ to see the saved Cards layout with a built-in theme.
 
 ### Known issues
 
-- **Browsing without an account fails.** Reddit refuses rif's requests that carry no account token (HTTP 403).
 - **Previously enabled Synccit and notification settings can still appear.** The patch preserves rif’s opt-out controls and their availability rules.
 - **Some gallery images are skipped.** Reddit supplies neither the full image nor a usable preview for those items.
 - **Imgur uploads use the original proxy.** The album and cover patch leaves that upload path in place.

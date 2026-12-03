@@ -2,6 +2,7 @@
 
 package app.edbfi.patches.rifisfun.api.spoofclient
 
+import app.edbfi.extension.rifisfun.guesttoken.bindings.GuestRequests
 import app.edbfi.extension.shared.oauth.bindings.OAuthRedirect
 import app.edbfi.patches.rifisfun.RifPatchStrings
 import app.edbfi.patches.rifisfun.rifIsFun
@@ -98,6 +99,14 @@ private val tokenForms = methods("rif guest and refresh token forms") {
     params()
     returns("[Landroidx/core/util/c;")
     strings("grant_type")
+}
+
+// Whether a request takes the app-only token, which rif gave only to oauth.reddit.com/api/v1/.
+private val appTokenCheck = method("rif app-only token request check") {
+    flags(AccessFlags.PUBLIC or AccessFlags.STATIC)
+    params(URI)
+    returns(Type.Boolean)
+    strings("oauth.reddit.com", "/api/v1/")
 }
 
 private val webUserAgent = method("rif OAuth WebView settings") {
@@ -213,6 +222,7 @@ val spoofClient = patch(RifPatchStrings.spoofClient) {
         loginSession.method
         check(authHeader.owner == tokenClassInit.owner) { "Unexpected rif OAuth token header provider." }
         authHeaderSetter.method
+        appTokenCheck.method
         val forms = tokenForms.all.filter {
             it.method.instructions.any { insn ->
                 insn.stringValue in setOf("authorization_code",
@@ -255,6 +265,8 @@ val spoofClient = patch(RifPatchStrings.spoofClient) {
             param(1).call(authHeaderSetter, string("Authorization"), string(config.basicAuthorization))
             returnVoid()
         }
+        // Logged out, every Reddit API request takes the app-only token; see behaviour/app/reddit/api.
+        appTokenCheck.replace { returnValue(GuestRequests.usesAppToken(param(0))) }
         loginUserAgentHeader.before { capture("agent").assign(string(config.userAgent)) }
         val flags = (AccessFlags.PUBLIC or AccessFlags.SYNTHETIC).toUInt()
         markedClasses.forEach { it.addField(NewField(REDDIT_AGENT, Type.Boolean, flags, null)) }
