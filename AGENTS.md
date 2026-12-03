@@ -12,6 +12,7 @@ file.
 - Each bundle tree has its own Gradle wrapper and configuration. Paths in Patches and in each tree's section are
   relative to the tree.
 - At the root are `catalog/<app>.toml`, `docs/<app>.md` made from it and `docs/revanced/` for ReVanced's pages,
+  `behaviour/` for code Morphe and Reseam both compile,
   `keys/release-signing.asc` for the ReVanced and Morphe GPG key, `scripts/` for the catalog, the release and REA,
   `justfile`, and `.github/`.
 - ReVanced and Morphe each load their bundles into a shared class loader. A bundle file with a conflicting path can be
@@ -111,6 +112,8 @@ All trees follow the naming and matching rules. Use the Reseam section for its l
 - ReVanced keeps a page per app, `docs/revanced/<app>.md`: Tested version, Patches, Options and Known issues, checked
   by its `ReadmeTest`.
 - Use `Compatible version` for Reseam until the build has runtime evidence for every listed version.
+- Keep the product name "edbfi patches" (`apk-patches` for the repository). Morphe's NOTICE forbids "Morphe" in a
+  project, bundle or product name; secondary wording such as "for use with Morphe" is fine.
 
 ## Catalog
 
@@ -124,14 +127,29 @@ All trees follow the naming and matching rules. Use the Reseam section for its l
   Reseam by manifest id, which must be `app.edbfi.patches.<app>.<area>.<id>.<property>`. Only patches users see count.
   A change to a patch's name, description, default, versions or options changes the catalog in the same commit, and
   the page is rendered again.
-- Keep the product name "edbfi patches" (`apk-patches` for the repository). Morphe's NOTICE forbids "Morphe" in a
-  project, bundle or product name; secondary wording such as "for use with Morphe" is fine.
+
+## Behaviour
+
+- `behaviour/<runs>/<domain>/<area>/` holds Java that Morphe and Reseam both compile: `app/` runs inside the patched
+  app, `patch/` inside the patcher. It is pure logic on strings, bytes and JSON: `java.*` and `org.json` only, no
+  `android.*`, app stubs, hooks, `@Export` or Kotlin, and only APIs Android API 21 (rif's minSdk) has. Each leaf has
+  `src/{main,test}/java/app/edbfi/behaviour/<domain>/<area>/`, with JUnit 4 tests.
+- Morphe adds an `app/` leaf's `src/main/java` and `src/test/java` as source folders of each app extension that uses
+  it: its settings plugin makes every project under `extensions/` an app extension, so a leaf is no module there. Lint
+  then checks the leaf against that app's minSdk. Smali calls extension classes, never `app.edbfi.behaviour.*`, which
+  R8 keeps only when extension code reaches it.
+- Reseam compiles each `app/` leaf once, in `reseam/shared/behaviour-<domain>-<area>/`, which each app's patch module
+  adds to `reseamExtensions`. Extensions take it `compileOnly` and wrap it with `@Export`.
+- Move logic into `behaviour/` with its tests unchanged, and delete each edition's own copy in the same PR. ReVanced's
+  frozen copy stays until ReVanced is deleted.
+- After changing `AppToken`, load rif's front page logged out on a fresh install of each edition.
 
 ## Commits and releases
 
 - Conventional Commits with a DCO sign-off (`git commit -s`), through a PR. Scope a change to one app's patches with
   its ecosystem and app, `<ecosystem>-<app>` (`fix(morphe-syncforreddit): …`, `feat(revanced-rifisfun): …`), a change
-  to a whole tree with `revanced`, `morphe` or `reseam`, and the rest by area (`catalog`, `ci`, `rea`, `docs`).
+  to a whole tree with `revanced`, `morphe` or `reseam`, and the rest by area (`behaviour`, `catalog`, `ci`, `rea`,
+  `docs`).
 - New source files carry `SPDX-License-Identifier: AGPL-3.0-or-later`. Other patch repos are reference only:
   nothing is copied from them.
 - The bundles share one [SemVer](https://semver.org/) version. Publish a GitHub release from main tagged `vX.Y.Z`.

@@ -147,11 +147,6 @@ default = true
 ecosystems = ["morphe", "reseam"]
 reseam_id = "app.edbfi.patches.rifisfun.api.spoofclient.spoofClient"
 
-[[patch.difference]]
-ecosystem = "reseam"
-field = "description"
-value = "Restores login by using another app's Reddit OAuth client."
-
 [[patch.option]]
 id = "clientid"
 title = "OAuth client ID"
@@ -226,11 +221,6 @@ symptom = "Synccit, new post notifications and downloadable themes are gone."
 cause = """They need servers that no longer answer: synccit.com, and rif's rifnotifier.talklittle.com and \
 redditthemes.com, so Enable golden platinum hides their settings, menu items and theme list. Themes from a folder still \
 work (**Theme**, **Enable developer mode**)."""
-
-[[known_issue]]
-ecosystems = ["reseam"]
-symptom = "Browsing without an account fails."
-cause = "Reddit refuses rif's requests that carry no account token (HTTP 403)."
 
 [[known_issue]]
 ecosystems = ["reseam"]
