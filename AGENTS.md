@@ -171,6 +171,10 @@ All trees follow the naming and matching rules. Use the Reseam section for its l
   check each label shows as one link that opens its target, and the code stays literal. After changing `MediaLinks`,
   tap in a proxy-injected comment `reddit.com/media?url=` links to i.redd.it and preview.redd.it and one to another
   host in rif in each edition, and check the first two open rif's image viewer and the third stays as it is.
+  After changing `OtherDiscussions`, open Other discussions of a link post from its discussion actions and from the
+  "Edit current" sheet's chip as a guest in Sync in each edition, and check through a proxy that each sends one
+  `oauth.reddit.com/search.json?q=url:` request with the token and no `submit.json?url=`, lists the link's posts under
+  its stock title, and pages.
 
 ## Commits and releases
 
