@@ -72,6 +72,7 @@ public final class RedgifsAutoplay {
         if (video == null || video.isEmpty()) video = RedgifsTokens.string(urls, "sd");
         if (video == null) video = "";
         String host = video.isEmpty() ? null : new URI(video).getHost();
+        if (host != null) host = host.toLowerCase(java.util.Locale.ROOT);
         if (!video.startsWith("https://") || host == null || !host.endsWith(".redgifs.com")) {
             throw new IllegalStateException("Redgifs has no video for " + id);
         }

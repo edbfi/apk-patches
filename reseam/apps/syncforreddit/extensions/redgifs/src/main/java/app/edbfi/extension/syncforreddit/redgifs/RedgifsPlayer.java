@@ -3,6 +3,7 @@
 package app.edbfi.extension.syncforreddit.redgifs;
 
 import android.net.Uri;
+import android.util.Log;
 import app.edbfi.behaviour.redgifs.api.RedgifsAutoplay;
 import app.reseam.runtime.Export;
 import com.google.android.exoplayer2.upstream.DataSource;
@@ -33,8 +34,16 @@ public final class RedgifsPlayer {
     private static final class Resolver implements ResolvingDataSource.Resolver {
         @Override
         public DataSpec resolveDataSpec(DataSpec dataSpec) throws IOException {
-            String video = VIDEOS.resolve(dataSpec.uri.toString());
-            return video == null ? dataSpec : dataSpec.withUri(Uri.parse(video));
+            String video;
+            try {
+                video = VIDEOS.resolve(dataSpec.uri.toString());
+            } catch (IOException error) {
+                Log.w("edbfi", "Redgifs autoplay failed: " + dataSpec.uri + ": " + error);
+                throw error;
+            }
+            if (video == null) return dataSpec;
+            Log.i("edbfi", "Redgifs autoplay: " + dataSpec.uri + " -> " + video);
+            return dataSpec.withUri(Uri.parse(video));
         }
 
         @Override

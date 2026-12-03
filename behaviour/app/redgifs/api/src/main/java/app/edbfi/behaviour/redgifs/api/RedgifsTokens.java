@@ -47,6 +47,16 @@ public final class RedgifsTokens {
          * is dropped before a new one is asked for. Throws when no session could be had.
          */
         public synchronized Session get(int previousStatus, long now) throws Exception {
+            return get(previousStatus, null, now);
+        }
+
+        /**
+         * {@link #get(int, long)} for a lookup that knows the token it sent: when another lookup has already renewed
+         * that token since, the renewed session is returned rather than asked for again.
+         */
+        public synchronized Session get(int previousStatus, String rejected, long now) throws Exception {
+            boolean renewedSince = rejected != null && session != null && !session.token.equals(rejected);
+            if (previousStatus != 0 && renewedSince && now < renewAt) return session;
             if (previousStatus != 0 || session == null || now >= renewAt) {
                 session = null;
                 Session fresh = issuer.issue();

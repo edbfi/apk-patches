@@ -99,6 +99,24 @@ public class RedgifsTokensTest {
     }
 
     @Test
+    public void renewsARejectedTokenOnceForLookupsRunningAtOnce() throws Exception {
+        FakeIssuer issuer = new FakeIssuer();
+        issuer.tokens.add("old");
+        issuer.tokens.add("fresh");
+        issuer.tokens.add("unused");
+        RedgifsTokens.Tokens tokens = new RedgifsTokens.Tokens(issuer);
+
+        assertEquals("old", tokens.get(0, 0).token);
+        // Two lookups sent "old" and both were rejected: the second takes the first one's renewal.
+        assertEquals("fresh", tokens.get(401, "old", 1).token);
+        assertEquals("fresh", tokens.get(401, "old", 2).token);
+        assertEquals(2, issuer.issued);
+        // A rejection of the renewed token renews it again.
+        assertEquals("unused", tokens.get(401, "fresh", 3).token);
+        assertEquals(3, issuer.issued);
+    }
+
+    @Test
     public void dropsTheTokenWhenRenewalFails() throws Exception {
         FakeIssuer issuer = new FakeIssuer();
         issuer.tokens.add("only");

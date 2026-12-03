@@ -25,7 +25,12 @@ public final class RedgifsApi {
             this.status = status;
             this.body = body == null ? new byte[0] : body;
             Map<String, String> copy = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
-            if (headers != null) copy.putAll(headers);
+            if (headers != null) {
+                for (Map.Entry<String, String> header : headers.entrySet()) {
+                    // HttpURLConnection lists the status line under a null name.
+                    if (header.getKey() != null) copy.put(header.getKey(), header.getValue());
+                }
+            }
             this.headers = copy;
         }
     }
@@ -55,9 +60,14 @@ public final class RedgifsApi {
      */
     public Reply gif(String id) throws Exception {
         if (id == null || !id.equals(RedgifsGifs.id(id))) throw new IllegalArgumentException("Not a Redgifs ID: " + id);
-        Reply reply = transport.get(GIF_URL + id, headers(session(0).token), true);
-        // A token is bound to the address it was issued to, and may have been revoked early.
-        if (reply.status == 401) reply = transport.get(GIF_URL + id, headers(session(401).token), true);
+        String sent = session(0).token;
+        Reply reply = transport.get(GIF_URL + id, headers(sent), true);
+        // A token is bound to the address it was issued to, and may have been revoked early. Lookups running at once
+        // share one renewal.
+        if (reply.status == 401) {
+            String renewed = tokens.get(401, sent, System.currentTimeMillis()).token;
+            reply = transport.get(GIF_URL + id, headers(renewed), true);
+        }
         return reply;
     }
 

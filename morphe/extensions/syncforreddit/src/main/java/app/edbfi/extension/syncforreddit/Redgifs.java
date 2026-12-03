@@ -58,8 +58,16 @@ public final class Redgifs {
     private static final class AutoplayResolver implements ResolvingDataSource.Resolver {
         @Override
         public DataSpec resolveDataSpec(DataSpec dataSpec) throws IOException {
-            String video = AUTOPLAY.resolve(dataSpec.uri.toString());
-            return video == null ? dataSpec : dataSpec.withUri(Uri.parse(video));
+            String video;
+            try {
+                video = AUTOPLAY.resolve(dataSpec.uri.toString());
+            } catch (IOException error) {
+                Log.w(VolleyHook.TAG, "Redgifs autoplay failed: " + dataSpec.uri + ": " + error);
+                throw error;
+            }
+            if (video == null) return dataSpec;
+            Log.i(VolleyHook.TAG, "Redgifs autoplay: " + dataSpec.uri + " -> " + video);
+            return dataSpec.withUri(Uri.parse(video));
         }
 
         @Override
