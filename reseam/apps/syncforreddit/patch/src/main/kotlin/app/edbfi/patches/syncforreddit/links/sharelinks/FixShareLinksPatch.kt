@@ -4,9 +4,13 @@ package app.edbfi.patches.syncforreddit.links.sharelinks
 import app.edbfi.extension.syncforreddit.sharelinks.bindings.ShareLinks
 import app.edbfi.patches.syncforreddit.SyncPatchStrings
 import app.edbfi.patches.syncforreddit.syncForReddit
+import app.reseam.patch.Type
 import app.reseam.patch.before
+import app.reseam.patch.dex.AccessFlags
+import app.reseam.patch.klass
 import app.reseam.patch.method
 import app.reseam.patch.patch
+import app.reseam.patch.points
 
 private const val CONTEXT = "Landroid/content/Context;"
 private const val STRING = "Ljava/lang/String;"
@@ -25,6 +29,23 @@ private val openLink = method("Sync link router entry point") {
     calls(routeLink)
 }
 
+private val accountSingleton = klass("Sync account singleton") {
+    sourceFile("AccountSingleton.java")
+    strings("Logged out")
+}
+
+// The User-Agent Sync sends Reddit, which Spoof client makes return its option. Found through the headers Sync sends
+// Reddit, since Spoof client replaces its body.
+private val userAgent = method("Sync Reddit request headers") {
+    inClass(accountSingleton)
+    flags(AccessFlags.STATIC)
+    params()
+    returns("java.util.HashMap")
+    strings("User-Agent")
+}.points("Sync Reddit User-Agent") {
+    invokeStatic { owner(accountSingleton.descriptor); params(); returns(Type.String) }
+}.single().callee()
+
 val fixShareLinks = patch(SyncPatchStrings.fixShareLinks) {
     description(SyncPatchStrings.fixShareLinksDescription)
     compatibleWith(syncForReddit)
@@ -32,24 +53,14 @@ val fixShareLinks = patch(SyncPatchStrings.fixShareLinks) {
     execute {
         routeLink.method
         openLink.method
-        manifest.edit {
-            val activity = findByTag("activity").single {
-                it["android:name"] == "com.laurencedawson.reddit_sync.ui.activities.IntentActivity"
-            }
-            val filter = activity.children.single { element ->
-                element.children.any { it["android:host"] == "np.reddit.com" }
-            }
-            filter.appendChild(createElement("data").apply {
-                this["android:scheme"] = "https"
-                this["android:host"] = "new.reddit.com"
-            })
-        }
+        userAgent.method
         ShareLinks.openResolved.implement {
             call(openLink, param(0), param(1))
             returnVoid()
         }
         routeLink.before {
-            whenTrue(ShareLinks.resolve(param(0), param(3))) {
+            // The share link is requested with the User-Agent Sync sends Reddit, Spoof client's when it is applied.
+            whenTrue(ShareLinks.resolve(param(0), param(3), call(userAgent))) {
                 returnTrue()
             }
         }

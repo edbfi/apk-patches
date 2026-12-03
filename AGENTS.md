@@ -157,6 +157,11 @@ All trees follow the naming and matching rules. Use the Reseam section for its l
   that only tenor.com/oembed, one HEAD for a share link, and Tenor's media hosts are asked, never a GIF's page or
   ap.syncforreddit.com; that a failed preview scrolled back within 5 minutes fetches nothing; and that previews load
   with DNS over HTTPS on and off.
+  After changing `ShareLinks`, open an `/r/…/s/` link from a comment and from another app (`adb shell am start -a
+  android.intent.action.VIEW -d <link>`), an `np.` or `m.` link, an `old.` link and a `/u/…/s/` link as a guest in
+  each app and edition, and check through a proxy that each is requested once, from www.reddit.com, and opens its
+  post; that one opened offline shows a failure toast, after which rif opens the link in its browser; and that rif
+  left mid-resolve opens the post on return.
 
 ## Commits and releases
 

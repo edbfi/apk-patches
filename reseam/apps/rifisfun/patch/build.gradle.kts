@@ -14,7 +14,7 @@ dependencies {
     add("reseamExtensions", project(":shared:redgifs"))
     add("reseamExtensions", project(":shared:reddit-oauth"))
     add("reseamExtensions", project(":shared:imgur"))
-    add("reseamExtensions", project(":shared:reddit-share"))
+    add("reseamExtensions", project(":shared:behaviour-reddit-links"))
     add("reseamExtensions", project(":shared:behaviour-reddit-api"))
     add("reseamExtensions", project(":shared:behaviour-reddit-media"))
     add("reseamExtensions", project(":shared:behaviour-imgur-api"))
