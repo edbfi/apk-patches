@@ -94,6 +94,10 @@ All trees follow the naming and matching rules. Use the Reseam section for its l
   that no consent form shows; and through logs and the proxy that no ad SDK starts and no ad host is asked. Check
   that rif's **Revoke data consent for ads** is gone from Security & privacy and Settings Search, and shows in a
   build without the patch, and that Sync's **Purchases** lists "Ads removed".
+- After changing Keep typed text in view, type a reply longer than the space above the keyboard in rif's reply,
+  comment edit, self-post edit, new message (with its markdown bar shown and hidden) and, where the account moderates,
+  new modmail and modmail reply boxes in each edition, then cancel; the owner checks the boxes a guest can't open,
+  logged in. Check that the typed line stays whole, also after moving the caret, and that nothing crashes.
 
 ## rea
 
