@@ -74,12 +74,13 @@ public final class ShareLinks {
     public static String target(String request, int status, List<String> locations) {
         boolean redirect = status == 301 || status == 302 || status == 303 || status == 307 || status == 308;
         if (!redirect || locations == null || locations.size() != 1 || locations.get(0) == null) return null;
-        // An empty Location would resolve to the share link's own directory, /r/<sub>/s/.
-        String named = locations.get(0).trim();
-        if (named.isEmpty()) return null;
         URI base = uri(request);
-        URI location = uri(named);
+        URI location = uri(locations.get(0).trim());
         if (base == null || location == null) return null;
+        // A Location with neither a host nor a path (empty, or only a query or fragment) would resolve to the share
+        // link's own directory, /r/<sub>/s/.
+        String locationPath = location.getRawPath();
+        if (location.getRawAuthority() == null && (locationPath == null || locationPath.isEmpty())) return null;
         URI target;
         try {
             target = base.resolve(location);

@@ -171,6 +171,8 @@ public class ShareLinksTest {
         assertNull(ShareLinks.target(SHARE, 302, Collections.<String>singletonList(null)));
         assertNull(ShareLinks.target(SHARE, 302, at("")));
         assertNull(ShareLinks.target(SHARE, 302, at("   ")));
+        assertNull(ShareLinks.target(SHARE, 302, at("?x=1")));
+        assertNull(ShareLinks.target(SHARE, 302, at("#top")));
     }
 
     @Test
