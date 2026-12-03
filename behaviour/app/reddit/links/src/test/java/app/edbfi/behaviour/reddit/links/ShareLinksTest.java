@@ -169,6 +169,8 @@ public class ShareLinksTest {
         assertNull(ShareLinks.target(SHARE, 302, Collections.<String>emptyList()));
         assertNull(ShareLinks.target(SHARE, 302, at("/comments/abc", "/comments/def")));
         assertNull(ShareLinks.target(SHARE, 302, Collections.<String>singletonList(null)));
+        assertNull(ShareLinks.target(SHARE, 302, at("")));
+        assertNull(ShareLinks.target(SHARE, 302, at("   ")));
     }
 
     @Test
