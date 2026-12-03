@@ -80,13 +80,18 @@ public final class TenorImagesTest {
     @Test
     public void leavesOtherImagesAlone() throws IOException {
         Client sync = new Client(oembed(STILL), 200);
-        for (String url : new String[] {"https://i.redd.it/x.png", TenorImages.PREFIX + "imgur-album-AbC1234",
-                TenorImages.PREFIX + "https://example.org/?u=tenor.com"}) {
+        String[] urls = {"https://i.redd.it/x.png", TenorImages.PREFIX + "imgur-album-AbC1234",
+                TenorImages.PREFIX + "https://example.org/?u=tenor.com"};
+        for (String url : urls) {
             assertEquals(200, sync.get(url));
         }
         assertTrue(sync.asked.isEmpty());
         assertEquals(3, sync.sent.size());
-        assertEquals("Sync for Reddit", sync.sent.get(0).header("User-Agent"));
+        for (int i = 0; i < urls.length; i++) {
+            // Sent as Sync built it: the same URL and Sync's own User-Agent.
+            assertEquals(urls[i], sync.sent.get(i).url().toString());
+            assertEquals("Sync for Reddit", sync.sent.get(i).header("User-Agent"));
+        }
     }
 
     @Test

@@ -27,7 +27,7 @@ public final class TenorLinks {
         URI uri = uri(link);
         if (uri == null || uri.getHost() == null || uri.getRawUserInfo() != null) return false;
         String scheme = lower(uri.getScheme());
-        String host = lower(uri.getHost());
+        String host = host(uri);
         return (scheme.equals("https") || scheme.equals("http")) && (host.equals("tenor.com") || host.endsWith(".tenor.com"));
     }
 
@@ -72,7 +72,7 @@ public final class TenorLinks {
     private static URI site(String link) {
         URI uri = plain(link);
         if (uri == null || uri.getRawPath() == null) return null;
-        String host = lower(uri.getHost());
+        String host = host(uri);
         return host.equals("tenor.com") || host.equals("www.tenor.com") ? uri : null;
     }
 
@@ -85,6 +85,12 @@ public final class TenorLinks {
         if (scheme.equals("https")) return port == -1 || port == 443 ? uri : null;
         if (scheme.equals("http")) return port == -1 || port == 80 ? uri : null;
         return null;
+    }
+
+    /** The host in lowercase, without the trailing dot of a fully qualified name ({@code tenor.com.}). */
+    private static String host(URI uri) {
+        String host = lower(uri.getHost());
+        return host.endsWith(".") ? host.substring(0, host.length() - 1) : host;
     }
 
     private static String lower(String text) {

@@ -20,6 +20,9 @@ public class TenorLinksTest {
         assertFalse(TenorLinks.handles("not a link"));
         assertFalse(TenorLinks.handles("ftp://media.tenor.com/x.gif"));
         assertFalse(TenorLinks.handles("https://user@media.tenor.com/x.gif"));
+        // A fully qualified host still holds "tenor.com", so Sync sends it to the image server too.
+        assertTrue(TenorLinks.handles("https://tenor.com./view/cat-gif-123"));
+        assertEquals("https://tenor.com/view/cat-gif-123", TenorLinks.page("https://tenor.com./view/cat-gif-123"));
     }
 
     @Test

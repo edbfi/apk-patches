@@ -154,8 +154,9 @@ All trees follow the naming and matching rules. Use the Reseam section for its l
   temporary token; save it in rif, peek and download it in Sync, and check Enhanced autoplay resolves its video.
   After changing `TenorLinks` or `TenorThumbnails`, show a comment's Tenor view link, locale view link, share link,
   `.gif` link, `http://` link and `media.tenor.com` link as a guest in Sync in each edition, and check through a proxy
-  that only tenor.com/oembed and Tenor's media hosts are asked, never a GIF's page or ap.syncforreddit.com; that a
-  failed preview scrolled back within 5 minutes fetches nothing; and that previews load with DNS over HTTPS on and off.
+  that only tenor.com/oembed, one HEAD for a share link, and Tenor's media hosts are asked, never a GIF's page or
+  ap.syncforreddit.com; that a failed preview scrolled back within 5 minutes fetches nothing; and that previews load
+  with DNS over HTTPS on and off.
 
 ## Commits and releases
 
