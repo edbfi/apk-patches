@@ -75,7 +75,8 @@ val fixVideoDownloads = patch(SyncPatchStrings.fixVideoDownloads) {
                 text.index == at - 5 && branch.index == at && set != null &&
                     contains.invokeRegisters == listOf(textResult.regA, load.regA) &&
                     found.instruction.regA == result.regA &&
-                    at !in jumpTargets &&
+                    // No jump lands inside the sequence, where the set register may hold something else.
+                    (at - 4..at).none { it in jumpTargets } &&
                     // Nothing between getTextContent and the branch may overwrite the set's register.
                     listOf(textResult, load, result).none { it.regA == set },
             ) { "The \"$literal\" check in ${parser.name} has changed" }
