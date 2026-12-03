@@ -2,19 +2,18 @@
 package app.edbfi.extension.rifisfun;
 
 import android.util.Log;
+import app.edbfi.behaviour.reddit.api.PostPage;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.net.URI;
 import java.net.URISyntaxException;
 import java.nio.charset.StandardCharsets;
-import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import org.json.JSONArray;
@@ -61,85 +60,26 @@ public final class Galleries {
 
         @Override
         protected boolean handles(RequestHook.Request request) {
-            return request.appUrl != null && request.appUrl.contains("/api/info") && postId(request.appUrl) != null;
+            return request.appUrl != null && request.appUrl.contains("/api/info") && PostPage.postId(request.appUrl) != null;
         }
 
         @Override
         protected void rewrite(RequestHook.Request request) throws Exception {
-            request.url = pageUrl(request.appUrl, postId(request.appUrl));
+            request.url = PostPage.pageUrl(request.appUrl, PostPage.postId(request.appUrl));
         }
 
         @Override
         protected InputStream response(RequestHook.Request request, InputStream body) throws Exception {
-            return new ByteArrayInputStream(answer(Http.readAll(body), postId(request.appUrl), Galleries::headOk));
+            return new ByteArrayInputStream(answer(Http.readAll(body), PostPage.postId(request.appUrl), Galleries::headOk));
         }
     }
 
     /** The answer {@code /api/info} would give from the post's page: its listing, with a gallery repaired. */
     static byte[] answer(byte[] body, String post, Probe probe) throws JSONException {
-        JSONObject listing = listing(new JSONArray(new String(body, StandardCharsets.UTF_8)), post);
+        JSONObject listing = PostPage.listing(new JSONArray(new String(body, StandardCharsets.UTF_8)), post);
         JSONObject data = listing.getJSONObject("data").getJSONArray("children").getJSONObject(0).getJSONObject("data");
         repair(data, probe);
         return listing.toString().getBytes(StandardCharsets.UTF_8);
-    }
-
-    /**
-     * The post ID, lowercased, of a request for exactly one post from {@code /api/info}, or null for any other request:
-     * several ids, a comment, a lookup by URL.
-     */
-    static String postId(String url) {
-        if (url == null) return null;
-        URI uri;
-        try {
-            uri = new URI(url);
-        } catch (URISyntaxException error) {
-            return null;
-        }
-        String path = uri.getPath();
-        if (!"/api/info.json".equals(path) && !"/api/info".equals(path) && !"/api/info/".equals(path)) return null;
-        Map<String, List<String>> query = query(uri.getRawQuery());
-        if (query == null) return null;
-        for (String key : query.keySet()) {
-            if (!key.equals("id") && !key.equals("raw_json")) return null;
-        }
-        List<String> ids = query.get("id");
-        if (ids == null || ids.size() != 1) return null;
-        String id = ids.get(0).toLowerCase(Locale.ROOT);
-        return id.matches("t3_[a-z0-9]+") ? id.substring(3) : null;
-    }
-
-    /** The post's page with just the post, on the app's host, as raw JSON if the app asked for that. */
-    static String pageUrl(String appUrl, String post) throws URISyntaxException {
-        URI app = new URI(appUrl);
-        Map<String, List<String>> query = query(app.getRawQuery());
-        String raw = query != null && query.containsKey("raw_json") ? "&raw_json=" + query.get("raw_json").get(0) : "";
-        return app.getScheme() + "://" + app.getRawAuthority() + "/comments/" + post + ".json?limit=1" + raw;
-    }
-
-    /** The query's parameters, still encoded, or null for one that doesn't read as {@code name=value&...}. */
-    private static Map<String, List<String>> query(String raw) {
-        Map<String, List<String>> parameters = new LinkedHashMap<>();
-        if (raw == null || raw.isEmpty()) return parameters;
-        for (String pair : raw.split("&", -1)) {
-            int equals = pair.indexOf('=');
-            if (equals <= 0) return null;
-            String name = pair.substring(0, equals);
-            List<String> values = parameters.get(name);
-            if (values == null) parameters.put(name, values = new ArrayList<>());
-            values.add(pair.substring(equals + 1));
-        }
-        return parameters;
-    }
-
-    /** The page's listing of the post, checked to hold that post and nothing else, as {@code /api/info} answers. */
-    static JSONObject listing(JSONArray page, String post) throws JSONException {
-        JSONObject listing = page.getJSONObject(0);
-        JSONArray children = listing.getJSONObject("data").getJSONArray("children");
-        JSONObject first = children.getJSONObject(0);
-        if (children.length() != 1 || !"t3".equals(first.optString("kind")) || !post.equals(first.getJSONObject("data").optString("id"))) {
-            throw new JSONException("The page is not about post " + post);
-        }
-        return listing;
     }
 
     /**
