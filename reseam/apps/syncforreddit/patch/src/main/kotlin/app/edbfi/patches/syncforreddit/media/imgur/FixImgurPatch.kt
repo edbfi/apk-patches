@@ -5,8 +5,10 @@ package app.edbfi.patches.syncforreddit.media.imgur
 import app.edbfi.extension.shared.imgur.bindings.Imgur
 import app.edbfi.extension.syncforreddit.imgur.bindings.AlbumRequests
 import app.edbfi.patches.syncforreddit.SyncPatchStrings
+import app.edbfi.patches.syncforreddit.VOLLEY_REQUEST
 import app.edbfi.patches.syncforreddit.layout.glideImageRequestUrl
 import app.edbfi.patches.syncforreddit.media.thumbnails.postThumbnail
+import app.edbfi.patches.syncforreddit.performRequest
 import app.edbfi.patches.syncforreddit.syncForReddit
 import app.reseam.patch.Type
 import app.reseam.patch.after
@@ -56,14 +58,9 @@ private val uploadConstructor = method("Imgur upload proxy request constructor")
     strings(UPLOAD_PROXY)
 }
 
-private const val REQUEST = "com.android.volley.Request"
+private const val REQUEST = VOLLEY_REQUEST
 private const val QUEUE = "com.android.volley.RequestQueue"
-private const val RESPONSE = "com.android.volley.NetworkResponse"
 
-private val performRequest = klass("com.android.volley.toolbox.BasicNetwork").method("performRequest") {
-    params(REQUEST)
-    returns(RESPONSE)
-}
 private val createCall = performRequest.points("Create the cancellable Volley HTTP call") {
     invokeVirtual { owner("okhttp3.OkHttpClient"); name("newCall"); params("okhttp3.Request"); returns("okhttp3.Call") }
 }.single().captureArgumentAs("client", 0)

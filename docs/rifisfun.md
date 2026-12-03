@@ -99,6 +99,5 @@ to see the saved Cards layout with a built-in theme.
 
 - **Previously enabled Synccit and notification settings can still appear.** The patch preserves rif’s opt-out controls and their availability rules.
 - **Some YouTube videos cannot play in rif.** The video must be available and allow embedding.
-- **RedGIFs native playback and download options are unavailable for embedded videos.** The public player handles the media inside rif’s browser.
 
 </details>

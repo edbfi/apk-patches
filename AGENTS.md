@@ -148,7 +148,10 @@ All trees follow the naming and matching rules. Use the Reseam section for its l
   (post 1xnx8tw) and one with a lost image (1xwzq2o) as a guest in each app and edition. After changing `ImgurLinks`
   or `ImgurAlbums`, open a titled album link, a gallery link to a single image, an `m.imgur.com` link, a
   `/t/<tag>/<id>` link and one with trailing junk such as `#0` as a guest in each app and edition, and check
-  rif's album thumbnail in a listing and Sync's comment preview of a titled album.
+  rif's album thumbnail in a listing and Sync's comment preview of a titled album. After changing `RedgifsTokens`,
+  `RedgifsApi`, `RedgifsGifs`, `RedgifsRequests` or `RedgifsAutoplay`, open a mixed-case Redgifs watch link as a
+  guest in each app and edition and check through logs and a proxy that it resolves to an MP4 from Redgifs' API with a
+  temporary token; save it in rif, peek and download it in Sync, and check Enhanced autoplay resolves its video.
 
 ## Commits and releases
 
@@ -208,10 +211,10 @@ All trees follow the naming and matching rules. Use the Reseam section for its l
 
 ## Reseam (`reseam/`)
 
-- Pin the `app.reseam.workspace` plugin and the CLI together at Reseam's latest stable release, now `1.3.1`. A PR
+- Pin the `app.reseam.workspace` plugin and the CLI together at Reseam's latest stable release, now `1.3.2`. A PR
   that changes `reseam/` moves every pin to it first: `reseam/settings.gradle.kts`, the justfile's version and
   checksums, `scripts/reseam-release.sh`, the README, and this section's guide link and arm64 snippet. The workspace
-  uses JDK 17. See the [pinned SDK guide](https://github.com/Reseam/reseam/tree/v1.3.1/docs).
+  uses JDK 17. See the [pinned SDK guide](https://github.com/Reseam/reseam/tree/v1.3.2/docs).
 - Point `JAVA_HOME` at a native JDK 17. On arm64 Linux the CLI runs under QEMU and loads an x64 JVM from
   `tmp/inputs/temurin-17-x64` in the main checkout. Set `RESEAM_X64_JAVA_HOME` to change that path or
   `RESEAM_BIN` to use a compatible CLI executable instead of the platform default.
@@ -219,7 +222,7 @@ All trees follow the naming and matching rules. Use the Reseam section for its l
 
   ```sh
   export RESEAM_X64_BIN="$(just _reseam-cli)"
-  export RESEAM_X64_JAVA_HOME="${RESEAM_X64_BIN%/reseam-1.3.1/reseam}/temurin-17-x64"
+  export RESEAM_X64_JAVA_HOME="${RESEAM_X64_BIN%/reseam-1.3.2/reseam}/temurin-17-x64"
   reseam() { "$PWD/scripts/reseam-arm64.sh" "$@"; }
   reseam --version
   ```

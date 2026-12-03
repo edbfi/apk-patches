@@ -219,15 +219,6 @@ A link post to an Imgur album that Reddit gave no thumbnail shows the album's co
 
 [[note]]
 ecosystems = ["reseam"]
-title = "RedGIFs links"
-text = """
-With RedGIFs link handling enabled, tapping a RedGIFs watch link, embed link or RedGIFs media file opens the
-public player in the browser selected in Sync. Turning RedGIFs link handling off opens the original link.
-Enhanced autoplay can play a video preview supplied by Reddit. Without one, tap the post to open the player.
-"""
-
-[[note]]
-ecosystems = ["reseam"]
 title = "Website previews"
 text = """
 **Settings → Link handling → Website previews** controls Open Graph images in comments and in **Link options**
@@ -315,11 +306,6 @@ cause = "It read removed comments from Pushshift, which no longer serves apps."
 ecosystems = ["morphe"]
 symptom = "Translate and Select text from images need Google Play services."
 cause = "They run Google's ML Kit on the device."
-
-[[known_issue]]
-ecosystems = ["reseam"]
-symptom = "RedGIFs image peek and native downloads can fail."
-cause = "Both still use Sync’s old RedGIFs API lookup."
 
 [[known_issue]]
 ecosystems = ["reseam"]
