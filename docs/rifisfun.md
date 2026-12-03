@@ -16,7 +16,7 @@ Patches for rif is fun, package `com.andrewshu.android.reddit`, for use with Mor
 | Disable ads | Removes ads and the ad consent form, and keeps the ad SDKs from starting. | On |
 | Enable golden platinum † | Enables the golden platinum features that work without rif's servers, and makes the ads setting switch only ads. † | On |
 | Fix /s/ links | Opens Reddit share links (/s/) as the post they point to, from the app and from other apps. | On |
-| Fix galleries | Fixes Reddit galleries and inline Reddit videos failing to load, including gallery images Reddit marks as failed. † | On |
+| Fix galleries | Fixes Reddit galleries and inline Reddit videos failing to load, including gallery images Reddit marks as failed. | On |
 | Fix Imgur | Fixes Imgur albums and album thumbnails failing to load, and links with a title in them. | On |
 | Fix load more comments | Fixes "load more comments" not loading further comments. | On |
 | Fix markdown links | Shows markdown links that Reddit leaves as raw text, such as links to u/name, as links. | On |
@@ -70,7 +70,6 @@ After a client change, the app gets a new logged-out token by itself.
 | --- | --- | --- |
 | Enable golden platinum | Name | Hide retired service controls |
 | Enable golden platinum | What it does | Makes the ads checkbox control ad placement independently of Cards, native albums and folder themes. Hides disabled Synccit and new-post notification settings, new subscriptions, and the remote theme catalog. |
-| Fix galleries | What it does | Restores Reddit gallery and inline video lookup and uses available previews for failed gallery images. |
 
 ### Options
 
@@ -96,7 +95,6 @@ to see the saved Cards layout with a built-in theme.
 ### Known issues
 
 - **Previously enabled Synccit and notification settings can still appear.** The patch preserves rif’s opt-out controls and their availability rules.
-- **Some gallery images are skipped.** Reddit supplies neither the full image nor a usable preview for those items.
 - **Imgur uploads use the original proxy.** The album and cover patch leaves that upload path in place.
 - **Some YouTube videos cannot play in rif.** The video must be available and allow embedding.
 - **RedGIFs native playback and download options are unavailable for embedded videos.** The public player handles the media inside rif’s browser.

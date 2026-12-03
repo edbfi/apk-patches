@@ -6,7 +6,7 @@
     <string name="fix_share_links">Fix /s/ links</string>
     <string name="fix_share_links_description">Opens Reddit share links (/s/) as the post they point to, from the app and from other apps.</string>
     <string name="fix_galleries">Fix galleries</string>
-    <string name="fix_galleries_description">Restores Reddit gallery and inline video lookup and uses available previews for failed gallery images.</string>
+    <string name="fix_galleries_description">Fixes Reddit galleries and inline Reddit videos failing to load, including gallery images Reddit marks as failed.</string>
     <string name="fix_imgur">Fix Imgur</string>
     <string name="fix_imgur_description">Fixes Imgur albums and album thumbnails failing to load, and links with a title in them.</string>
     <string name="fix_load_more_comments">Fix load more comments</string>

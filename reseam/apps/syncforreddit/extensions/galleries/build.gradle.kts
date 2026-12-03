@@ -2,6 +2,8 @@
 
 dependencies {
     compileOnly(project(":shared:behaviour-reddit-api"))
+    compileOnly(project(":shared:behaviour-reddit-media"))
     testImplementation(project(":shared:behaviour-reddit-api"))
+    testImplementation(project(":shared:behaviour-reddit-media"))
     testImplementation("org.json:json:20260814")
 }

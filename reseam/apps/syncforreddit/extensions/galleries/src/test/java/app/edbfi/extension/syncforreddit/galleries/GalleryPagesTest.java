@@ -42,4 +42,19 @@ public final class GalleryPagesTest {
             }
         }
     }
+
+    @Test
+    public void repairsAGalleryAfterReadingItsListing() throws JSONException {
+        String post = "{\"kind\":\"t3\",\"data\":{\"id\":\"abc\",\"thumbnail\":\"self\","
+                + "\"gallery_data\":{\"items\":[{\"media_id\":\"a\"},{\"media_id\":\"b\"}]},"
+                + "\"media_metadata\":{\"a\":{\"status\":\"valid\",\"s\":{\"u\":\"https://i.redd.it/a.jpg\"}},"
+                + "\"b\":{\"status\":\"failed\"}}}}";
+        String page = "[{\"kind\":\"Listing\",\"data\":{\"children\":[" + post + "]}}]";
+        JSONObject data = new JSONObject(GalleryPages.listing(page, "https://oauth.reddit.com/comments/abc.json?limit=1",
+                url -> url.equals("https://i.redd.it/b.png")))
+                .getJSONObject("data").getJSONArray("children").getJSONObject(0).getJSONObject("data");
+        // Sync reads s.u for every item; without it the slide is blank.
+        assertEquals("https://i.redd.it/b.png",
+                data.getJSONObject("media_metadata").getJSONObject("b").getJSONObject("s").getString("u"));
+    }
 }

@@ -56,11 +56,6 @@ default = true
 ecosystems = ["morphe", "reseam"]
 reseam_id = "app.edbfi.patches.rifisfun.media.galleries.fixGalleries"
 
-[[patch.difference]]
-ecosystem = "reseam"
-field = "description"
-value = "Restores Reddit gallery and inline video lookup and uses available previews for failed gallery images."
-
 [[patch]]
 id = "imgur"
 area = "media"
@@ -226,11 +221,6 @@ work (**Theme**, **Enable developer mode**)."""
 ecosystems = ["reseam"]
 symptom = "Previously enabled Synccit and notification settings can still appear."
 cause = "The patch preserves rif’s opt-out controls and their availability rules."
-
-[[known_issue]]
-ecosystems = ["reseam"]
-symptom = "Some gallery images are skipped."
-cause = "Reddit supplies neither the full image nor a usable preview for those items."
 
 [[known_issue]]
 ecosystems = ["reseam"]

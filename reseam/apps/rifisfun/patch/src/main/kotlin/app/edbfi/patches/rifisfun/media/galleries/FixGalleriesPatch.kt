@@ -3,7 +3,6 @@
 package app.edbfi.patches.rifisfun.media.galleries
 
 import app.edbfi.extension.rifisfun.galleries.bindings.GalleryPages
-import app.edbfi.extension.shared.redditgallery.bindings.GalleryRequests
 import app.edbfi.patches.rifisfun.RifPatchStrings
 import app.edbfi.patches.rifisfun.rifIsFun
 import app.reseam.patch.ClassTarget
@@ -89,8 +88,7 @@ val fixGalleries = patch(RifPatchStrings.fixGalleries) {
         galleryUrl.after { result.assign(GalleryPages.pageUri(result)) }
         videoUrl.after { result.assign(GalleryPages.pageUri(result)) }
         galleryBody.before {
-            val listing = GalleryPages.listing(capture("body"), thisObject.call(galleryRequestUri))
-            capture("body").assign(GalleryRequests.normalizeGalleryResponse(listing))
+            capture("body").assign(GalleryPages.galleryListing(capture("body"), thisObject.call(galleryRequestUri)))
         }
         videoParser.before { param(0).assign(GalleryPages.listing(param(0), thisObject.call(videoRequestUri))) }
     }
