@@ -2,6 +2,7 @@
 package app.edbfi.patches.syncforreddit.layout.hidegfycatpreviews
 
 import app.edbfi.patches.shared.Edit
+import app.edbfi.patches.shared.hasFlags
 import app.edbfi.patches.shared.string
 import app.edbfi.patches.syncforreddit.SYNC_FOR_REDDIT
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
@@ -119,12 +120,16 @@ private fun postMediaEdit(
     // The method starts by copying the JSON into v0 and the type into v1, so both are free before that.
     val (first, second) = code.take(2).also { if (it.size < 2) throw PatchException("${media.name} has no code") }
     if (first.opcode != Opcode.MOVE_OBJECT_FROM16 || (first as TwoRegisterInstruction).registerA != 0 ||
-        second.opcode != Opcode.MOVE_FROM16 || (second as TwoRegisterInstruction).registerA != 1
+        first.registerB != registers - 4 ||
+        second.opcode != Opcode.MOVE_FROM16 || (second as TwoRegisterInstruction).registerA != 1 ||
+        second.registerB != registers - 3
     ) {
         throw PatchException("${media.name} doesn't start by copying its parameters into v0 and v1")
     }
     if (first.location.labels.isNotEmpty()) throw PatchException("${media.name} starts at a label")
 
+    // The raw "url", as Reddit sent it: the app decodes entities and strips direction marks before its own check, which
+    // can't move a link's host.
     return Edit(1) {
         media.addInstructionsWithLabels(
             0,
@@ -236,7 +241,9 @@ private fun modelEdits(isGfycat: String): List<Edit> {
     val rawUrl = description.method.fieldAfter(", raw_url=", model)
     val syncType = description.method.fieldAfter(", sync_type=", model)
     val previewUrl = description.method.fieldAfter(", preview_url=", model)
-    if (rawUrl.type != "Ljava/lang/String;" || previewUrl.type != "Ljava/lang/String;" || syncType.type != "I") {
+    if (rawUrl.type != "Ljava/lang/String;" || previewUrl.type != "Ljava/lang/String;" || syncType.type != "I" ||
+        rawUrl.name == previewUrl.name
+    ) {
         throw PatchException("The post model's fields have unexpected types")
     }
     val typeGetter = model.methods.getter(syncType)
@@ -315,10 +322,13 @@ private fun Iterable<MutableMethod>.getter(field: FieldReference): MutableMethod
     val getters = filter { method ->
         val code = method.instructions
         val registers = method.implementation?.registerCount ?: 0
-        !AccessFlags.STATIC.isSet(method.accessFlags) && method.parameterTypes.isEmpty() && method.returnType == field.type &&
-            code.size == 2 && code[0].getReference<FieldReference>().let { it?.name == field.name && it.definingClass == field.definingClass } &&
+        !method.hasFlags(AccessFlags.STATIC) && method.parameterTypes.isEmpty() && method.returnType == field.type &&
+            code.size == 2 && code[0].opcode in setOf(Opcode.IGET, Opcode.IGET_OBJECT) &&
+            code[0].getReference<FieldReference>().let { it?.name == field.name && it.definingClass == field.definingClass } &&
             (code[0] as TwoRegisterInstruction).registerB == registers - 1 && registers in 2..16 &&
-            code[1].opcode in setOf(Opcode.RETURN, Opcode.RETURN_OBJECT) && code[0].location.labels.isEmpty()
+            code[1].opcode in setOf(Opcode.RETURN, Opcode.RETURN_OBJECT) &&
+            (code[1] as OneRegisterInstruction).registerA == (code[0] as TwoRegisterInstruction).registerA &&
+            code[0].location.labels.isEmpty()
     }
     return getters.singleOrNull() ?: throw PatchException("Expected one getter of the post model's ${field.name}, found ${getters.size}")
 }

@@ -61,7 +61,7 @@ internal object PostAdapterTypeFingerprint : Fingerprint(
     returnType = "I",
     parameters = listOf("I"),
     strings = listOf("sync_type", "Unsupported type: "),
-    custom = declaredIn("PostAdapter.java") { !AccessFlags.STATIC.isSet(it.accessFlags) },
+    custom = declaredIn("PostAdapter.java") { !it.hasFlags(AccessFlags.STATIC) },
 )
 
 /** The post model's `toString`, which names each field after the column it is read from. */
@@ -70,5 +70,5 @@ internal object PostModelFingerprint : Fingerprint(
     returnType = "Ljava/lang/String;",
     parameters = listOf(),
     strings = listOf("Post{id=", ", sync_type=", ", raw_url=", ", preview_url="),
-    custom = { method, _ -> !AccessFlags.STATIC.isSet(method.accessFlags) },
+    custom = { method, _ -> !method.hasFlags(AccessFlags.STATIC) },
 )

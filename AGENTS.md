@@ -87,7 +87,7 @@ All trees follow the naming and matching rules. Use the Reseam section for its l
   open each post. Put Gfycat links, the Gfycat homepage and a look-alike host such as `notgfycat.com` in a
   proxy-injected comment and self post. Check that the posts show as plain links or with Reddit's preview, that the
   Gfycat and look-alike links get no preview while other links keep theirs, and that nothing asks thumbs.gfycat.com,
-  a post's Gfycat link or Sync's image server, which logcat shows.
+  a post's Gfycat link or Sync's image server, whose requests show only in logcat.
 
 ## rea
 
