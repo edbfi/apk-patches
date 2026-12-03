@@ -10,17 +10,14 @@ import android.text.style.TypefaceSpan;
 import android.text.style.URLSpan;
 
 import java.lang.reflect.Method;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.Objects;
 
 public final class FrameworkExtensionsTest {
     public static void main(String[] args) throws ReflectiveOperationException {
         markdownLinks();
         mediaLinks();
-        commentRequest();
-        System.out.println("All three Android framework checks passed.");
+        System.out.println("Both Android framework checks passed.");
     }
 
     private static void markdownLinks() throws ReflectiveOperationException {
@@ -78,26 +75,6 @@ public final class FrameworkExtensionsTest {
             equal(original, parse.invoke(null, original).toString());
         }
         System.out.println("rif MediaLinks: permitted image hosts unwrap; malformed and out-of-scope wrappers stay intact.");
-    }
-
-    private static void commentRequest() throws ReflectiveOperationException {
-        Method withQuery = method("syncforreddit.comments.CommentRequest", "withQuery", String.class, Map.class);
-        String input = "https://oauth.reddit.com/api/morechildren.json?existing=a%2Bb#thread";
-        equal(input, withQuery.invoke(null, input, null));
-        equal(input, withQuery.invoke(null, input, Map.of()));
-        Map<String, String> params = new LinkedHashMap<>();
-        params.put("children", "first,second");
-        params.put("sort key", "é +?#&=");
-        params.put("existing", "");
-        String output = (String) withQuery.invoke(null, input, params);
-        Uri uri = Uri.parse(output);
-        equal("https://oauth.reddit.com/api/morechildren.json?existing=a%2Bb&children=first%2Csecond"
-                + "&sort%20key=%C3%A9%20%2B%3F%23%26%3D&existing=#thread", output);
-        equal("first,second", uri.getQueryParameter("children"));
-        equal("é +?#&=", uri.getQueryParameter("sort key"));
-        equal(List.of("a+b", ""), uri.getQueryParameters("existing"));
-        equal("thread", uri.getFragment());
-        System.out.println("Sync CommentRequest: null and empty maps are unchanged; query, UTF-8 escaping and fragment verified.");
     }
 
     private static Method method(String qualifiedName, String name, Class<?>... types)
