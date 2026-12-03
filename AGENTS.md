@@ -152,6 +152,10 @@ All trees follow the naming and matching rules. Use the Reseam section for its l
   `RedgifsApi`, `RedgifsGifs`, `RedgifsRequests` or `RedgifsAutoplay`, open a mixed-case Redgifs watch link as a
   guest in each app and edition and check through logs and a proxy that it resolves to an MP4 from Redgifs' API with a
   temporary token; save it in rif, peek and download it in Sync, and check Enhanced autoplay resolves its video.
+  After changing `TenorLinks` or `TenorThumbnails`, show a comment's Tenor view link, locale view link, share link,
+  `.gif` link, `http://` link and `media.tenor.com` link as a guest in Sync in each edition, and check through a proxy
+  that only tenor.com/oembed and Tenor's media hosts are asked, never a GIF's page or ap.syncforreddit.com; that a
+  failed preview scrolled back within 5 minutes fetches nothing; and that previews load with DNS over HTTPS on and off.
 
 ## Commits and releases
 
