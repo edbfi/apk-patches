@@ -11,8 +11,8 @@ import java.util.Locale;
 import java.util.Set;
 
 /**
- * Reddit's media viewer links, {@code reddit.com/media?url=<image URL>}. rif reads the path {@code /media} as a short
- * link to a post with the ID "media", and opens that.
+ * Reddit's media viewer links, {@code reddit.com/media?url=<image URL>}. An app that reads the path {@code /media} as
+ * a short link to a post with the ID "media" opens the image instead.
  */
 public final class MediaLinks {
     /** Reddit's image hosts, the only ones its viewer wraps that are unwrapped. */

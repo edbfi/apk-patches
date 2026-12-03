@@ -15,7 +15,7 @@ public final class MarkdownLinks {
         return false;
     }
 
-    /** Called with the HTML of every body the app renders, before it parses it. Never throws. */
+    /** Called with the HTML of every body the app renders as text, before it parses it. Never throws. */
     public static String fix(String html) {
         if (!isEnabled()) return html;
         try {
