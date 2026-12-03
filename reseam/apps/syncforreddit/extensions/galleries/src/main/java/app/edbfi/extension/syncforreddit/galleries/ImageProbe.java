@@ -12,8 +12,9 @@ import java.util.Map;
 
 /**
  * Asks i.redd.it whether a gallery image exists: 200 for one that does, 404 and a placeholder for one that doesn't.
- * Volley parses Sync's cached gallery again each time it opens, so answers are remembered, the most recently used
- * {@link #REMEMBERED} of them. Failed requests, rate limits and server errors aren't.
+ * Volley parses Sync's cached gallery again each time it opens, so images found are remembered, the most recently used
+ * {@link #REMEMBERED} of them. "Not found" isn't, since Reddit may still finish an unprocessed image; nor are failed
+ * requests, rate limits and server errors.
  */
 final class ImageProbe implements GalleryRepair.Probe {
     static final int REMEMBERED = 256;
@@ -42,8 +43,10 @@ final class ImageProbe implements GalleryRepair.Probe {
             if (answer != null) return answer;
         }
         boolean answer = network.exists(url);
-        synchronized (answers) {
-            answers.put(url, answer);
+        if (answer) {
+            synchronized (answers) {
+                answers.put(url, true);
+            }
         }
         return answer;
     }

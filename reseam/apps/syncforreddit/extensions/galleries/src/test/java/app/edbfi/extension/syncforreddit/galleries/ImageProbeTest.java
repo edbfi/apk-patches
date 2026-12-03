@@ -14,7 +14,7 @@ import org.junit.Test;
 
 public final class ImageProbeTest {
     @Test
-    public void remembersAnswersButNotFailures() throws IOException {
+    public void remembersFoundImagesButNotMissesOrFailures() throws IOException {
         List<String> asked = new ArrayList<>();
         boolean[] offline = {true};
         ImageProbe probe = new ImageProbe(url -> {
@@ -33,7 +33,8 @@ public final class ImageProbeTest {
         assertFalse(probe.exists("https://i.redd.it/a.jpg"));
         assertTrue(probe.exists("https://i.redd.it/a.png"));
         assertFalse(probe.exists("https://i.redd.it/a.jpg"));
-        assertEquals(List.of("https://i.redd.it/a.png", "https://i.redd.it/a.png", "https://i.redd.it/a.jpg"), asked);
+        assertEquals(List.of("https://i.redd.it/a.png", "https://i.redd.it/a.png", "https://i.redd.it/a.jpg",
+                "https://i.redd.it/a.jpg"), asked);
     }
 
     @Test
