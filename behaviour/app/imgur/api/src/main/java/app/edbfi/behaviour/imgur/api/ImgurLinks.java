@@ -16,6 +16,8 @@ public final class ImgurLinks {
     private static final Pattern ID = Pattern.compile("[A-Za-z0-9]+");
     // Imgur's IDs have 7 characters, or 5 for old posts.
     private static final Pattern TITLED_ID = Pattern.compile("[A-Za-z0-9]{5}|[A-Za-z0-9]{7}");
+    // Where an ID ends: a query, a fragment, an extension, or a backtick left over from Markdown.
+    private static final char[] ID_END = {'#', '?', '&', '.', '`'};
 
     private ImgurLinks() {}
 
@@ -30,11 +32,7 @@ public final class ImgurLinks {
      */
     public static String withoutTitle(String segment) {
         if (segment == null) return null;
-        int end = segment.length();
-        for (char stop : new char[] {'#', '?', '&', '.'}) {
-            int at = segment.indexOf(stop);
-            if (at >= 0 && at < end) end = at;
-        }
+        int end = idEnd(segment);
         String name = segment.substring(0, end);
         int dash = name.lastIndexOf('-');
         if (dash <= 0) return segment;
@@ -42,14 +40,24 @@ public final class ImgurLinks {
         return TITLED_ID.matcher(id).matches() ? id + segment.substring(end) : segment;
     }
 
-    /** The Imgur ID in one path segment, without its title or extension. Throws for a segment without one. */
+    /**
+     * The Imgur ID in one path segment, without its title or whatever follows it. Throws for a segment without one.
+     */
     public static String id(String segment) {
         if (segment == null) throw new IllegalArgumentException("No Imgur ID in null");
         String id = withoutTitle(segment);
-        int dot = id.indexOf('.');
-        if (dot >= 0) id = id.substring(0, dot);
+        id = id.substring(0, idEnd(id));
         if (!isId(id)) throw new IllegalArgumentException("No Imgur ID in " + segment);
         return id;
+    }
+
+    private static int idEnd(String segment) {
+        int end = segment.length();
+        for (char stop : ID_END) {
+            int at = segment.indexOf(stop);
+            if (at >= 0 && at < end) end = at;
+        }
+        return end;
     }
 
     /**

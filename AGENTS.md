@@ -147,7 +147,7 @@ All trees follow the naming and matching rules. Use the Reseam section for its l
   stream (through logs; playback crashes Redroid). After changing `GalleryRepair`, open a gallery with failed images
   (post 1xnx8tw) and one with a lost image (1xwzq2o) as a guest in each app and edition. After changing `ImgurLinks`
   or `ImgurAlbums`, open a titled album link, a gallery link to a single image, an `m.imgur.com` link, a
-  `/t/<tag>/<id>` link and one with trailing junk (`#0`, a backtick) as a guest in each app and edition, and check
+  `/t/<tag>/<id>` link and one with trailing junk such as `#0` as a guest in each app and edition, and check
   rif's album thumbnail in a listing and Sync's comment preview of a titled album.
 
 ## Commits and releases

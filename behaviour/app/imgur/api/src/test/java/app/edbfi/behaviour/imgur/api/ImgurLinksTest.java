@@ -82,6 +82,12 @@ public class ImgurLinksTest {
         assertThrows(IllegalArgumentException.class, () -> ImgurLinks.linkAlbumId("https://imgur.com/a/x-mobile"));
         assertEquals("AbC1234", ImgurLinks.id("title-AbC1234.gifv"));
         assertEquals("AbC12", ImgurLinks.id("AbC12"));
+        // Whatever follows the ID is not part of it, a Markdown backtick included.
+        assertEquals("AbC1234", ImgurLinks.id("AbC1234`"));
+        assertEquals("AbC1234", ImgurLinks.id("title-AbC1234`"));
+        assertEquals("AbC1234", ImgurLinks.id("title-AbC1234#0"));
+        assertEquals("AbC1234", ImgurLinks.id("AbC1234?x=1"));
+        assertEquals("AbC1234`", ImgurLinks.withoutTitle("title-AbC1234`"));
         assertThrows(IllegalArgumentException.class, () -> ImgurLinks.id(null));
         assertThrows(IllegalArgumentException.class, () -> ImgurLinks.id(""));
     }

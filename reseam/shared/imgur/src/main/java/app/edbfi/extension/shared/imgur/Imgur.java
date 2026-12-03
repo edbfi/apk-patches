@@ -22,6 +22,8 @@ import org.json.JSONObject;
 public final class Imgur {
     private static final String API = "https://api.imgur.com/3/";
     private static final int MAX_RESPONSE_BYTES = 2 * 1024 * 1024;
+    // Covers give up sooner than the album viewer, which waits as long as rif's own requests.
+    private static final int COVER_TIMEOUT_MS = 4000;
 
     private Imgur() {}
 
@@ -101,17 +103,22 @@ public final class Imgur {
         return cover != null ? cover : url;
     }
 
-    /** Imgur's API with this client ID, over HTTPS on the calling thread. */
+    /** Imgur's API with this client ID, over HTTPS on the calling thread, with the covers' timeouts. */
     public static ImgurAlbums.Api api(String clientId) {
-        return path -> get(API + path, clientId);
+        return api(clientId, COVER_TIMEOUT_MS);
     }
 
-    private static ImgurAlbums.Reply get(String url, String clientId) throws IOException {
+    /** Imgur's API with this client ID, over HTTPS on the calling thread. */
+    public static ImgurAlbums.Api api(String clientId, int timeoutMs) {
+        return path -> get(API + path, clientId, timeoutMs);
+    }
+
+    private static ImgurAlbums.Reply get(String url, String clientId, int timeoutMs) throws IOException {
         HttpsURLConnection request = (HttpsURLConnection) new URL(url).openConnection();
         try {
             request.setInstanceFollowRedirects(false);
-            request.setConnectTimeout(4000);
-            request.setReadTimeout(4000);
+            request.setConnectTimeout(timeoutMs);
+            request.setReadTimeout(timeoutMs);
             request.setUseCaches(false);
             request.setRequestProperty("Authorization", "Client-ID " + clientId);
             request.setRequestProperty("Accept", "application/json");
@@ -130,7 +137,8 @@ public final class Imgur {
             int count;
             while ((count = stream.read(chunk)) >= 0) {
                 if (buffer.size() + count > MAX_RESPONSE_BYTES) {
-                    throw new IOException("Imgur response exceeded the size limit");
+                    // Imgur answered: IOException means no answer (ImgurAlbums.Api).
+                    throw new IllegalStateException("Imgur response exceeded the size limit");
                 }
                 buffer.write(chunk, 0, count);
             }

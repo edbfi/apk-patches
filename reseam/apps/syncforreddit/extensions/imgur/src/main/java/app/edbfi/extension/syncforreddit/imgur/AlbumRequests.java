@@ -58,8 +58,12 @@ public final class AlbumRequests {
         Matcher album = ALBUM.matcher(url.encodedPath());
         if (response.code() == 404 && album.matches()) {
             // Without the image either, the app gets the album's answer, as it would have without this.
-            ResponseBody albumBody = response.peekBody(MAX_IMAGE_METADATA);
-            response.close();
+            ResponseBody albumBody;
+            try {
+                albumBody = response.peekBody(MAX_IMAGE_METADATA);
+            } finally {
+                response.close();
+            }
             Request imageRequest = request.newBuilder()
                     .url(url.newBuilder().encodedPath("/3/image/" + album.group(1)).build())
                     .removeHeader("If-None-Match").removeHeader("If-Modified-Since").build();

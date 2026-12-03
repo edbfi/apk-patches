@@ -20,6 +20,8 @@ public final class AlbumTask {
     private static final String TAG = "edbfi";
     // The path of the proxy's album URLs, which the viewer builds: …/album/<id> or …/gallery/album/<id>.
     private static final String PROXY_PATH = "/api/imgur/3/";
+    // rif's own requests time out after 20 seconds.
+    private static final int TIMEOUT_MS = 20_000;
 
     private AlbumTask() {}
 
@@ -29,9 +31,13 @@ public final class AlbumTask {
      */
     @Export
     public static Object load(Object task, String proxyUrl, String clientId) {
+        return load(task, proxyUrl, Imgur.api(clientId, TIMEOUT_MS));
+    }
+
+    static Object load(Object task, String proxyUrl, ImgurAlbums.Api api) {
         byte[] album;
         try {
-            album = ImgurAlbums.album(proxyAlbumId(proxyUrl), Imgur.api(clientId));
+            album = ImgurAlbums.album(proxyAlbumId(proxyUrl), api);
         } catch (Exception error) {
             Log.w(TAG, "Imgur album failed: " + proxyUrl, error);
             return null;
