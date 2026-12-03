@@ -203,11 +203,18 @@ ecosystems = ["morphe", "reseam"]
 reseam_id = "app.edbfi.patches.syncforreddit.api.userendpoint.useUserEndpoint"
 
 [[note]]
-ecosystems = ["reseam"]
+ecosystems = ["morphe", "reseam"]
 title = "Imgur"
 text = """
 A gallery link to a single image opens in the native viewer. Each upload returns its own link for insertion into the
 draft.
+"""
+
+[[note]]
+ecosystems = ["reseam"]
+title = "Imgur post covers"
+text = """
+A link post to an Imgur album that Reddit gave no thumbnail shows the album's cover.
 """
 
 [[note]]

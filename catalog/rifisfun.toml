@@ -205,7 +205,7 @@ to see the saved Cards layout with a built-in theme.
 """
 
 [[known_issue]]
-ecosystems = ["morphe"]
+ecosystems = ["morphe", "reseam"]
 symptom = "Imgur uploads fail."
 cause = """The app uploads through a RapidAPI proxy of Imgur's API that no longer accepts its key ("You are not \
 subscribed to this API")."""
@@ -221,11 +221,6 @@ work (**Theme**, **Enable developer mode**)."""
 ecosystems = ["reseam"]
 symptom = "Previously enabled Synccit and notification settings can still appear."
 cause = "The patch preserves rif’s opt-out controls and their availability rules."
-
-[[known_issue]]
-ecosystems = ["reseam"]
-symptom = "Imgur uploads use the original proxy."
-cause = "The album and cover patch leaves that upload path in place."
 
 [[known_issue]]
 ecosystems = ["reseam"]
