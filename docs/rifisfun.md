@@ -45,6 +45,10 @@ RedReader user shares:
    User-Agent that app sends.
 2. If you are logged in, remove the account and add it again: its token belongs to the old client.
 
+## Known issues
+
+- **Imgur uploads fail.** The app uploads through a RapidAPI proxy of Imgur's API that no longer accepts its key ("You are not subscribed to this API").
+
 <details>
 <summary>Morphe</summary>
 
@@ -56,7 +60,6 @@ After a client change, the app gets a new logged-out token by itself.
 
 ### Known issues
 
-- **Imgur uploads fail.** The app uploads through a RapidAPI proxy of Imgur's API that no longer accepts its key ("You are not subscribed to this API").
 - **Synccit, new post notifications and downloadable themes are gone.** They need servers that no longer answer: synccit.com, and rif's rifnotifier.talklittle.com and redditthemes.com, so Enable golden platinum hides their settings, menu items and theme list. Themes from a folder still work (**Theme**, **Enable developer mode**).
 
 </details>
@@ -95,7 +98,6 @@ to see the saved Cards layout with a built-in theme.
 ### Known issues
 
 - **Previously enabled Synccit and notification settings can still appear.** The patch preserves rif’s opt-out controls and their availability rules.
-- **Imgur uploads use the original proxy.** The album and cover patch leaves that upload path in place.
 - **Some YouTube videos cannot play in rif.** The video must be available and allow embedding.
 - **RedGIFs native playback and download options are unavailable for embedded videos.** The public player handles the media inside rif’s browser.
 

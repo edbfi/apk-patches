@@ -2,30 +2,29 @@
 
 package app.edbfi.patches.rifisfun.media.imgur
 
-import app.edbfi.extension.shared.imgur.bindings.Imgur
+import app.edbfi.extension.rifisfun.imgur.bindings.AlbumParser
+import app.edbfi.extension.rifisfun.imgur.bindings.AlbumTask
 import app.edbfi.patches.rifisfun.RifPatchStrings
-import app.edbfi.patches.rifisfun.links.medialinks.openLink
 import app.edbfi.patches.rifisfun.rifIsFun
 import app.reseam.patch.Type
-import app.reseam.patch.before
+import app.reseam.patch.addMethod
 import app.reseam.patch.classTarget
+import app.reseam.patch.dex.AccessFlags
 import app.reseam.patch.method
 import app.reseam.patch.patch
 import app.reseam.patch.replace
 
 private const val IMGUR_URI = "android.net.Uri"
-private const val CLIENT_ID_PREFIX = "Client-ID "
-private val validClientId = Regex("[A-Za-z0-9]{1,64}")
-private const val BUILDER = "okhttp3.c0\$a"
+private const val INPUT_STREAM = "java.io.InputStream"
+private const val BACKGROUND_PROTO = "([Ljava/lang/Void;)Ljava/lang/Object;"
+private const val PARSE_PROTO = "(Ljava/io/InputStream;)Ljava/lang/Object;"
 
-private val albumUrl = method("Imgur album URI builder") {
-    strings("imgur", "gallery", "album")
-    params(Type.String, Type.Boolean)
-    returns(IMGUR_URI)
-}
+// The interface method AlbumParser declares, which the task gains.
+private const val PARSE_METHOD = "parseImgurAlbum"
+private val validClientId = Regex("[A-Za-z0-9]{1,64}")
 
 private val albumResponse = method("Parse Imgur album response") {
-    params("java.io.InputStream")
+    params(INPUT_STREAM)
     calls { owner("com.bluelinelabs.logansquare.LoganSquare"); name("parse") }
     calls { owner("com.andrewshu.android.reddit.imgur.ImgurV3AlbumResponse") }
 }
@@ -34,16 +33,20 @@ private val albumLoader = classTarget("Imgur album loader") {
     albumResponse.method.classDef
 }
 
-private val albumHeaders = method("Configure Imgur album request") {
-    inClass(albumLoader)
-    // The application's bundled OkHttp request builder and settings types are obfuscated.
-    params("k4.v", BUILDER, Type.String, IMGUR_URI)
-    returns(Type.Void)
-    calls {
-        owner(BUILDER)
-        name("n")
-        params(Type.String, Type.String)
-    }
+// The request engine the album task extends, obfuscated: its background method, which sends the task's request and
+// parses the reply with the task's parser, and its one protected final getter of a Uri, the URL the task was made with.
+private val requestBackground = method("Request engine background") {
+    inClass(albumLoader, inherited = true)
+    flags(AccessFlags.PROTECTED or AccessFlags.VARARGS)
+    params("[Ljava/lang/Void;")
+    returns(Type.Object)
+}
+
+private val requestUri = method("Request engine URI") {
+    inClass(albumLoader, inherited = true)
+    flags(AccessFlags.PROTECTED or AccessFlags.FINAL)
+    params()
+    returns(IMGUR_URI)
 }
 
 private val albumCover = method("Imgur album cover URI") {
@@ -74,29 +77,32 @@ val fixImgur = patch(RifPatchStrings.fixImgur) {
 
     execute {
         val id = options[clientId].trim()
-        albumUrl.method
-        albumHeaders.method
+        require(validClientId.matches(id)) { "Enter an authorized Imgur client ID." }
+        val task = albumLoader.classDef
+        val background = requestBackground.method
+        requestUri.method
+        albumResponse.method
         albumCover.method
         galleryCover.method
-        openLink.method
-        require(validClientId.matches(id)) { "Enter an authorized Imgur client ID." }
-
-        albumUrl.replace { returnValue(Imgur.albumUri(param(0), param(1))) }
-        albumHeaders.replace {
-            // The URI here is the actual URI already set on the request builder.
-            whenTrue(Imgur.isApiUrl(param(3).callVirtual(IMGUR_URI, "toString", "()Ljava/lang/String;"))) {
-                param(1).callVirtual(
-                    BUILDER,
-                    "n",
-                    "(Ljava/lang/String;Ljava/lang/String;)Lokhttp3/c0\$a;",
-                    string("Authorization"),
-                    string(CLIENT_ID_PREFIX + id),
-                )
-            }
-            returnVoid()
+        check(background.classDef.descriptor != task.descriptor && task.method(background.name, BACKGROUND_PROTO) == null) {
+            "The Imgur album task already has its own background method"
         }
-        albumCover.replace { returnValue(Imgur.coverUrl(param(0), bool(false), string(id))) }
-        galleryCover.replace { returnValue(Imgur.coverUrl(param(0), bool(true), string(id))) }
-        openLink.before { param(0).assign(Imgur.normalizeAlbumLink(param(0))) }
+        check(task.method(PARSE_METHOD, PARSE_PROTO) == null) { "The Imgur album task already has $PARSE_METHOD" }
+
+        // The task skips the engine's request: the album comes from Imgur's API and goes to the task's own parser.
+        task.addInterface(AlbumParser.descriptor)
+        albumLoader.addMethod(PARSE_METHOD, PARSE_PROTO) {
+            returnValue(thisObject.call(albumResponse, param(0)))
+        }
+        albumLoader.addMethod(
+            background.name,
+            BACKGROUND_PROTO,
+            accessFlags = AccessFlags.PROTECTED or AccessFlags.VARARGS,
+        ) {
+            val url = thisObject.call(requestUri).callVirtual(IMGUR_URI, "toString", "()Ljava/lang/String;")
+            returnValue(AlbumTask.load(thisObject, url, string(id)))
+        }
+        albumCover.replace { returnValue(AlbumTask.cover(param(0), string(id))) }
+        galleryCover.replace { returnValue(AlbumTask.cover(param(0), string(id))) }
     }
 }

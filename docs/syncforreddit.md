@@ -48,6 +48,11 @@ RedReader user shares:
    User-Agent that app sends.
 2. Remove your accounts in Sync and add them again: their tokens belong to the old client.
 
+## Imgur
+
+A gallery link to a single image opens in the native viewer. Each upload returns its own link for insertion into the
+draft.
+
 ## Known issues
 
 - **"Other discussions" can miss a post of the same link, or show a post of a different one.** It searches Reddit for the link.
@@ -82,10 +87,9 @@ RedReader user shares:
 
 After a client change, the app keeps its old logged-out token until it expires.
 
-### Imgur
+### Imgur post covers
 
-A gallery link to a single image opens in the native viewer. Each upload returns its own link for insertion into the
-draft.
+A link post to an Imgur album that Reddit gave no thumbnail shows the album's cover.
 
 ### RedGIFs links
 
