@@ -23,6 +23,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CancellationException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import org.json.JSONArray;
@@ -87,6 +88,12 @@ public final class MoreCommentsLoader {
                     () -> isLoadCanceled(loader) || caller.isInterrupted(), pool(),
                     MoreComments.ANSWER_DEADLINE_MS).toString();
             return new ByteArrayInputStream(answer.getBytes(StandardCharsets.UTF_8));
+        } catch (InterruptedException error) {
+            // rif stopped the loader's thread: no failure to log.
+            Thread.currentThread().interrupt();
+            throw new IOException("More comments canceled", error);
+        } catch (CancellationException error) {
+            throw new IOException("More comments canceled", error);
         } catch (IOException error) {
             Log.w(TAG, "More comments failed", error);
             throw error;
@@ -119,7 +126,7 @@ public final class MoreCommentsLoader {
                     connection.setReadTimeout(MoreComments.PAGE_TIMEOUT_MS);
                     connection.setUseCaches(false);
                     connection.setRequestProperty("User-Agent", userAgent);
-                    if (token != null) connection.setRequestProperty("Authorization", "bearer " + token);
+                    if (token != null && !token.isEmpty()) connection.setRequestProperty("Authorization", "bearer " + token);
                     int status = connection.getResponseCode();
                     String target = redirectTarget(url, status, connection.getHeaderField("Location"));
                     if (target != null) {

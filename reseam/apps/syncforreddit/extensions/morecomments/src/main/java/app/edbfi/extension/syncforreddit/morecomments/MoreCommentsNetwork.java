@@ -73,8 +73,10 @@ public final class MoreCommentsNetwork {
 
     /** One comment page with the request's own headers, through the system's proxy, following redirects. */
     private static MoreComments.Page page(String url, Map<String, String> headers) throws IOException {
-        HttpURLConnection connection = (HttpURLConnection) new URL(url).openConnection();
+        HttpURLConnection connection = null;
         try {
+            connection = (HttpURLConnection) new URL(url).openConnection();
+            connection.setInstanceFollowRedirects(true);
             connection.setConnectTimeout(MoreComments.PAGE_TIMEOUT_MS);
             connection.setReadTimeout(MoreComments.PAGE_TIMEOUT_MS);
             connection.setUseCaches(false);
@@ -91,7 +93,7 @@ public final class MoreCommentsNetwork {
             Log.w(TAG, "Comment page failed: " + url, error);
             throw error;
         } finally {
-            connection.disconnect();
+            if (connection != null) connection.disconnect();
         }
     }
 

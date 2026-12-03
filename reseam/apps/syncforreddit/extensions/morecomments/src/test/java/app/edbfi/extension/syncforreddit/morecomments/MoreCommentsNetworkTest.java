@@ -13,6 +13,8 @@ public class MoreCommentsNetworkTest {
         assertTrue(MoreCommentsNetwork.handles(
                 "https://oauth.reddit.com/api/morechildren?always_show_media=1&profile_img=true"));
         assertFalse(MoreCommentsNetwork.handles("https://oauth.reddit.com/comments/abc.json"));
+        assertFalse(MoreCommentsNetwork.handles("https://api.redgifs.com/v2/gifs/abc"));
+        assertFalse(MoreCommentsNetwork.handles("https://api.imgur.com/3/album/abc"));
         assertFalse(MoreCommentsNetwork.handles(null));
     }
 }
