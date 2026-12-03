@@ -2,31 +2,34 @@
 
 package app.edbfi.patches.syncforreddit.media.tenor
 
-import app.edbfi.extension.syncforreddit.tenor.bindings.TenorPreviews
+import app.edbfi.extension.syncforreddit.tenor.bindings.TenorImages
 import app.edbfi.patches.syncforreddit.SyncPatchStrings
-import app.edbfi.patches.syncforreddit.layout.glideImageRequestUrl
-import app.edbfi.patches.syncforreddit.media.thumbnails.postThumbnail
 import app.edbfi.patches.syncforreddit.syncForReddit
-import app.reseam.patch.Type
-import app.reseam.patch.after
-import app.reseam.patch.before
+import app.reseam.patch.dex.AccessFlags
+import app.reseam.patch.klass
 import app.reseam.patch.method
 import app.reseam.patch.patch
 import app.reseam.patch.points
 import app.reseam.patch.redirectTo
 
-private val previewProxy = method("Sync website preview proxy URL") {
-    params(Type.String)
-    returns(Type.String)
-    strings("https://ap.syncforreddit.com/image?url=", "/amp/s/")
+private const val CLIENT = "okhttp3.OkHttpClient"
+private const val BUILDER = "okhttp3.OkHttpClient\$Builder"
+
+// Glide's client, which loads every preview: Sync builds it once, with DNS over HTTPS when that setting is on.
+private val imageClient = method("Sync image client") {
+    // Its interceptors share the source file; only the helper itself sets up DNS over HTTPS.
+    inClass(klass("Sync OkHttp helper") {
+        sourceFile("OkHttpHelper.java")
+        strings("https://dns.google/dns-query")
+    })
+    flags(AccessFlags.PUBLIC or AccessFlags.STATIC)
+    params()
+    returns(CLIENT)
+    calls { owner(BUILDER); name("build"); params(); returns(CLIENT) }
 }
 
-private val commentPreview = method("Sync comment preview loader") {
-    returns(Type.Void)
-    strings("tenor.com", "EfficientImageSpan")
-    calls(previewProxy)
-}.points("Comment Tenor URL") {
-    calls(previewProxy)
+private val imageClientBuild = imageClient.points("Build the image client") {
+    invokeVirtual { owner(BUILDER); name("build"); params(); returns(CLIENT) }
 }.single()
 
 val fixTenorPreviews = patch(SyncPatchStrings.fixTenorPreviews) {
@@ -34,15 +37,10 @@ val fixTenorPreviews = patch(SyncPatchStrings.fixTenorPreviews) {
     compatibleWith(syncForReddit)
 
     execute {
-        commentPreview.index
-        glideImageRequestUrl.index
-        postThumbnail.method
+        imageClientBuild.index
 
-        commentPreview.redirectTo(TenorPreviews.commentModel)
-        postThumbnail.after { result.assign(TenorPreviews.postModel(param(0), result)) }
-        glideImageRequestUrl.before {
-            val url = capture("url")
-            url.assign(TenorPreviews.imageUrl(url))
-        }
+        // Both branches of the DNS-over-HTTPS setting land on this call. The redirect replaces it in place, so they
+        // still reach the interceptor.
+        imageClientBuild.redirectTo(TenorImages.build)
     }
 }

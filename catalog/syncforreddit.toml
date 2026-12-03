@@ -309,11 +309,6 @@ cause = "They run Google's ML Kit on the device."
 
 [[known_issue]]
 ecosystems = ["reseam"]
-symptom = "Some Tenor thumbnails stay blank."
-cause = "Sync contacts the public GIF page, which must publish a preview image."
-
-[[known_issue]]
-ecosystems = ["reseam"]
 symptom = "Extract text can report that Google Play services is unavailable."
 cause = """Sync relies on Play services to supply the ML Kit Latin recognition module. If the module is \
 downloading, wait for it to finish and retry."""
