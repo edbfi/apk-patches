@@ -30,7 +30,7 @@ if [[ -n "$rif_apk" ]]; then sources+=("$here/RifSearchTest.java"); fi
 "$d8" --release --min-api 26 --lib "$platform" --output "$scratch/dex" \
     "$scratch/classes/app/edbfi/tests/reseam/"*.class
 
-modules=(kotlin rifisfun-markdown-links rifisfun-media-links syncforreddit-commentrequest)
+modules=(kotlin rifisfun-markdown-links rifisfun-media-links)
 for name in "${modules[@]}"; do
     unzip -p "$bundle" "$name.dex" > "$scratch/dex/$name.dex"
 done

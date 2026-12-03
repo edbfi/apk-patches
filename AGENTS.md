@@ -162,6 +162,9 @@ All trees follow the naming and matching rules. Use the Reseam section for its l
   each app and edition, and check through a proxy that each is requested once, from www.reddit.com, and opens its
   post; that one opened offline shows a failure toast, after which rif opens the link in its browser; and that rif
   left mid-resolve opens the post on return.
+  After changing `MoreComments`, expand a nested, a sibling and a top-level "more" row in a large thread as a guest in
+  each app and edition; the owner checks it logged in. Check through a proxy that only `/comments/<post>/_/<id>.json`
+  pages are requested and no `morechildren`, and that a failure leaves the row to tap again.
 
 ## Commits and releases
 
@@ -248,8 +251,7 @@ All trees follow the naming and matching rules. Use the Reseam section for its l
   Put JVM regression tests in the extension’s `src/test/`. `just reseam-build` writes
   `reseam/build/reseam/unsigned/edbfi-patches.reseam`. `just reseam-patch <apk>` uses temporary EC signing for the
   CLI output, then re-signs it with the shared test certificate using `apksigner` from Build Tools in `ANDROID_HOME`.
-- Run the on-demand Redroid check after changing rif’s Markdown links, media links or Settings Search, or Sync’s
-  comment queries.
+- Run the on-demand Redroid check after changing rif’s Markdown links, media links or Settings Search.
   Install SDK Platform 36 and Build Tools 36.0.0 under `ANDROID_HOME`, set `ANDROID_SERIAL` and run
   `bash reseam/tests/android-framework/run.sh reseam/build/reseam/unsigned/edbfi-patches.reseam` after building.
   For rif Settings Search, patch rif 5.6.22 with that same bundle and pass the resulting APK as the second argument.
