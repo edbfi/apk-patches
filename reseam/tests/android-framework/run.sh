@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 set -euo pipefail
 
-# Run rif's Settings Search on Redroid against rif 5.6.22 patched with the bundle from just reseam-build.
+# Run rif 5.6.22's own Settings Search on Redroid over the settings screens of rif patched with either edition's bundle.
 
 here=$(cd "$(dirname "$0")" && pwd)
 rif_apk=${1:?Pass rif 5.6.22 patched with the built Reseam bundle}
