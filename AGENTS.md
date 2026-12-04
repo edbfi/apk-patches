@@ -113,8 +113,9 @@ All trees follow the naming and matching rules. Use the Reseam section for its l
 - After changing Enable Sync Ultra, check each edition as a guest through a proxy, on a fresh install and updated
   over a build without the patch that holds a tag and a paint. Open every settings screen, Ultra, Backup and Settings
   Search; check the Settings entry summary and that no **Get Sync Ultra** shows in the drawer, account picker or Ultra.
-  In Reseam, check that Ultra describes local tags and paints without the cloud shortcut or terms, and that Search
-  finds no cloud backup, Restore or purchase row and still finds others, such as **Backup now**, which opens. Paint a
+  Check that Ultra describes local tags and paints without the cloud shortcut, terms or renewal text, that Backup shows
+  no cloud row, and that Search finds no cloud backup, Restore or purchase row and still finds others, such as
+  **Backup now** and **Website previews**, which open. Paint a
   user and add, edit and remove a tag, checking the author after a cold start each time; **Force refresh** does nothing
   where shown, **Clear all** keeps entries and shows “TODO”, and the tag menu hides **Import local**. Restore comment
   shows on no comment. Open an AMP link and a Rickroll link and check each dialog. Nothing asks Firebase Functions or

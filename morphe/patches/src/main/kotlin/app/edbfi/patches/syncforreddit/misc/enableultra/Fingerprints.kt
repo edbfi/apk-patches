@@ -48,3 +48,24 @@ internal class RemoteFlagFingerprint(key: String) :
         strings = listOf(key),
         custom = declaredIn("RemoteConfigHelper.java") { it.hasFlags(AccessFlags.PUBLIC, AccessFlags.STATIC) },
     )
+
+/**
+ * `SearchPreferencesFragment`'s check of a row's key before Settings Search lists it: with Ultra, every key but the
+ * `ultra_disabled` promotions.
+ */
+internal object SearchableKeyFingerprint : Fingerprint(
+    returnType = "Z",
+    parameters = listOf("Ljava/lang/String;"),
+    strings = listOf("ultra_", "ultra_disabled"),
+    custom = declaredIn("SearchPreferencesFragment.java") { it.hasFlags(AccessFlags.PRIVATE) },
+)
+
+/** Settings Search's reader of one settings screen, which checks each row of the screen and of its categories with [searchable]. */
+internal class SearchIndexFingerprint(searchable: MethodReference) :
+    Fingerprint(
+        returnType = "V",
+        parameters = listOf("I", "Ljava/util/ArrayList;"),
+        custom = declaredIn("SearchPreferencesFragment.java") { method ->
+            method.implementation?.instructions?.any { isCallTo(it.getReference<MethodReference>(), searchable) } == true
+        },
+    )

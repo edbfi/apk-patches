@@ -15,7 +15,7 @@ Patches for Sync for Reddit, package `com.laurencedawson.reddit_sync`, for use w
 | --- | --- | --- |
 | Disable ads | Removes ads and the ad consent form, and keeps the ad SDKs from starting. | On |
 | Disable Sync for Lemmy bottom sheet | Removes the Sync for Lemmy promotion that shows at every start. | On |
-| Enable Sync Ultra | Enables the Sync Ultra features that work without Sync's servers, and loads website previews on the device. | On |
+| Enable Sync Ultra | Enables the Sync Ultra features that work without Sync's servers, loads website previews on the device, and hides the cloud features that need them. | On |
 | Fix /s/ links | Opens Reddit share links (/s/) as the post they point to, from the app and from other apps. | On |
 | Fix galleries | Fixes Reddit galleries failing to open. | On |
 | Fix Imgur | Fixes Imgur albums failing to open, album previews in comments and posts staying blank, and Imgur uploads failing. | On |
@@ -55,7 +55,10 @@ draft.
 
 ## Sync Ultra
 
-**Get Sync Ultra** no longer shows in the drawer, the account picker or Sync Ultra's settings.
+**Get Sync Ultra** no longer shows in the drawer, the account picker or Sync Ultra's settings. Sync Ultra's settings
+say that tags and paints are saved on this device, and no longer show Settings cloud backup or the terms of the
+subscription and cloud backup. Settings Search leaves out the cloud backup, Restore comment and purchase rows, and the
+rows a screen hides.
 
 ## Website previews
 
@@ -72,7 +75,7 @@ for 5 minutes. YouTube links show the video's thumbnail from YouTube.
 - **Website previews make your phone load every linked page they show.** With Enable Sync Ultra, the phone reads the preview image a page names for itself (`og:image` or `twitter:image`). Each linked site sees your IP address when a link scrolls into view, much as if you opened it. To stop it, turn off **Website previews** in Sync Ultra's settings.
 - **Website previews stay blank behind a proxy.** A proxy could reach addresses on your own network, which previews must never load.
 - **Paints and tags stay on the device.** Paint users' **Force refresh** does nothing, and **Clear all** only says "TODO". Ultra synced them, and cleared them, through Sync's servers, which only serve accounts that bought Ultra. Remove them one at a time.
-- **Settings cloud backup is gone.** It kept backups on Sync's servers. The app's local backup still works.
+- **Settings cloud backup is gone.** It kept backups on Sync's servers. It is gone for accounts that bought Ultra too. The app's local backup still works.
 - **Restore comment is gone.** It read removed comments from Pushshift, which no longer serves apps.
 - **Paint user needs a connection.** Sync loads the user's Reddit profile before it saves the color, and shows "Error adding paint" when the profile doesn't load.
 
