@@ -10,7 +10,6 @@ import app.reseam.patch.dex.Opcode
 import app.reseam.patch.klass
 import app.reseam.patch.method
 import app.reseam.patch.patch
-import app.reseam.patch.point
 import app.reseam.patch.points
 
 private const val RIF_PACKAGE = "com.andrewshu.android.reddit"
