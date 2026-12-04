@@ -130,8 +130,9 @@ public class ImageServerTest {
     public void leavesOtherPreviewsAloneForWebsitePreviews() {
         List<String> asked = new ArrayList<>();
         OpenGraph.Pages pages = page("<meta property=\"og:image\" content=\"https://example.org/x.png\">", asked);
-        // Tenor links are Fix Tenor previews', and the rest aren't https links.
-        for (String link : new String[] {"https://tenor.com/view/x-gif-1", "gfycat-x", "imgur-album-SrvAlb8", "http://example.org/"}) {
+        // Tenor links are Fix Tenor previews', and the rest aren't plain https links.
+        for (String link : new String[] {"https://tenor.com/view/x-gif-1", "gfycat-x", "imgur-album-SrvAlb8", "http://example.org/",
+            "https://gfycat.com/SomeName", "https://user:pass@example.org/", "https://[bad]/", "http://example.org/tenor.com"}) {
             try {
                 ImageServer.thumbnailUrl("https://ap.syncforreddit.com/image?url=" + link, null, null, pages);
                 fail("Expected an IOException for " + link);

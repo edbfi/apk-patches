@@ -4,8 +4,10 @@ package app.edbfi.extension.syncforreddit.tenor;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
+import static org.junit.Assert.fail;
 
 import app.edbfi.behaviour.tenor.api.TenorThumbnails;
+import app.edbfi.extension.syncforreddit.imageserver.ImageServer;
 import app.edbfi.extension.syncforreddit.websitepreviews.WebsitePreviews;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -22,8 +24,9 @@ import okhttp3.ResponseBody;
 import org.junit.Test;
 
 /**
- * Sync's image client as the image client hook builds it: Sync's own interceptor, then Fix Tenor previews', then
- * website previews' ({@code ImageClientPart}'s order), then the network. Each image server link reaches its handler.
+ * Sync's image client as the image client hook builds it: Sync's own interceptor, the parts patches add, then
+ * {@link ImageServer}, then the network. Checks routing, not the parts' order: Tenor's links and websites' never
+ * overlap. Each image server link reaches its handler, and the rest fail with nothing sent.
  */
 public final class ImageClientTest {
     private static final String PREFIX = "https://ap.syncforreddit.com/image?url=";
@@ -45,6 +48,7 @@ public final class ImageClientTest {
             }));
         }
         if (websites) WebsitePreviews.addTo(builder);
+        ImageServer.addTo(builder);
         return builder.addInterceptor(chain -> {
             Request request = chain.request();
             sent.add(request.url().toString());
@@ -78,24 +82,50 @@ public final class ImageClientTest {
     }
 
     @Test
-    public void leavesAnImgurAlbumToFixImgur() throws IOException {
-        // Fix Imgur makes Glide load an album's cover from Imgur instead; this link never reaches the client with it.
-        get(client(true, true), PREFIX + "imgur-album-AbC1234");
+    public void failsLinksNothingAnswers() {
+        String[] links = {
+            // Fix Imgur makes Glide load an album's cover from Imgur instead; without it, this reaches the client.
+            "imgur-album-AbC1234",
+            "https://gfycat.com/SomeName",
+            "https://user:pass@example.org/",
+            "https://[bad]/",
+            "http://example.org/tenor.com",
+            "http://example.org/",
+        };
+        OkHttpClient client = client(true, true);
+        for (String link : links) {
+            fails(client, PREFIX + link);
+        }
         assertTrue(tenorAsked.isEmpty());
-        assertEquals(Collections.singletonList(PREFIX + "imgur-album-AbC1234"), sent);
+        assertTrue(sent.toString(), sent.isEmpty());
     }
 
     @Test
-    public void neverReadsATenorPageAsAWebsite() throws IOException {
-        // Without Fix Tenor previews, a Tenor link goes on to the image server as Sync sent it.
-        get(client(false, true), PREFIX + "https://tenor.com/view/cat-gif-1");
-        assertEquals(Collections.singletonList(PREFIX + "https://tenor.com/view/cat-gif-1"), sent);
+    public void neverReadsATenorPageAsAWebsite() {
+        // Without Fix Tenor previews, a Tenor link fails as Sync's image server would.
+        fails(client(false, true), PREFIX + "https://tenor.com/view/cat-gif-1");
+        assertTrue(sent.isEmpty());
     }
 
     @Test
-    public void leavesWebsitesAloneWithoutUltra() throws IOException {
-        get(client(true, false), PREFIX + PAGE);
+    public void failsWebsitesWithoutUltra() {
+        fails(client(true, false), PREFIX + PAGE);
         assertTrue(tenorAsked.isEmpty());
-        assertEquals(Collections.singletonList(PREFIX + PAGE), sent);
+        assertTrue(sent.isEmpty());
+    }
+
+    @Test
+    public void leavesOtherImagesAlone() throws IOException {
+        get(client(true, true), "https://i.redd.it/x.png");
+        assertEquals(Collections.singletonList("https://i.redd.it/x.png"), sent);
+    }
+
+    private static void fails(OkHttpClient client, String url) {
+        try {
+            get(client, url);
+        } catch (IOException expected) {
+            return;
+        }
+        fail("Expected a failure for " + url);
     }
 }

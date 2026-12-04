@@ -225,9 +225,9 @@ text = """
 **Settings → Sync Ultra → Website previews** shows the image a linked page names for previews (`og:image`, or
 `twitter:image`) under links in comments and in **Link options** when you long-press a link. It is on by default,
 per account, and in Settings Search. The phone reads the page's head and the image from the site itself, through
-Sync's DNS (DNS over HTTPS when that is on), and never asks Sync's server. It never loads an address on your own
-network or the phone itself, nor a name such as `.local` or `.lan`. A page without an image isn't asked again for 5
-minutes. YouTube links show the video's thumbnail from YouTube.
+Sync's DNS (DNS over HTTPS when that is on), and never asks Sync's server. It never loads an address kept for
+private networks or the phone itself, nor a name such as `.local` or `.lan`. A page without an image isn't asked again
+for 5 minutes. YouTube links show the video's thumbnail from YouTube.
 """
 
 [[note]]
@@ -257,7 +257,7 @@ cause = "It searches Reddit for the link."
 [[known_issue]]
 ecosystems = ["morphe", "reseam"]
 symptom = "Website previews make your phone load every linked page they show."
-cause = """With Enable Sync Ultra, the phone reads the preview image a page names for itself (`og:image`). Each \
+cause = """With Enable Sync Ultra, the phone reads the preview image a page names for itself (`og:image` or `twitter:image`). Each \
 linked site sees your IP address when a link scrolls into view, much as if you opened it. To stop it, turn off \
 **Website previews** in Sync Ultra's settings."""
 

@@ -2,6 +2,7 @@
 
 package app.edbfi.patches.syncforreddit
 
+import app.edbfi.extension.syncforreddit.imageserver.bindings.ImageServer
 import app.reseam.patch.ExtMethod
 import app.reseam.patch.RunList
 import app.reseam.patch.before
@@ -17,7 +18,7 @@ private const val BUILDER = "okhttp3.OkHttpClient\$Builder"
 /**
  * What patches add to Sync's image client, in the order its interceptors run: after Sync's own, which sets the
  * User-Agent it sends Reddit, and before the network. Each answers some of the image server links Sync sends,
- * `https://ap.syncforreddit.com/image?url=<link>`, and lets the rest go on.
+ * `https://ap.syncforreddit.com/image?url=<link>`, and passes the rest on: [imageClient] fails what none answered.
  */
 internal enum class ImageClientPart {
     /** Fix Tenor previews: Tenor links. */
@@ -51,7 +52,9 @@ private val imageClientBuild = imageClientMethod.points("Build the image client"
 
 /**
  * Adds the parts patches register with [addToImageClient] to Sync's image client, in [ImageClientPart]'s order, just
- * before it is built. Both branches of the DNS-over-HTTPS setting land on the build call, so both reach them.
+ * before it is built, then `ImageServer`, which fails the image server links none of them answered: that server
+ * refuses them, and the links people scroll past never leave the phone. Both branches of the DNS-over-HTTPS setting
+ * land on the build call, so both reach them.
  */
 val imageClient = patch {
     compatibleWith(syncForReddit)
@@ -65,6 +68,7 @@ val imageClient = patch {
             imageClientBuild.before {
                 val builder = capture("builder")
                 added.forEach { (_, addTo) -> call(addTo, builder) }
+                call(ImageServer.addTo, builder)
             }
         }
     }

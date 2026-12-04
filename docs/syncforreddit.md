@@ -62,14 +62,14 @@ draft.
 **Settings → Sync Ultra → Website previews** shows the image a linked page names for previews (`og:image`, or
 `twitter:image`) under links in comments and in **Link options** when you long-press a link. It is on by default,
 per account, and in Settings Search. The phone reads the page's head and the image from the site itself, through
-Sync's DNS (DNS over HTTPS when that is on), and never asks Sync's server. It never loads an address on your own
-network or the phone itself, nor a name such as `.local` or `.lan`. A page without an image isn't asked again for 5
-minutes. YouTube links show the video's thumbnail from YouTube.
+Sync's DNS (DNS over HTTPS when that is on), and never asks Sync's server. It never loads an address kept for
+private networks or the phone itself, nor a name such as `.local` or `.lan`. A page without an image isn't asked again
+for 5 minutes. YouTube links show the video's thumbnail from YouTube.
 
 ## Known issues
 
 - **"Other discussions" can miss a post of the same link, or show a post of a different one.** It searches Reddit for the link.
-- **Website previews make your phone load every linked page they show.** With Enable Sync Ultra, the phone reads the preview image a page names for itself (`og:image`). Each linked site sees your IP address when a link scrolls into view, much as if you opened it. To stop it, turn off **Website previews** in Sync Ultra's settings.
+- **Website previews make your phone load every linked page they show.** With Enable Sync Ultra, the phone reads the preview image a page names for itself (`og:image` or `twitter:image`). Each linked site sees your IP address when a link scrolls into view, much as if you opened it. To stop it, turn off **Website previews** in Sync Ultra's settings.
 - **Website previews stay blank behind a proxy.** A proxy could reach addresses on your own network, which previews must never load.
 - **Paints and tags stay on the device.** Paint users' **Force refresh** does nothing, and **Clear all** only says "TODO". Ultra synced them, and cleared them, through Sync's servers, which only serve accounts that bought Ultra. Remove them one at a time.
 - **Settings cloud backup is gone.** It kept backups on Sync's servers. The app's local backup still works.

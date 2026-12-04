@@ -69,6 +69,29 @@ public class PublicAddressTest {
     }
 
     @Test
+    public void readsIpv6LiteralsWithoutALookup() throws IOException {
+        PublicAddress.Resolver never = host -> {
+            throw new AssertionError("Looked up " + host);
+        };
+        // Java's getByName would look these up, or read the last two as the IPv4 address they hold.
+        for (String host : new String[] {"zz:1", "z:1", "example.com:80", "::ffff:8.8.8.8", "::8.8.8.8",
+            "::ffff:808:808", "fe80::1%eth0", "fe80::1%1", "2606:4700::1111%1", ":1", "1:", "1::2::3", ":::",
+            "1:2:3:4:5:6:7:8:9", "1:2:3:4:5:6:7::8", "12345::", "::1.2.3", "::1.2.3.4.5", "1.2.3.4::", "::0x1",
+            "2606:4700::\u0661", "[2606:4700::1111", "[]", "[1.1.1.1]"}) {
+            try {
+                PublicAddress.lookUp(host, never);
+                fail("Expected " + host + " to be refused");
+            } catch (Refused expected) {
+                // Refused before any lookup.
+            }
+        }
+        for (String host : new String[] {"2606:4700::1111", "[2606:4700::1111]", "2606:4700:0:0:0:0:0:1111",
+            "2606:4700::0.0.17.17", "2606:4700:0:0:0:0:0.0.17.17", "2606:4700::1111:0", "2606:4700::"}) {
+            PublicAddress.checkHost(host);
+        }
+    }
+
+    @Test
     public void refusesNamesOnNoPublicNetwork() throws IOException {
         PublicAddress.checkHost("sub_domain.example.org");
         PublicAddress.checkHost("local.example.org");

@@ -7,7 +7,7 @@ dependencies {
     compileOnly("com.squareup.okhttp3:okhttp:5.0.0-alpha.8")
     testImplementation(project(":shared:behaviour-web-previews"))
     testImplementation(project(":shared:behaviour-tenor-api"))
-    testImplementation(project(":apps:syncforreddit:extensions:tenor"))
+    // Sync's image client as the image client hook builds it, with ImageServer last.
+    testImplementation(project(":apps:syncforreddit:extensions:imageserver"))
     testImplementation("com.squareup.okhttp3:okhttp:5.0.0-alpha.8")
-    testImplementation("org.json:json:20260814")
 }

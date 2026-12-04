@@ -3,6 +3,7 @@ package app.edbfi.behaviour.web.previews;
 
 import java.io.IOException;
 import java.net.InetAddress;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 import java.util.regex.Pattern;
@@ -58,8 +59,8 @@ public final class PublicAddress {
      * Refuses a host before anything connects to it: Sync's, which previews never contact; a name on no public
      * network (one label, or a special-use domain such as {@code .local} or {@code .lan}); and an address that isn't
      * public. {@code host} is canonical, as OkHttp gives it. OkHttp takes any host of digits and dots as an address
-     * and never looks it up, so one that isn't a plain dotted quad is refused. A name's addresses are checked by
-     * {@link #lookUp}.
+     * and never looks it up, so one that isn't a plain dotted quad is refused. A host with a colon must be a plain IPv6
+     * literal, without a zone; it is read here, never looked up. A name's addresses are checked by {@link #lookUp}.
      */
     public static void checkHost(String host) throws Refused {
         if (host == null || host.isEmpty()) throw new Refused("No host");
@@ -68,10 +69,17 @@ public final class PublicAddress {
         if (DIGITS_AND_DOTS.matcher(host).matches()) {
             address = ipv4(host);
             if (address == null) throw new Refused("Not a plain address: " + host);
-        } else if (host.indexOf(':') >= 0) {
+        } else if (host.indexOf(':') >= 0 || host.startsWith("[")) {
+            // Read here: InetAddress.getByName looks up some hosts with a colon (example.com:80) and reads
+            // ::ffff:a.b.c.d as the IPv4 address it holds.
+            byte[] bytes = ipv6(host);
+            if (bytes == null) throw new Refused("Not a plain address: " + host);
+            // IPv4-mapped (::ffff:0:0/96) and -compatible (::/96): getByAddress would also read a mapped one as IPv4.
+            if (allZero(bytes, 0, 12) || (allZero(bytes, 0, 10) && bytes[10] == (byte) 0xff && bytes[11] == (byte) 0xff)) {
+                throw new Refused("Not a public address: " + host);
+            }
             try {
-                // A literal: Java never looks up a host with a ':'.
-                address = InetAddress.getByName(host);
+                address = InetAddress.getByAddress(bytes);
             } catch (IOException error) {
                 throw new Refused("Not an address: " + host, error);
             }
@@ -120,21 +128,98 @@ public final class PublicAddress {
 
     /** The dotted quad as an address, or null unless it is one: four numbers up to 255. */
     private static InetAddress ipv4(String host) {
-        String[] parts = host.split("\\.", -1);
-        if (parts.length != 4) return null;
-        byte[] bytes = new byte[4];
-        for (int i = 0; i < 4; i++) {
-            // A leading zero may make it octal (012 is 10) to the system's parser.
-            if (parts[i].isEmpty() || parts[i].length() > 3 || (parts[i].length() > 1 && parts[i].charAt(0) == '0')) return null;
-            int part = Integer.parseInt(parts[i]);
-            if (part > 255) return null;
-            bytes[i] = (byte) part;
-        }
+        byte[] bytes = ipv4Bytes(host);
+        if (bytes == null) return null;
         try {
             return InetAddress.getByAddress(bytes);
         } catch (IOException error) {
             return null;
         }
+    }
+
+    /** The dotted quad's four bytes, or null unless it is one: four decimal numbers up to 255. */
+    private static byte[] ipv4Bytes(String host) {
+        String[] parts = host.split("\\.", -1);
+        if (parts.length != 4) return null;
+        byte[] bytes = new byte[4];
+        for (int i = 0; i < 4; i++) {
+            String part = parts[i];
+            // A leading zero may make it octal (012 is 10) to the system's parser.
+            if (part.isEmpty() || part.length() > 3 || (part.length() > 1 && part.charAt(0) == '0')) return null;
+            int value = 0;
+            for (int j = 0; j < part.length(); j++) {
+                char c = part.charAt(j);
+                if (c < '0' || c > '9') return null;
+                value = value * 10 + (c - '0');
+            }
+            if (value > 255) return null;
+            bytes[i] = (byte) value;
+        }
+        return bytes;
+    }
+
+    /**
+     * The IPv6 literal's 16 bytes, in or out of brackets, or null unless it is one: eight groups of up to four hex
+     * digits, or fewer around one {@code ::}, the last two of which may be a dotted quad. No zone ID.
+     */
+    private static byte[] ipv6(String host) {
+        String literal = host.startsWith("[") && host.endsWith("]") ? host.substring(1, host.length() - 1) : host;
+        int length = literal.length();
+        byte[] bytes = new byte[16];
+        int at = 0;
+        int gap = -1;
+        int i = 0;
+        if (literal.startsWith("::")) {
+            gap = 0;
+            i = 2;
+        } else if (literal.startsWith(":")) {
+            return null;
+        }
+        while (i < length) {
+            int end = literal.indexOf(':', i);
+            if (end < 0) end = length;
+            String group = literal.substring(i, end);
+            if (group.indexOf('.') >= 0) {
+                byte[] ipv4 = end == length && at <= 12 ? ipv4Bytes(group) : null;
+                if (ipv4 == null) return null;
+                System.arraycopy(ipv4, 0, bytes, at, 4);
+                at += 4;
+                break;
+            }
+            if (group.isEmpty() || group.length() > 4 || at == 16) return null;
+            int value = 0;
+            for (int j = 0; j < group.length(); j++) {
+                int digit = hexDigit(group.charAt(j));
+                if (digit < 0) return null;
+                value = value * 16 + digit;
+            }
+            bytes[at++] = (byte) (value >> 8);
+            bytes[at++] = (byte) value;
+            if (end == length) break;
+            if (end + 1 < length && literal.charAt(end + 1) == ':') {
+                if (gap >= 0) return null;
+                gap = at;
+                i = end + 2;
+            } else {
+                i = end + 1;
+                if (i == length) return null;
+            }
+        }
+        if (gap < 0) return at == 16 ? bytes : null;
+        // A :: stands for at least one group of zeros.
+        if (at > 14) return null;
+        int tail = at - gap;
+        System.arraycopy(bytes, gap, bytes, 16 - tail, tail);
+        Arrays.fill(bytes, gap, 16 - tail, (byte) 0);
+        return bytes;
+    }
+
+    /** An ASCII hex digit's value, or -1: Character.digit also takes other scripts' digits. */
+    private static int hexDigit(char c) {
+        if (c >= '0' && c <= '9') return c - '0';
+        if (c >= 'a' && c <= 'f') return c - 'a' + 10;
+        if (c >= 'A' && c <= 'F') return c - 'A' + 10;
+        return -1;
     }
 
     private static boolean isPublicIpv4(byte[] bytes, int at) {

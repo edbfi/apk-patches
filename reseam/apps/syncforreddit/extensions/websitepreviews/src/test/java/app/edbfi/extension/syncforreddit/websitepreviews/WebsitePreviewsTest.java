@@ -8,6 +8,7 @@ import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
 import app.edbfi.behaviour.web.previews.Refused;
+import app.edbfi.extension.syncforreddit.imageserver.ImageServer;
 import java.io.IOException;
 import java.net.InetAddress;
 import java.net.UnknownHostException;
@@ -27,7 +28,10 @@ import org.junit.Test;
 public final class WebsitePreviewsTest {
     private static final String LINK = "https://example.org/post?id=1";
 
-    /** Sync's image client with website previews added, its own interceptor first, then a network that answers. */
+    /**
+     * Sync's image client with website previews added as the image client hook adds them: its own interceptor first,
+     * then website previews, {@link ImageServer} and a network that answers.
+     */
     private static final class Client {
         final List<Request> sent = new ArrayList<>();
         final OkHttpClient client;
@@ -36,6 +40,7 @@ public final class WebsitePreviewsTest {
             Interceptor reddit = chain -> chain.proceed(chain.request().newBuilder().header("User-Agent", "Sync for Reddit").build());
             OkHttpClient.Builder builder = new OkHttpClient.Builder().addInterceptor(reddit);
             WebsitePreviews.addTo(builder);
+            ImageServer.addTo(builder);
             client = builder.addInterceptor(chain -> {
                 sent.add(chain.request());
                 Response response = network.apply(chain.request());
@@ -133,18 +138,23 @@ public final class WebsitePreviewsTest {
     @Test
     public void leavesOtherImagesAlone() throws IOException {
         Client sync = new Client(site("<meta property=og:image content=/card.png>"));
-        String[] urls = {"https://i.redd.it/x.png", WebsitePreviews.PREFIX + "imgur-album-AbC1234",
-            WebsitePreviews.PREFIX + "https://tenor.com/view/cat-gif-1", WebsitePreviews.PREFIX + "https://gfycat.com/SomeName",
-            WebsitePreviews.PREFIX + "http://example.org/"};
-        for (String url : urls) {
-            assertEquals(200, sync.get(url));
+        assertEquals(200, sync.get("https://i.redd.it/x.png"));
+        assertEquals(1, sync.sent.size());
+        // Sent as Sync built it: the same URL and Sync's own User-Agent.
+        assertEquals("https://i.redd.it/x.png", sync.sent.get(0).url().toString());
+        assertEquals("Sync for Reddit", sync.sent.get(0).header("User-Agent"));
+    }
+
+    @Test
+    public void failsImageServerLinksItDoesNotAnswer() {
+        Client sync = new Client(site("<meta property=og:image content=/card.png>"));
+        for (String link : new String[] {"imgur-album-AbC1234", "https://tenor.com/view/cat-gif-1",
+            "https://gfycat.com/SomeName", "https://user:pass@example.org/", "https://[bad]/", "http://example.org/"}) {
+            IOException failure = sync.fails(WebsitePreviews.PREFIX + link);
+            // Failing again costs nothing: not remembered.
+            assertFalse(link, WebsitePreviews.worthRemembering(failure));
         }
-        assertEquals(urls.length, sync.sent.size());
-        for (int i = 0; i < urls.length; i++) {
-            // Sent as Sync built it: the same URL and Sync's own User-Agent.
-            assertEquals(urls[i], sync.sent.get(i).url().toString());
-            assertEquals("Sync for Reddit", sync.sent.get(i).header("User-Agent"));
-        }
+        assertTrue(sync.sent.toString(), sync.sent.isEmpty());
     }
 
     @Test

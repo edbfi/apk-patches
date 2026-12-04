@@ -36,7 +36,7 @@ import okhttp3.Route;
  * previews'. Sync loads the image a linked page names for previews from its developer's image server,
  * {@code https://ap.syncforreddit.com/image?url=<link>}, which refuses it (401). The phone reads it from the page
  * itself ({@link OpenGraph}), through the rest of the image client, so Sync's DNS (DNS over HTTPS when that setting is
- * on) and Glide's cache apply. Other image server links go on as Sync sent them.
+ * on) and Glide's cache apply. Other image server links go on to the image client hook's last part, which fails them.
  */
 public final class WebsitePreviews implements Interceptor {
     static final String PREFIX = "https://ap.syncforreddit.com/image?url=";
