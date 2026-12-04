@@ -317,7 +317,7 @@ private fun stopBeforeCloudBackup(
     if (setup.returnType != "V" || backupExists.definingClass != setup.definingClass || (local + cloud + status).zipWithNext().any { (a, b) -> a >= b }) {
         throw PatchException("Unexpected backup preference setup order in ${setup.name}")
     }
-    if ((code[cloud] as BuilderInstruction).location.labels.isNotEmpty()) throw PatchException("A branch lands on ${setup.name}'s cloud backup setup")
+    if (code[cloud].location.labels.isNotEmpty()) throw PatchException("A branch lands on ${setup.name}'s cloud backup setup")
     return Edit(1) { setup.addInstructions(cloud, "return-void") }
 }
 
