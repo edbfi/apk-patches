@@ -160,8 +160,8 @@ reseam patch app.apk --bundle tmp/reseam-preview/edbfi-patches.reseam \
   --trust "$(cat tmp/reseam-preview/bundle.pub)" --output patched.apk
 ```
 
-Reseam Manager and the Sync and rif APKs it and the CLI produce require Android 7.0 or later: Reseam builds the code
-it adds to them for Android 7.0, and signs them with APK Signature Scheme v2 only.
+Reseam Manager for Android, and the Sync and rif APKs it and the CLI produce, require Android 7.0 or later. Reseam
+builds the code it adds to those APKs for Android 7.0 and signs them with APK Signature Scheme v2 only.
 To update an existing ECDSA P-256 installation, put its original key and certificate in a
 password-protected PKCS#12 (`.p12`) file with a single private-key entry.
 In Manager, use **Settings → Signing key → Import**. With the CLI, add
