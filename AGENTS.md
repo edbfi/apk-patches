@@ -273,10 +273,10 @@ All trees follow the naming and matching rules. Use the Reseam section for its l
 
 ## Reseam (`reseam/`)
 
-- Pin the `app.reseam.workspace` plugin and the CLI together at Reseam's latest stable release, now `1.3.2`. A PR
+- Pin the `app.reseam.workspace` plugin and the CLI together at Reseam's latest stable release, now `1.4.0`. A PR
   that changes `reseam/` moves every pin to it first: `reseam/settings.gradle.kts`, the justfile's version and
   checksums, `scripts/reseam-release.sh`, the README, and this section's guide link and arm64 snippet. The workspace
-  uses JDK 17. See the [pinned SDK guide](https://github.com/Reseam/reseam/tree/v1.3.2/docs).
+  uses JDK 17. See the [pinned SDK guide](https://github.com/Reseam/reseam/tree/v1.4.0/docs).
 - Point `JAVA_HOME` at a native JDK 17. On arm64 Linux the CLI runs under QEMU and loads an x64 JVM from
   `tmp/inputs/temurin-17-x64` in the main checkout. Set `RESEAM_X64_JAVA_HOME` to change that path or
   `RESEAM_BIN` to use a compatible CLI executable instead of the platform default.
@@ -284,7 +284,7 @@ All trees follow the naming and matching rules. Use the Reseam section for its l
 
   ```sh
   export RESEAM_X64_BIN="$(just _reseam-cli)"
-  export RESEAM_X64_JAVA_HOME="${RESEAM_X64_BIN%/reseam-1.3.2/reseam}/temurin-17-x64"
+  export RESEAM_X64_JAVA_HOME="${RESEAM_X64_BIN%/reseam-1.4.0/reseam}/temurin-17-x64"
   reseam() { "$PWD/scripts/reseam-arm64.sh" "$@"; }
   reseam --version
   ```
