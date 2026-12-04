@@ -17,7 +17,7 @@ public class OAuthOptionsTest {
         OAuthOptions.check(OAuthOptions.DEFAULT_CLIENT_ID, OAuthOptions.DEFAULT_REDIRECT_URI, OAuthOptions.DEFAULT_USER_AGENT);
         for (String redirect : new String[] {
             "fixture://callback", "fixture:/callback", "https://callback.example/path", "http://localhost:8080/auth",
-            "Fixture.app-1://cb/a:b~c_d", "https://bad_host/",
+            "Fixture.app-1://cb/a:b~c_d", "https://bad_host/", "fixture://", "https://callback.example:8443/auth",
         }) {
             assertNull(redirect, OAuthOptions.redirectUriProblem(redirect));
             OAuthOptions.check(ID, redirect, AGENT);
@@ -45,8 +45,9 @@ public class OAuthOptionsTest {
     public void rejectsUserInfoFragmentsEmptyHostsAndUnsafeSchemes() {
         for (String redirect : new String[] {
             "https://user@callback.example/", "fixture://user@callback", "fixture://callback#fragment", "file:///callback",
-            "javascript:alert(1)", "javascript:x", "JavaScript://x/", "data:/x", "fixture://", "callback",
-            "redreader://user@rr_oauth_redir", "http:///path", "https://", "fixture:callback",
+            "javascript:alert(1)", "javascript:x", "JavaScript://x/", "data:/x", "callback",
+            "redreader://user@rr_oauth_redir", "http:///path", "https://", "fixture:callback", "http:/path", "https:/",
+            "https:/callback", "http://:8080/auth", "https://:443/x", "https://:/",
         }) {
             assertNotNull(redirect, OAuthOptions.redirectUriProblem(redirect));
             assertThrows(redirect, IllegalArgumentException.class, () -> OAuthOptions.check(ID, redirect, AGENT));
@@ -74,7 +75,7 @@ public class OAuthOptionsTest {
         assertNull(OAuthOptions.userAgentProblem("  " + AGENT + " "));
         assertEquals(AGENT, OAuthOptions.userAgent("  " + AGENT + " "));
         assertEquals("a b", OAuthOptions.userAgent("a b"));
-        for (String agent : new String[] {"", " ", "agenté", "a\tb", "a\nb"}) {
+        for (String agent : new String[] {"", " ", "agenté", "a\tb", "a\nb", "\tagent", "agent\n"}) {
             assertNotNull(agent, OAuthOptions.userAgentProblem(agent));
         }
     }

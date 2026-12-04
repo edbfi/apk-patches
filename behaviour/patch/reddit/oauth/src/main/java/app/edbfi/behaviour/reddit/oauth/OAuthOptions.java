@@ -50,20 +50,20 @@ public final class OAuthOptions {
         if (UNSAFE_SCHEMES.contains(scheme)) return "Redirect URI can't use the " + scheme + ": scheme.";
         // The apps read the callback's query, which only a hierarchical URI has.
         if (!rest.startsWith("/")) return "Redirect URI must be hierarchical: its scheme followed by / or //.";
-        if (rest.startsWith("//")) {
+        // The WebView rewrites an HTTP(S) URI without a host (http:/path, http://:8080/), so its callback never matches.
+        if (scheme.equals("http") || scheme.equals("https")) {
             int end = rest.indexOf('/', 2);
-            String authority = end < 0 ? rest.substring(2) : rest.substring(2, end);
-            String path = end < 0 ? "" : rest.substring(end);
-            boolean web = scheme.equals("http") || scheme.equals("https");
-            if (web ? authority.isEmpty() : authority.isEmpty() && path.isEmpty()) {
-                return web ? "An HTTP(S) Redirect URI must name a host." : "Redirect URI must have an authority or a path.";
-            }
+            String authority = !rest.startsWith("//") ? "" : end < 0 ? rest.substring(2) : rest.substring(2, end);
+            int port = authority.lastIndexOf(':');
+            String host = port < 0 ? authority : authority.substring(0, port);
+            if (host.isEmpty()) return "An HTTP(S) Redirect URI must name a host.";
         }
         return null;
     }
 
     public static String userAgentProblem(String userAgent) {
-        if (userAgent == null || !USER_AGENT.matcher(userAgent.trim()).matches()) {
+        // Printable ASCII, then not blank: only spaces are trimmed, never tabs or line breaks.
+        if (userAgent == null || !USER_AGENT.matcher(userAgent).matches() || userAgent.trim().isEmpty()) {
             return "User-Agent must be printable ASCII.";
         }
         return null;
