@@ -175,10 +175,11 @@ All trees follow the naming and matching rules. Use the Reseam section for its l
   authorize URL's host, `client_id` and `redirect_uri`, and type nothing. Navigate the login WebView to the redirect URI
   with a forged state and an `error=`, and with a malformed answer: the login stays open with no message. With a forged
   state and a `code=`, the app shows its own login error. The owner then logs in and forces a token refresh, and checks
-  its Basic header and host through the proxy. After changing `PostPage`, open a multi-image gallery as a guest in each app and edition, and check rif's inline video loads its
-  stream (through logs; playback crashes Redroid). After changing `GalleryRepair`, open a gallery with failed images
-  (post 1xnx8tw) and one with a lost image (1xwzq2o) as a guest in each app and edition. After changing `ImgurLinks`
-  or `ImgurAlbums`, open a titled album link, a gallery link to a single image, an `m.imgur.com` link, a
+  its Basic header and host through the proxy.
+  After changing `PostPage`, open a multi-image gallery as a guest in each app and edition, and check rif's inline
+  video loads its stream (through logs; playback crashes Redroid). After changing `GalleryRepair`, open a gallery with
+  failed images (post 1xnx8tw) and one with a lost image (1xwzq2o) as a guest in each app and edition. After changing
+  `ImgurLinks` or `ImgurAlbums`, open a titled album link, a gallery link to a single image, an `m.imgur.com` link, a
   `/t/<tag>/<id>` link and one with trailing junk such as `#0` as a guest in each app and edition, and check
   rif's album thumbnail in a listing and Sync's comment preview of a titled album. After changing `RedgifsTokens`,
   `RedgifsApi`, `RedgifsGifs`, `RedgifsRequests` or `RedgifsAutoplay`, open a mixed-case Redgifs watch link as a

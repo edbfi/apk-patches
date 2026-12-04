@@ -27,6 +27,7 @@ internal val extensionPatch =
             // classes the app lacks.
             if (classDefByOrNull("$EXTENSION/App;") == null) throw PatchException("$EXTENSION_FILE added no extension classes")
             val onCreate = ApplicationOnCreateFingerprint.matchSingle().method
+            // App.redditUserAgent() calls rif's User-Agent method, so every patch on the extension needs it to match.
             // The User-Agent method's class fingerprint must be unique too: the class fingerprint resolves to its first match.
             OkHttpClientFactoryFingerprint.matchSingle()
             val userAgent = UserAgentFingerprint.matchSingle().method

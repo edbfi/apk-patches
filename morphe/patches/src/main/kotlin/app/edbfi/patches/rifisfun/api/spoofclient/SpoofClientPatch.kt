@@ -242,9 +242,10 @@ private fun MutableMethod.checkCallback(helper: String): Edit {
     val error = getInstruction<OneRegisterInstruction>(errorRead).registerA
     val noError =
         resultOfOneCall("error check") { instruction, reference ->
-            reference.definingClass == "Landroid/text/TextUtils;" && reference.name == "isEmpty" &&
-                (instruction as FiveRegisterInstruction).registerC == error
+            instruction.opcode == Opcode.INVOKE_STATIC && reference.definingClass == "Landroid/text/TextUtils;" &&
+                reference.name == "isEmpty" && (instruction as FiveRegisterInstruction).registerC == error
         }
+    if (stateRead >= noError) throw PatchException("$name reads its state after its error check")
     val scratch = getInstruction<OneRegisterInstruction>(noError).registerA
     if (scratch > 15 || state > 15) throw PatchException("$name keeps its state or error check above v15")
     checkKeeps(state, stateRead + 1..noError)

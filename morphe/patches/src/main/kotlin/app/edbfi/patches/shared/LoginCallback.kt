@@ -84,6 +84,7 @@ internal fun MutableMethod.ignoreInvalidResponses(
 ): Edit {
     val atEndpoint = getInstruction<OneRegisterInstruction>(resultIndex).registerA
     if (atEndpoint > 15) throw PatchException("$name keeps its endpoint check above v15")
+    if (atEndpoint == url) throw PatchException("$name keeps its endpoint check in the URL's register")
     val at = resultIndex + 1
     checkNoBranchTo(at)
     return Edit(1) {
