@@ -59,7 +59,7 @@ val fixYouTubePlayer = patch(RifPatchStrings.fixYoutubePlayer) {
         check(load.writer(1, "player page base URL").index == origin.index) {
             "The YouTube player page's base URL is not the options' origin"
         }
-        playerOptionsConstructor.point { string(OLD_ORIGIN) }
+        playerOptionsConstructor.points("default YouTube origin") { string(OLD_ORIGIN) }.single()
             .captureAs("origin", Type.String)
             .after { capture("origin").assign(string("https://$RIF_PACKAGE")) }
     }

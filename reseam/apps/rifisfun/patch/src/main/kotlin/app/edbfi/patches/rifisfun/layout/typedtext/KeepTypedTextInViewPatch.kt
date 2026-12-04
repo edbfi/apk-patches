@@ -15,8 +15,8 @@ private val MARGINS = listOf("", "Top", "Bottom", "Left", "Right", "Start", "End
 
 /**
  * The reply box (also used to edit comments and self posts), the new message box and the two modmail boxes, each
- * with one compiled layout. Each holds its whole form in a ScrollView, padded on all sides and placed in a
- * FrameLayout that draws the box.
+ * with one compiled layout. Each holds its whole form in a ScrollView, padded on all sides, whose parent is a
+ * FrameLayout, which lays out margins.
  */
 private val LAYOUTS = listOf("comment_reply_dialog", "compose_message_dialog", "compose_modmail_dialog", "modmail_reply_dialog")
 
@@ -34,8 +34,10 @@ val keepTypedTextInView = patch(RifPatchStrings.keepTypedTextInView) {
         val paths = LAYOUTS.associateWith { name ->
             resources.paths("layout", name).distinct().singleOrNull() ?: error("Expected one compiled layout for $name")
         }
-        val documents = paths.mapValues { (_, path) -> files.xml(path) }
+        // Each layout opened is closed, even if opening a later one fails.
+        val closers = mutableListOf<() -> Unit>()
         try {
+            val documents = paths.mapValues { (_, path) -> files.xml(path).also { closers += it::close } }
             // Check every layout before changing any.
             val scrollViews = documents.map { (name, document) ->
                 val scrollView = document.findByTag("ScrollView").singleOrNull()
@@ -57,7 +59,7 @@ val keepTypedTextInView = patch(RifPatchStrings.keepTypedTextInView) {
                 scrollView.removeAttribute(PADDING)
             }
         } finally {
-            documents.values.forEach { it.close() }
+            closers.forEach { it() }
         }
     }
 }
