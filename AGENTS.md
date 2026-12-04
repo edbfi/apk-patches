@@ -102,6 +102,14 @@ All trees follow the naming and matching rules. Use the Reseam section for its l
 - After changing Fix YouTube player, with autoplay off and rif's YouTube player set to WebView, open a `watch`, an
   `m.youtube.com`, a `youtu.be` and a `shorts` link as a guest in rif in each edition, and check through logs that the
   player page loads with the app's origin and no error 0 toast shows.
+- After changing Enable golden platinum, check each edition as a guest through a proxy. On a build without it, turn on
+  Synccit with a made-up username and key and new post notifications, then ads off; update over it with
+  `adb install -r`, then check a fresh install. Check that no Synccit, new post notifications or Upgrade to Pro row,
+  menu item or drawer badge shows, nor a Settings Search result for them while others show; that Cards, native albums,
+  the tablet layout, moderator tools and themes work with **Show ads** off; that **Show ads** switches only feed,
+  banner and album ads, and Disable ads wins; and through the proxy that nothing asks api.synccit.com,
+  rifnotifier.talklittle.com or redditthemes.com. Then run the Settings Search check
+  (`reseam/tests/android-framework/run.sh`, Reseam section) on each edition's APK.
 
 ## rea
 
@@ -300,8 +308,9 @@ All trees follow the naming and matching rules. Use the Reseam section for its l
   Put JVM regression tests in the extension’s `src/test/`. `just reseam-build` writes
   `reseam/build/reseam/unsigned/edbfi-patches.reseam`. `just reseam-patch <apk>` uses temporary EC signing for the
   CLI output, then re-signs it with the shared test certificate using `apksigner` from Build Tools in `ANDROID_HOME`.
-- Run the on-demand Redroid check after changing rif’s Settings Search. Install SDK Platform 36 and Build Tools 36.0.0
-  under `ANDROID_HOME`, patch rif 5.6.22 with the built bundle, set `ANDROID_SERIAL` and run
+- Run the on-demand Redroid check after changing rif’s Settings Search or the rows Enable golden platinum hides. It runs
+  rif’s own search over its settings screens and checks the hidden rows are left out. Install SDK Platform 36 and Build
+  Tools 36.0.0 under `ANDROID_HOME`, patch rif 5.6.22 with either edition’s built bundle, set `ANDROID_SERIAL` and run
   `bash reseam/tests/android-framework/run.sh <patched rif APK>`.
 - After changing Sync’s Backup screen, test backup and restore on a disposable profile. Change a harmless setting
   after saving, restore the backup, and verify the saved value after a cold start.
