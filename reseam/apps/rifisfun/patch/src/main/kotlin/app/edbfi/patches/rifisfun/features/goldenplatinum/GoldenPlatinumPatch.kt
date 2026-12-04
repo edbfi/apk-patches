@@ -3,6 +3,7 @@
 package app.edbfi.patches.rifisfun.features.goldenplatinum
 
 import app.edbfi.patches.rifisfun.RifPatchStrings
+import app.edbfi.patches.rifisfun.editStockPreferenceScreen
 import app.edbfi.patches.rifisfun.requirePreference
 import app.edbfi.patches.rifisfun.rifIsFun
 import app.edbfi.patches.rifisfun.stockPreferenceScreen
@@ -296,10 +297,7 @@ private fun XmlDocument.newPostRows(): Pair<XmlElement, List<XmlElement>> {
  * screen again to check AndroidX and Settings Search will see them hidden.
  */
 private fun PatchRuntime.hide(name: String, select: XmlDocument.() -> List<XmlElement>) {
-    stockPreferenceScreen(name).use { screen ->
-        screen.declareNamespace("app", APP_NAMESPACE)
-        screen.select().forEach { it.setBool(HIDDEN, false) }
-    }
+    editStockPreferenceScreen(name, "app", APP_NAMESPACE) { select().forEach { it.setBool(HIDDEN, false) } }
     stockPreferenceScreen(name).use { screen ->
         screen.select().forEach {
             val hidden = it[HIDDEN]

@@ -11,6 +11,7 @@ import android.os.Looper;
 import dalvik.system.PathClassLoader;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
+import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -37,6 +38,7 @@ public final class RifSearchTest {
             run(args[0]);
         } catch (Throwable failure) {
             failure.printStackTrace(System.out);
+            System.out.println("FAILED: " + failure);
             System.out.flush();
             System.exit(1);
         }
@@ -72,18 +74,38 @@ public final class RifSearchTest {
         readScreen.setAccessible(true);
         Object search = constructor.newInstance(rif);
 
+        List<String> failures = new ArrayList<>();
         for (Map.Entry<String, String> screen : SHOWN.entrySet()) {
-            int id = resources.getIdentifier(screen.getKey(), "xml", PACKAGE);
-            check(id != 0, "rif has " + screen.getKey());
-            // Every row with a title or summary holds the empty query.
-            List<?> results = (List<?>) readScreen.invoke(search, rif, "", id, screen.getKey());
-            Set<String> found = new HashSet<>();
-            for (Object result : results) found.addAll(strings(result));
-            check(found.contains(screen.getValue()), screen.getKey() + " lists " + screen.getValue());
-            for (String key : HIDDEN) check(!found.contains(key), screen.getKey() + " leaves out " + key);
-            System.out.println(screen.getKey() + ": " + results.size() + " rows, " + screen.getValue() + " among them");
+            try {
+                readScreen(readScreen, search, rif, resources, screen.getKey(), screen.getValue());
+            } catch (Throwable failure) {
+                Throwable cause = failure instanceof InvocationTargetException ? failure.getCause() : failure;
+                failures.add(screen.getKey());
+                System.out.println("FAIL " + screen.getKey() + ": " + cause);
+                for (Throwable inner = cause.getCause(); inner != null; inner = inner.getCause()) {
+                    System.out.println("  caused by " + inner);
+                }
+            }
         }
-        System.out.println("rif Settings Search leaves out the hidden rows and keeps the others.");
+        if (!failures.isEmpty()) {
+            System.out.println("FAILED: rif Settings Search fails on " + String.join(", ", failures) + ".");
+            System.out.flush();
+            System.exit(1);
+        }
+        System.out.println("PASSED: rif Settings Search leaves out the hidden rows and keeps the others.");
+    }
+
+    private static void readScreen(Method readScreen, Object search, Context rif, Resources resources, String screen,
+            String shown) throws Exception {
+        int id = resources.getIdentifier(screen, "xml", PACKAGE);
+        check(id != 0, "rif has " + screen);
+        // Every row with a title or summary holds the empty query.
+        List<?> results = (List<?>) readScreen.invoke(search, rif, "", id, screen);
+        Set<String> found = new HashSet<>();
+        for (Object result : results) found.addAll(strings(result));
+        check(found.contains(shown), screen + " lists " + shown);
+        for (String key : HIDDEN) check(!found.contains(key), screen + " leaves out " + key);
+        System.out.println(screen + ": " + results.size() + " rows, " + shown + " among them");
     }
 
     /** The texts of a search result: its screen, key, title and summary. */

@@ -32,4 +32,12 @@ remote_dir=$(adb shell mktemp -d /data/local/tmp/reseam-framework.XXXXXXXX)
 remote=$remote_dir
 adb push "$scratch/dex/." "$remote/" >/dev/null
 adb push "$rif_apk" "$remote/rif.apk" >/dev/null
-adb shell "chmod 444 '$remote/classes.dex' '$remote/rif.apk' && CLASSPATH='$remote/classes.dex' app_process /system/bin app.edbfi.tests.reseam.RifSearchTest '$remote/rif.apk'"
+# adb can lose app_process's exit status, so the test's last line, PASSED or FAILED, decides.
+status=0
+output=$(adb shell "chmod 444 '$remote/classes.dex' '$remote/rif.apk' && CLASSPATH='$remote/classes.dex' app_process /system/bin app.edbfi.tests.reseam.RifSearchTest '$remote/rif.apk'") || status=$?
+printf '%s\n' "$output"
+last=$(printf '%s\n' "$output" | tr -d '\r' | tail -n 1)
+if [[ $status -ne 0 || "$last" != PASSED:* ]]; then
+    echo "rif Settings Search test failed (exit $status)" >&2
+    exit 1
+fi
