@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-
-package app.edbfi.extension.shared.oauth;
+package app.edbfi.behaviour.reddit.api;
 
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
@@ -49,21 +48,6 @@ public class OAuthRedirectTest {
     }
 
     @Test
-    public void recognizesApostrophesEncodedByHttpNavigationInTheFixedQuery() {
-        String registered = "HTTP://[0:0:0:0:0:0:0:1]:80/one/%2e%2E/return?q=it's%26ok&channel=a+b";
-        String endpoint = "http://[::1]/return";
-        String fields = "&state=s&code=c";
-        String actual = endpoint + "?q=it%27s%26ok&channel=a+b" + fields;
-        assertTrue(OAuthRedirect.matchesEndpoint(actual, registered));
-        assertTrue(OAuthRedirect.validResponse(actual, registered));
-        assertFalse(OAuthRedirect.validResponse(actual.replace("a+b", "a%20b"), registered));
-        assertFalse(OAuthRedirect.validResponse(actual.replace("q=it%27s%26ok&channel=a+b", "channel=a+b&q=it%27s%26ok"),
-            registered));
-        assertFalse(OAuthRedirect.validResponse(actual + "&state=duplicate", registered));
-        assertFalse(OAuthRedirect.validResponse(REDIRECT + "?q=it%27s" + fields, REDIRECT + "?q=it's"));
-    }
-
-    @Test
     public void rejectsOtherEndpoints() {
         String http = "https://callback.example/path";
         for (String other : new String[] {
@@ -86,19 +70,9 @@ public class OAuthRedirectTest {
             String success = redirect + "?state=sample&code=code%2B%26%20%3D";
             String denial = redirect + "?error=access_denied&state=sample";
             assertTrue(OAuthRedirect.matchesEndpoint(success, redirect));
-            assertTrue(OAuthRedirect.validResponse(success, redirect));
-            assertTrue(OAuthRedirect.validResponse(denial, redirect));
+            assertTrue(OAuthRedirect.validResponse(success));
+            assertTrue(OAuthRedirect.validResponse(denial));
         }
-    }
-
-    @Test
-    public void matchesEndpointEvenWhenRegisteredQueryIsMissingOrChanged() {
-        String registered = REDIRECT + "?channel=one%20two";
-        String response = REDIRECT + "?state=sample&code=sample";
-        assertTrue(OAuthRedirect.validResponse(registered + "&state=sample&code=sample", registered));
-        assertTrue(OAuthRedirect.matchesEndpoint(response, registered));
-        assertFalse(OAuthRedirect.validResponse(response, registered));
-        assertFalse(OAuthRedirect.validResponse(REDIRECT + "?channel=other&state=s&code=c", registered));
     }
 
     @Test
@@ -113,15 +87,15 @@ public class OAuthRedirectTest {
         }) {
             String callback = endpoint + suffix;
             assertTrue(suffix, OAuthRedirect.matchesEndpoint(callback, registered));
-            assertFalse(suffix, OAuthRedirect.validResponse(callback, registered));
+            assertFalse(suffix, OAuthRedirect.validResponse(callback));
         }
     }
 
     @Test
     public void acceptsTheFragmentRedditEndsItsRedirectWith() {
         String registered = "redreader://rr_oauth_redir";
-        assertTrue(OAuthRedirect.validResponse(registered + "?state=s&code=c#_", registered));
-        assertFalse(OAuthRedirect.validResponse(registered + "?state=s&code=c#x", registered));
-        assertFalse(OAuthRedirect.validResponse(registered + "?state=s&code=c#", registered));
+        assertTrue(OAuthRedirect.validResponse(registered + "?state=s&code=c#_"));
+        assertFalse(OAuthRedirect.validResponse(registered + "?state=s&code=c#x"));
+        assertFalse(OAuthRedirect.validResponse(registered + "?state=s&code=c#"));
     }
 }

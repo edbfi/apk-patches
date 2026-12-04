@@ -169,7 +169,13 @@ All trees follow the naming and matching rules. Use the Reseam section for its l
 - Move logic into `behaviour/` with its tests unchanged, and delete each edition's own copy in the same PR. ReVanced's
   frozen copy stays until ReVanced is deleted.
 - After changing `AppToken`, load rif's front page logged out on a fresh install of each edition. After changing
-  `PostPage`, open a multi-image gallery as a guest in each app and edition, and check rif's inline video loads its
+  `OAuthRedirect` or `AppTokenClient`, as a guest in each app and edition, check through a proxy that a fresh install
+  loads the front page with one token POST to www.reddit.com/api/v1/access_token carrying Basic of the client ID option
+  and the User-Agent option, and that rif updated with another client ID gets a new token. Open Login, check the
+  authorize URL's host, `client_id` and `redirect_uri`, and type nothing. Navigate the login WebView to the redirect URI
+  with a forged state and an `error=`, and with a malformed answer: the login stays open with no message. With a forged
+  state and a `code=`, the app shows its own login error. The owner then logs in and forces a token refresh, and checks
+  its Basic header and host through the proxy. After changing `PostPage`, open a multi-image gallery as a guest in each app and edition, and check rif's inline video loads its
   stream (through logs; playback crashes Redroid). After changing `GalleryRepair`, open a gallery with failed images
   (post 1xnx8tw) and one with a lost image (1xwzq2o) as a guest in each app and edition. After changing `ImgurLinks`
   or `ImgurAlbums`, open a titled album link, a gallery link to a single image, an `m.imgur.com` link, a

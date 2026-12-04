@@ -3,9 +3,10 @@
 package app.edbfi.patches.syncforreddit.api.spoofclient
 
 import app.edbfi.behaviour.reddit.oauth.OAuthOptions
-import app.edbfi.extension.shared.oauth.bindings.OAuthRedirect
+import app.edbfi.extension.syncforreddit.spoofclient.bindings.SpoofClient
 import app.edbfi.patches.syncforreddit.SyncPatchStrings
 import app.edbfi.patches.syncforreddit.syncForReddit
+import app.reseam.patch.PointMatch
 import app.reseam.patch.Type
 import app.reseam.patch.after
 import app.reseam.patch.alwaysReturn
@@ -26,7 +27,6 @@ private const val AUTHORIZE = "/authorize.compact?"
 private const val TOKEN = "/access_token"
 private const val AUTHORIZE_PREFIX = STOCK_API + AUTHORIZE + "client_id="
 private const val STOCK_REDIRECT = "http://redditsync/auth"
-private const val WEB_SETTINGS = "android.webkit.WebSettings"
 
 private val loginHelper = klass("Sync OAuth login helper") { sourceFile("OAuthLoginHelper.java") }
 
@@ -90,9 +90,19 @@ private val callbackEndpoint = webCallback.points("Sync callback endpoint check"
     calls(callback)
 }.single().next { resultOf(Type.Boolean) }.captureAs("atEndpoint", Type.Boolean)
 
-private val callbackState = webCallback.points("Sync native OAuth state comparison") {
+private val callbackUri = webCallback.points("Sync OAuth callback state") {
+    invokeVirtual { owner("android.net.Uri"); name("getQueryParameter"); params(Type.String) }
+    argument(1) { string("state") }
+}.single().captureArgumentAs("uri", 0)
+
+private fun PointMatch.stateComparison() =
     invokeStatic { owner(loginHelper.descriptor); params("android.content.Context", Type.String); returns(Type.Boolean) }
-}.single().next { resultOf(Type.Boolean) }.captureAs("validState", Type.Boolean)
+
+// Sync checks the state before it reads the code or the error. Found after the state's URI, so that code there can
+// read it.
+private val callbackState = callbackUri.next { stateComparison() }.next { resultOf(Type.Boolean) }
+    .captureAs("validState", Type.Boolean)
+private val stateComparisons = webCallback.points("Sync native OAuth state comparison") { stateComparison() }
 
 private val authHeader = method("Sync Reddit token Authorization header") {
     inClass(loginHelper)
@@ -143,19 +153,6 @@ private val userAgent = method("Sync Reddit User-Agent") {
     stringsStartingWith("android:com.laurencedawson.reddit_sync:")
 }
 
-private val loginWebView = method("Sync OAuth WebView setup") {
-    strings("CustomInterface")
-    params("android.view.View", "android.os.Bundle")
-    returns(Type.Void)
-    calls(authorize)
-    calls { owner("android.webkit.WebView"); name("setWebViewClient") }
-}
-
-private val webSettings = loginWebView.points("OAuth WebView settings") {
-    invokeVirtual { owner("android.webkit.WebView"); name("getSettings"); returns(WEB_SETTINGS) }
-    then { resultOf(WEB_SETTINGS) }
-}.single().captureAs("settings")
-
 val spoofClient = patch(SyncPatchStrings.spoofClient) {
     description(SyncPatchStrings.spoofClientDescription)
     compatibleWith(syncForReddit)
@@ -183,7 +180,9 @@ val spoofClient = patch(SyncPatchStrings.spoofClient) {
         authHeader.method
         redirect.method
         callbackEndpoint.instruction
+        callbackUri.instruction
         callbackState.instruction
+        check(stateComparisons.single().index + 1 == callbackState.index) { "Expected Sync's login callback to check one state." }
         exchangeCode.instruction
         val headers = tokenHeaders.all
         val forms = tokenBodies.all.filter { target ->
@@ -207,7 +206,6 @@ val spoofClient = patch(SyncPatchStrings.spoofClient) {
         }
         loginPagePrefix.instruction
         userAgent.method
-        webSettings.instruction
 
         val configuredPrefix = REDDIT_API + AUTHORIZE + "client_id=" + oauthClientId + "&response_type=code&state="
         authorizeClient.after { capture("prefix").assign(string(configuredPrefix)) }
@@ -219,20 +217,23 @@ val spoofClient = patch(SyncPatchStrings.spoofClient) {
             capture("code").assign(encoded)
         }
         redirect.alwaysReturn(oauthRedirect)
-        callback.replace { returnValue(OAuthRedirect.matchesEndpoint(param(0), string(oauthRedirect))) }
+        // The login WebView takes Reddit's answer at the redirect URI's address only, and ignores a navigation there
+        // that isn't Reddit's answer.
+        callback.replace { returnValue(SpoofClient.matchesEndpoint(param(0), string(oauthRedirect))) }
         callbackEndpoint.after {
             whenTrue(capture("atEndpoint")) {
-                whenFalse(OAuthRedirect.validResponse(param(1), string(oauthRedirect))) { returnTrue() }
+                whenFalse(SpoofClient.validResponse(param(1))) { returnTrue() }
             }
         }
+        // It ignores an error whose state isn't the login's, so a forged redirect can't end the login. A code with
+        // another state still gets Sync's own error.
         callbackState.after {
-            whenFalse(capture("validState")) { returnTrue() }
+            whenFalse(capture("validState")) {
+                whenTrue(SpoofClient.hasError(capture("uri"))) { returnTrue() }
+            }
         }
         authHeader.alwaysReturn(OAuthOptions.basicAuthorization(oauthClientId))
+        // Sync's Reddit requests. The login WebView keeps the browser's own, as in Sync.
         userAgent.alwaysReturn(oauthUserAgent)
-        webSettings.after {
-            capture("settings").callVirtual(WEB_SETTINGS, "setUserAgentString", "(Ljava/lang/String;)V",
-                string(oauthUserAgent))
-        }
     }
 }

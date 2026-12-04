@@ -1,18 +1,23 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+package app.edbfi.behaviour.reddit.api;
 
-package app.edbfi.extension.shared.oauth;
-
-import app.reseam.runtime.Export;
 import java.net.URI;
 import java.net.URISyntaxException;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
+/**
+ * Reddit's answer to a login, the navigation to the redirect URI the login WebView catches. The apps took any URL
+ * starting with the redirect URI, and checked the state only on success.
+ */
 public final class OAuthRedirect {
     private OAuthRedirect() {}
 
-    @Export
+    /**
+     * Whether {@code callback} is a navigation to the registered {@code redirect}'s address, as a browser would
+     * normalize it, whatever its query or fragment.
+     */
     public static boolean matchesEndpoint(String callback, String redirect) {
         if (callback == null) return false;
         // Match the address even when the query or fragment is syntactically invalid.
@@ -113,9 +118,12 @@ public final class OAuthRedirect {
         return normalized.toString();
     }
 
-    @Export
-    public static boolean validResponse(String callback, String redirect) {
-        // Called only after the WebView has matched the registered endpoint.
+    /**
+     * Whether {@code callback}, a navigation {@link #matchesEndpoint} matched, is Reddit's answer: one nonempty
+     * {@code state} and one nonempty {@code code} or {@code error}, with names the app's handler looks up literally,
+     * and no fragment but the one Reddit ends it with. A redirect URI has no query of its own.
+     */
+    public static boolean validResponse(String callback) {
         String query;
         try {
             URI uri = new URI(callback);
@@ -128,17 +136,6 @@ public final class OAuthRedirect {
             return false;
         }
 
-        int fixedQuery = redirect.indexOf('?');
-        if (fixedQuery >= 0) {
-            String prefix = redirect.substring(fixedQuery + 1) + "&";
-            if (!query.startsWith(prefix)) {
-                String scheme = redirect.substring(0, redirect.indexOf(':'));
-                if (!"http".equalsIgnoreCase(scheme) && !"https".equalsIgnoreCase(scheme)) return false;
-                prefix = prefix.replace("'", "%27");
-                if (!query.startsWith(prefix)) return false;
-            }
-            query = query.substring(prefix.length());
-        }
         boolean state = false;
         boolean result = false;
         for (String parameter : query.split("&", -1)) {
