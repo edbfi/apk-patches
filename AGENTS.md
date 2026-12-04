@@ -154,14 +154,19 @@ All trees follow the naming and matching rules. Use the Reseam section for its l
 - `behaviour/<runs>/<domain>/<area>/` holds Java that Morphe and Reseam both compile: `app/` runs inside the patched
   app, `patch/` inside the patcher. It is pure logic on strings, bytes, JSON and parsed XML: only `java.*`, `org.json`
   and `org.w3c.dom` nodes the app has already parsed (tests may parse with `javax.xml.parsers`), no `android.*`, app
-  stubs, hooks, `@Export` or Kotlin, and only APIs Android API 21 (rif's minSdk) has. Each leaf has
-  `src/{main,test}/java/app/edbfi/behaviour/<domain>/<area>/`, with JUnit 4 tests.
+  stubs, hooks, `@Export` or Kotlin. `app/` uses only APIs Android API 21 (rif's minSdk) has; `patch/` may use Java
+  17's, which Morphe Manager runs patches on. Each leaf has `src/{main,test}/java/app/edbfi/behaviour/<domain>/<area>/`,
+  with JUnit 4 tests.
 - Morphe adds an `app/` leaf's `src/main/java` and `src/test/java` as source folders of each app extension that uses
   it: its settings plugin makes every project under `extensions/` an app extension, so a leaf is no module there. Lint
   then checks the leaf against that app's minSdk. Smali calls extension classes, never `app.edbfi.behaviour.*`, which
   R8 keeps only when extension code reaches it.
 - Reseam compiles each `app/` leaf once, in `reseam/shared/behaviour-<domain>-<area>/`, which each app's patch module
   adds to `reseamExtensions`. Extensions take it `compileOnly` and wrap it with `@Export`.
+- A `patch/` leaf's `src/main/java` is a source folder of `morphe/patches` and of each Reseam app patch module whose
+  patches call it; its `src/test/java` is one of `morphe/patches`, whose tests run JUnit 4 on the JUnit Platform
+  through the vintage engine, and of one of those Reseam modules, so `just reseam-check` runs them. Patches call it
+  directly.
 - Move logic into `behaviour/` with its tests unchanged, and delete each edition's own copy in the same PR. ReVanced's
   frozen copy stays until ReVanced is deleted.
 - After changing `AppToken`, load rif's front page logged out on a fresh install of each edition. After changing
