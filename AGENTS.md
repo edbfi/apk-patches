@@ -119,6 +119,13 @@ All trees follow the naming and matching rules. Use the Reseam section for its l
   where shown, **Clear all** keeps entries and shows “TODO”, and the tag menu hides **Import local**. Restore comment
   shows on no comment. Open an AMP link and a Rickroll link and check each dialog. Nothing asks Firebase Functions or
   `*.syncforreddit.com`, except Developer options' stock `ap.syncforreddit.com/stats.json`.
+- After changing Sync's website previews, check each edition as a guest through a proxy that can inject comments, on
+  a fresh install. Show a comment link to a page with a public `og:image`, inline and in Link options, and one to a
+  page with only `twitter:image`; check retry after an image fails. Turn **Website previews** in Sync Ultra off and on,
+  and check Settings Search opens it. Check with DNS over HTTPS on and off; with a proxy configured, that previews stay
+  blank and the link actions work; and that a link to a private or loopback address or a `.local` name is never asked.
+  Tenor previews, Imgur album thumbnails and YouTube previews still show, and nothing asks
+  `ap.syncforreddit.com/image`.
 
 ## rea
 
@@ -221,6 +228,7 @@ All trees follow the naming and matching rules. Use the Reseam section for its l
   check each label shows as one link that opens its target, and the code stays literal. After changing `MediaLinks`,
   tap in a proxy-injected comment `reddit.com/media?url=` links to i.redd.it and preview.redd.it and one to another
   host in rif in each edition, and check the first two open rif's image viewer and the third stays as it is.
+  After changing `OpenGraph` or `PublicAddress`, run Sync's website-previews check (Test device).
   After changing `OtherDiscussions`, open Other discussions of a link post from its discussion actions and from the
   "Edit current" sheet's chip as a guest in Sync in each edition, and check through a proxy that each sends one
   `oauth.reddit.com/search.json?q=url:` request with the token and no `submit.json?url=`, lists the link's posts under
@@ -337,10 +345,6 @@ All trees follow the naming and matching rules. Use the Reseam section for its l
   the availability message and return to the viewer. Check an HTTP image failure with the sheet open, then repeat
   with a delayed failure after dismissing the sheet and after rotating it.
   Confirm the old callback runs without showing an error or closing a replacement sheet.
-- After changing Sync’s website previews, open an eligible comment link with a public `og:image` inline and in
-  Link options on a fresh guest install. Check retry after an image fails. Use **Settings → Link handling → Website
-  previews** to turn them off and back on. Verify that Settings Search opens that switch. With a proxy configured,
-  check that previews are suppressed and the ordinary link actions still work.
 - Reseam's release job signs the bundle with its own key and attaches `edbfi-patches.reseam` and the Reseam source
   index `patches.json` to the GitHub release. Before the first Reseam release, review and commit the authorized
   publisher public key at `keys/reseam-signing.pub` for the release tag and provision the matching
