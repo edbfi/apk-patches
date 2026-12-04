@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 package app.edbfi.patches.syncforreddit.api.spoofclient
 
+import app.edbfi.behaviour.reddit.oauth.OAuthOptions
 import app.edbfi.patches.shared.returnEarlyEdit
 import app.edbfi.patches.shared.rewriteStrings
 import app.edbfi.patches.syncforreddit.SYNC_FOR_REDDIT
@@ -8,14 +9,8 @@ import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.patch.stringOption
 import app.morphe.patcher.util.matchSingle
-import java.util.Base64
 
 private const val WWW_HOST = "https://www.reddit.com/"
-
-// The defaults are RedReader's public OAuth client, its registered redirect URI and the User-Agent it sends.
-private const val DEFAULT_CLIENT_ID = "yH0aTnJEt6qUgGn835B4vg"
-private const val DEFAULT_REDIRECT_URI = "redreader://rr_oauth_redir"
-private const val DEFAULT_USER_AGENT = "org.quantumbadger.redreader/1.27"
 
 @Suppress("unused")
 val spoofClientPatch =
@@ -28,36 +23,36 @@ val spoofClientPatch =
 
         val clientId by stringOption(
             key = "OAuth client ID",
-            default = DEFAULT_CLIENT_ID,
+            default = OAuthOptions.DEFAULT_CLIENT_ID,
             description =
             "The Reddit OAuth client ID of an installed app. The default is RedReader's. " +
                 "Change the redirect URI and User-Agent with it.",
             required = true,
-        ) { it?.matches(Regex("[A-Za-z0-9_-]+")) == true }
+        ) { OAuthOptions.clientIdProblem(it) == null }
 
         val redirectUri by stringOption(
             key = "Redirect URI",
-            default = DEFAULT_REDIRECT_URI,
+            default = OAuthOptions.DEFAULT_REDIRECT_URI,
             description = "The redirect URI registered for the client ID, without characters that need URL encoding.",
             required = true,
-        ) { it?.matches(Regex("[A-Za-z][A-Za-z0-9.-]*:[A-Za-z0-9._~/:-]+")) == true }
+        ) { OAuthOptions.redirectUriProblem(it) == null }
 
         val userAgent by stringOption(
             key = "User-Agent",
-            default = DEFAULT_USER_AGENT,
+            default = OAuthOptions.DEFAULT_USER_AGENT,
             description = "The User-Agent sent to Reddit: that of the app the client ID belongs to.",
             required = true,
-        ) { it?.matches(Regex("[ -~]+")) == true && it.isNotBlank() }
+        ) { OAuthOptions.userAgentProblem(it) == null }
 
         execute {
             val id = clientId!!
-            val basic = "Basic " + Base64.getEncoder().encodeToString("$id:".toByteArray())
+            val basic = OAuthOptions.basicAuthorization(id)
 
             val edits =
                 listOf(
                     RedirectUriFingerprint.matchSingle().method.returnEarlyEdit(redirectUri!!),
                     BasicAuthFingerprint.matchSingle().method.returnEarlyEdit(basic),
-                    UserAgentFingerprint.matchSingle().method.returnEarlyEdit(userAgent!!),
+                    UserAgentFingerprint.matchSingle().method.returnEarlyEdit(OAuthOptions.userAgent(userAgent!!)),
                 )
 
             // The client ID is a literal in the authorize URL; the redirect URI is appended from the method above.

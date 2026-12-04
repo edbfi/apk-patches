@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 package app.edbfi.patches.rifisfun.api.spoofclient
 
+import app.edbfi.behaviour.reddit.oauth.OAuthOptions
 import app.edbfi.patches.rifisfun.RIF_IS_FUN
 import app.edbfi.patches.rifisfun.misc.extension.EXTENSION
 import app.edbfi.patches.rifisfun.misc.extension.extensionPatch
@@ -25,18 +26,12 @@ import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
-import java.util.Base64
 
 private const val SPOOF = "$EXTENSION/SpoofClient;"
 
 // The app sent old.reddit.com's compact page, which now redirects to the full one; www.reddit.com serves Reddit's
 // current login on the same page.
 private const val AUTHORIZE_URL = "https://www.reddit.com/api/v1/authorize"
-
-// The defaults are RedReader's public OAuth client, its registered redirect URI and the User-Agent it sends.
-private const val DEFAULT_CLIENT_ID = "yH0aTnJEt6qUgGn835B4vg"
-private const val DEFAULT_REDIRECT_URI = "redreader://rr_oauth_redir"
-private const val DEFAULT_USER_AGENT = "org.quantumbadger.redreader/1.27"
 
 @Suppress("unused")
 val spoofClientPatch =
@@ -50,30 +45,31 @@ val spoofClientPatch =
 
         val clientId by stringOption(
             key = "OAuth client ID",
-            default = DEFAULT_CLIENT_ID,
+            default = OAuthOptions.DEFAULT_CLIENT_ID,
             description =
             "The Reddit OAuth client ID of an installed app. The default is RedReader's. " +
                 "Change the redirect URI and User-Agent with it.",
             required = true,
-        ) { it?.matches(Regex("[A-Za-z0-9_-]+")) == true }
+        ) { OAuthOptions.clientIdProblem(it) == null }
 
         val redirectUri by stringOption(
             key = "Redirect URI",
-            default = DEFAULT_REDIRECT_URI,
+            default = OAuthOptions.DEFAULT_REDIRECT_URI,
             description = "The redirect URI registered for the client ID, without characters that need URL encoding.",
             required = true,
-        ) { it?.matches(Regex("[A-Za-z][A-Za-z0-9.-]*:[A-Za-z0-9._~/:-]+")) == true }
+        ) { OAuthOptions.redirectUriProblem(it) == null }
 
         val userAgent by stringOption(
             key = "User-Agent",
-            default = DEFAULT_USER_AGENT,
+            default = OAuthOptions.DEFAULT_USER_AGENT,
             description = "The User-Agent sent to Reddit: that of the app the client ID belongs to.",
             required = true,
-        ) { it?.matches(Regex("[ -~]+")) == true && it.isNotBlank() }
+        ) { OAuthOptions.userAgentProblem(it) == null }
 
         execute {
             val id = clientId!!
             val redirect = redirectUri!!
+            val agent = OAuthOptions.userAgent(userAgent!!)
 
             // The authorize URL: its host and, after the app decodes its own, the client ID.
             val authorize = AuthorizeUrlFingerprint.matchSingle().method
@@ -95,8 +91,7 @@ val spoofClientPatch =
                 )
             }
 
-            // An installed app's client has no secret: Basic "<id>:".
-            val basic = BasicAuthFingerprint.matchSingle().setBasicCredentials(Base64.getEncoder().encodeToString("$id:".toByteArray()))
+            val basic = BasicAuthFingerprint.matchSingle().setBasicCredentials(OAuthOptions.basicCredentials(id))
 
             // Logged out, every Reddit API request takes the app-only token; see behaviour/app/reddit/api.
             val appTokenCheck = AppTokenCheckFingerprint.matchSingle().method
@@ -107,9 +102,9 @@ val spoofClientPatch =
             OkHttpClientFactoryFingerprint.matchSingle()
             val returns =
                 listOf(
-                    UserAgentFingerprint.matchSingle().method.returnEarlyEdit(userAgent!!),
+                    UserAgentFingerprint.matchSingle().method.returnEarlyEdit(agent),
                     ClientIdOptionFingerprint.matchSingle().method.returnEarlyEdit(id),
-                    UserAgentOptionFingerprint.matchSingle().method.returnEarlyEdit(userAgent!!),
+                    UserAgentOptionFingerprint.matchSingle().method.returnEarlyEdit(agent),
                 )
             val enable = extensionSwitch("SpoofClient")
 

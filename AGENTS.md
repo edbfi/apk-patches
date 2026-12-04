@@ -154,14 +154,18 @@ All trees follow the naming and matching rules. Use the Reseam section for its l
 - `behaviour/<runs>/<domain>/<area>/` holds Java that Morphe and Reseam both compile: `app/` runs inside the patched
   app, `patch/` inside the patcher. It is pure logic on strings, bytes, JSON and parsed XML: only `java.*`, `org.json`
   and `org.w3c.dom` nodes the app has already parsed (tests may parse with `javax.xml.parsers`), no `android.*`, app
-  stubs, hooks, `@Export` or Kotlin, and only APIs Android API 21 (rif's minSdk) has. Each leaf has
-  `src/{main,test}/java/app/edbfi/behaviour/<domain>/<area>/`, with JUnit 4 tests.
+  stubs, hooks, `@Export` or Kotlin. `app/` uses only APIs Android API 21 (rif's minSdk) has; `patch/` may use Java
+  17's APIs, which both patchers run on. Each leaf has `src/{main,test}/java/app/edbfi/behaviour/<domain>/<area>/`,
+  with JUnit 4 tests.
 - Morphe adds an `app/` leaf's `src/main/java` and `src/test/java` as source folders of each app extension that uses
   it: its settings plugin makes every project under `extensions/` an app extension, so a leaf is no module there. Lint
   then checks the leaf against that app's minSdk. Smali calls extension classes, never `app.edbfi.behaviour.*`, which
   R8 keeps only when extension code reaches it.
 - Reseam compiles each `app/` leaf once, in `reseam/shared/behaviour-<domain>-<area>/`, which each app's patch module
   adds to `reseamExtensions`. Extensions take it `compileOnly` and wrap it with `@Export`.
+- `morphe/patches` and each Reseam app patch module whose patches call a `patch/` leaf add its `src/main/java` as a
+  source folder. `morphe/patches` and one of those Reseam modules also add its `src/test/java`, so both checks run its
+  JUnit 4 tests (Morphe's through the vintage engine). Patches call it directly, without an extension or `@Export`.
 - Move logic into `behaviour/` with its tests unchanged, and delete each edition's own copy in the same PR. ReVanced's
   frozen copy stays until ReVanced is deleted.
 - After changing `AppToken`, load rif's front page logged out on a fresh install of each edition. After changing
@@ -283,7 +287,7 @@ All trees follow the naming and matching rules. Use the Reseam section for its l
 - Pin each app's package and supported version in `compatibleWith`. Resolve required targets uniquely before
   editing. Use SDK targets, points and typed code blocks where they express the edit. Put in-app code in
   `apps/<app>/extensions/<name>/` and call it through generated bindings when needed.
-- Its README column is Reseam preview. `just reseam-check` runs the extensions’ JVM tests and checks the compiled
+- Its README column is Reseam preview. `just reseam-check` runs the workspace’s JVM tests and checks the compiled
   bundle against `catalog/` with `scripts/catalog/parity.py` and Python 3.11 or later. CI runs it on every pull
   request and on `main`, and the release gates on it.
   Put JVM regression tests in the extension’s `src/test/`. `just reseam-build` writes

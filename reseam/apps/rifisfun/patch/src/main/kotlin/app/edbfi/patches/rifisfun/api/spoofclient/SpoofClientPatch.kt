@@ -2,12 +2,12 @@
 
 package app.edbfi.patches.rifisfun.api.spoofclient
 
+import app.edbfi.behaviour.reddit.oauth.OAuthOptions
 import app.edbfi.extension.rifisfun.guesttoken.bindings.GuestRequests
 import app.edbfi.extension.shared.oauth.bindings.OAuthRedirect
 import app.edbfi.extension.shared.oauth.bindings.RedditUserAgent
 import app.edbfi.patches.rifisfun.RifPatchStrings
 import app.edbfi.patches.rifisfun.rifIsFun
-import app.edbfi.patches.shared.oauth.OAuthConfig
 import app.reseam.patch.MethodTarget
 import app.reseam.patch.Type
 import app.reseam.patch.after
@@ -200,17 +200,20 @@ val spoofClient = patch(RifPatchStrings.spoofClient) {
     compatibleWith(rifIsFun)
 
     val clientId = stringOption(
-        "clientId", RifPatchStrings.oauthClientId, RifPatchStrings.oauthClientIdDescription, default = OAuthConfig.DEFAULT_CLIENT_ID, required = true,
+        "clientId", RifPatchStrings.oauthClientId, RifPatchStrings.oauthClientIdDescription, default = OAuthOptions.DEFAULT_CLIENT_ID, required = true,
     )
     val redirectUri = stringOption(
-        "redirectUri", RifPatchStrings.oauthRedirectUri, RifPatchStrings.oauthRedirectUriDescription, default = OAuthConfig.DEFAULT_REDIRECT_URI, required = true,
+        "redirectUri", RifPatchStrings.oauthRedirectUri, RifPatchStrings.oauthRedirectUriDescription, default = OAuthOptions.DEFAULT_REDIRECT_URI, required = true,
     )
     val agent = stringOption(
-        "userAgent", RifPatchStrings.oauthUserAgent, RifPatchStrings.oauthUserAgentDescription, default = OAuthConfig.DEFAULT_USER_AGENT, required = true,
+        "userAgent", RifPatchStrings.oauthUserAgent, RifPatchStrings.oauthUserAgentDescription, default = OAuthOptions.DEFAULT_USER_AGENT, required = true,
     )
 
     execute {
-        val config = OAuthConfig.read(options[clientId], options[redirectUri], options[agent])
+        OAuthOptions.check(options[clientId], options[redirectUri], options[agent])
+        val oauthClientId = options[clientId]!!
+        val oauthRedirect = options[redirectUri]!!
+        val oauthUserAgent = OAuthOptions.userAgent(options[agent]!!)
 
         val authorizeRedirect = redirectIn(authorize)
         val exchangeRedirect = redirectIn(codeExchange)
@@ -249,15 +252,15 @@ val spoofClient = patch(RifPatchStrings.spoofClient) {
         val markedClasses = listOf(requestBuilder.classDef, requestClass.classDef)
         check(markedClasses.all { it.field(REDDIT_AGENT) == null }) { "rif Reddit request scope field already exists." }
 
-        authorizeClient.before { capture("clientId").assign(string(config.clientId)) }
+        authorizeClient.before { capture("clientId").assign(string(oauthClientId)) }
         for (point in listOf(authorizeRedirect, exchangeRedirect, callbackRedirect)) {
-            point.after { capture("redirect").assign(string(config.redirect)) }
+            point.after { capture("redirect").assign(string(oauthRedirect)) }
         }
         callbackPredicate.redirectTo(OAuthRedirect.matchesEndpoint)
         callbackEndpoint.after {
             // The original success path also checks state. Apply the same check to OAuth errors.
             whenTrue(capture("atEndpoint")) {
-                whenFalse(OAuthRedirect.validResponse(param(1), string(config.redirect))) { returnTrue() }
+                whenFalse(OAuthRedirect.validResponse(param(1), string(oauthRedirect))) { returnTrue() }
                 val uri = callStatic(URI, "parse", "(Ljava/lang/String;)Landroid/net/Uri;", param(1))
                 val state = uri.callVirtual(URI, "getQueryParameter", "(Ljava/lang/String;)Ljava/lang/String;",
                     string("state"))
@@ -265,14 +268,14 @@ val spoofClient = patch(RifPatchStrings.spoofClient) {
             }
         }
         authHeader.replace {
-            param(1).call(authHeaderSetter, string("Authorization"), string(config.basicAuthorization))
+            param(1).call(authHeaderSetter, string("Authorization"), string(OAuthOptions.basicAuthorization(oauthClientId)))
             returnVoid()
         }
         // Logged out, every Reddit API request takes the app-only token; see behaviour/app/reddit/api.
         appTokenCheck.replace { returnValue(GuestRequests.usesAppToken(param(0))) }
-        loginUserAgentHeader.before { capture("agent").assign(string(config.userAgent)) }
+        loginUserAgentHeader.before { capture("agent").assign(string(oauthUserAgent)) }
         // For the requests extensions send Reddit themselves, such as a share link's.
-        appEntry { RedditUserAgent.set(string(config.userAgent)) }
+        appEntry { RedditUserAgent.set(string(oauthUserAgent)) }
         val flags = (AccessFlags.PUBLIC or AccessFlags.SYNTHETIC).toUInt()
         markedClasses.forEach { it.addField(NewField(REDDIT_AGENT, Type.Boolean, flags, null)) }
         requestUserAgent.after { param(0).set(markedBuilder, bool(true)) }
@@ -286,7 +289,7 @@ val spoofClient = patch(RifPatchStrings.spoofClient) {
                 val url = builder.call(requestUrl).callVirtual("java.lang.Object", "toString", "()Ljava/lang/String;")
                 val uri = callStatic(URI, "parse", "(Ljava/lang/String;)Landroid/net/Uri;", url)
                 whenTrue(call(isRedditUrl, uri)) {
-                    builder.call(setHeader, string("User-Agent"), string(config.userAgent))
+                    builder.call(setHeader, string("User-Agent"), string(oauthUserAgent))
                 }
             }
         }

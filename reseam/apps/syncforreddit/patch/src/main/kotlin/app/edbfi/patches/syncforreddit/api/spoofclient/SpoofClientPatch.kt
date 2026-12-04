@@ -2,8 +2,8 @@
 
 package app.edbfi.patches.syncforreddit.api.spoofclient
 
+import app.edbfi.behaviour.reddit.oauth.OAuthOptions
 import app.edbfi.extension.shared.oauth.bindings.OAuthRedirect
-import app.edbfi.patches.shared.oauth.OAuthConfig
 import app.edbfi.patches.syncforreddit.SyncPatchStrings
 import app.edbfi.patches.syncforreddit.syncForReddit
 import app.reseam.patch.Type
@@ -117,10 +117,6 @@ private val tokenBodies = methods("Sync Reddit token request forms") {
     stringsStartingWith("grant_type=")
 }
 
-private val authorizeRedirect = authorize.points("raw redirect in authorization URL") {
-    calls(redirect)
-}.single().next { resultOf(Type.String) }.captureAs("redirect", Type.String)
-
 private val codeExchange = method("Sync authorization code form") {
     inClass(klass("Sync OAuth access-token request") { sourceFile("OAuthAccessTokenRequest.java") })
     name("getBody")
@@ -165,17 +161,20 @@ val spoofClient = patch(SyncPatchStrings.spoofClient) {
     compatibleWith(syncForReddit)
 
     val clientId = stringOption(
-        "clientId", SyncPatchStrings.oauthClientId, SyncPatchStrings.oauthClientIdDescription, default = OAuthConfig.DEFAULT_CLIENT_ID, required = true,
+        "clientId", SyncPatchStrings.oauthClientId, SyncPatchStrings.oauthClientIdDescription, default = OAuthOptions.DEFAULT_CLIENT_ID, required = true,
     )
     val redirectUri = stringOption(
-        "redirectUri", SyncPatchStrings.oauthRedirectUri, SyncPatchStrings.oauthRedirectUriDescription, default = OAuthConfig.DEFAULT_REDIRECT_URI, required = true,
+        "redirectUri", SyncPatchStrings.oauthRedirectUri, SyncPatchStrings.oauthRedirectUriDescription, default = OAuthOptions.DEFAULT_REDIRECT_URI, required = true,
     )
     val agent = stringOption(
-        "userAgent", SyncPatchStrings.oauthUserAgent, SyncPatchStrings.oauthUserAgentDescription, default = OAuthConfig.DEFAULT_USER_AGENT, required = true,
+        "userAgent", SyncPatchStrings.oauthUserAgent, SyncPatchStrings.oauthUserAgentDescription, default = OAuthOptions.DEFAULT_USER_AGENT, required = true,
     )
 
     execute {
-        val config = OAuthConfig.read(options[clientId], options[redirectUri], options[agent])
+        OAuthOptions.check(options[clientId], options[redirectUri], options[agent])
+        val oauthClientId = options[clientId]!!
+        val oauthRedirect = options[redirectUri]!!
+        val oauthUserAgent = OAuthOptions.userAgent(options[agent]!!)
 
         val prefix = checkNotNull(authorizeClient.instruction.stringValue)
         check(prefix.startsWith(AUTHORIZE_PREFIX) && prefix.endsWith("&response_type=code&state=")) {
@@ -185,7 +184,6 @@ val spoofClient = patch(SyncPatchStrings.spoofClient) {
         redirect.method
         callbackEndpoint.instruction
         callbackState.instruction
-        authorizeRedirect.instruction
         exchangeCode.instruction
         val headers = tokenHeaders.all
         val forms = tokenBodies.all.filter { target ->
@@ -211,31 +209,30 @@ val spoofClient = patch(SyncPatchStrings.spoofClient) {
         userAgent.method
         webSettings.instruction
 
-        val configuredPrefix = REDDIT_API + AUTHORIZE + "client_id=" + config.clientId + "&response_type=code&state="
+        val configuredPrefix = REDDIT_API + AUTHORIZE + "client_id=" + oauthClientId + "&response_type=code&state="
         authorizeClient.after { capture("prefix").assign(string(configuredPrefix)) }
         loginPagePrefix.after { capture("prefix").assign(string(REDDIT_API + AUTHORIZE)) }
         tokenUrls.forEach { point -> point.after { capture("url").assign(string(REDDIT_API + TOKEN)) } }
-        authorizeRedirect.after { capture("redirect").assign(string(config.encodedRedirect)) }
         exchangeCode.before {
             val encoded = callStatic("java.net.URLEncoder", "encode", "(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;",
                 capture("code"), string("UTF-8"))
             capture("code").assign(encoded)
         }
-        redirect.alwaysReturn(config.redirect)
-        callback.replace { returnValue(OAuthRedirect.matchesEndpoint(param(0), string(config.redirect))) }
+        redirect.alwaysReturn(oauthRedirect)
+        callback.replace { returnValue(OAuthRedirect.matchesEndpoint(param(0), string(oauthRedirect))) }
         callbackEndpoint.after {
             whenTrue(capture("atEndpoint")) {
-                whenFalse(OAuthRedirect.validResponse(param(1), string(config.redirect))) { returnTrue() }
+                whenFalse(OAuthRedirect.validResponse(param(1), string(oauthRedirect))) { returnTrue() }
             }
         }
         callbackState.after {
             whenFalse(capture("validState")) { returnTrue() }
         }
-        authHeader.alwaysReturn(config.basicAuthorization)
-        userAgent.alwaysReturn(config.userAgent)
+        authHeader.alwaysReturn(OAuthOptions.basicAuthorization(oauthClientId))
+        userAgent.alwaysReturn(oauthUserAgent)
         webSettings.after {
             capture("settings").callVirtual(WEB_SETTINGS, "setUserAgentString", "(Ljava/lang/String;)V",
-                string(config.userAgent))
+                string(oauthUserAgent))
         }
     }
 }
