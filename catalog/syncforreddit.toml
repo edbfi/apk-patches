@@ -32,7 +32,7 @@ reseam_id = "app.edbfi.patches.syncforreddit.layout.lemmysheet.disableSyncForLem
 id = "ultra"
 area = "features"
 name = "Enable Sync Ultra"
-description = "Enables the Sync Ultra features that work without Sync's servers, and loads website previews on the device."
+description = "Enables the Sync Ultra features that work without Sync's servers, loads website previews on the device, and hides the cloud features that need them."
 default = true
 ecosystems = ["morphe", "reseam"]
 reseam_id = "app.edbfi.patches.syncforreddit.features.ultra.syncUltra"
@@ -208,7 +208,11 @@ draft.
 ecosystems = ["morphe", "reseam"]
 title = "Sync Ultra"
 text = """
-**Get Sync Ultra** no longer shows in the drawer, the account picker or Sync Ultra's settings.
+**Get Sync Ultra** no longer shows in the drawer, the account picker or Sync Ultra's settings. Sync Ultra's settings
+say that tags and paints are saved on this device, and no longer show Settings cloud backup or the terms of the
+subscription and cloud backup. An account that bought Ultra keeps **Manage** and still syncs its tags and paints
+through Sync's servers. Settings Search leaves out the cloud backup, Restore comment and purchase rows, and the
+rows a screen hides.
 """
 
 [[note]]
@@ -280,7 +284,7 @@ cleared them, through Sync's servers, which only serve accounts that bought Ultr
 [[known_issue]]
 ecosystems = ["morphe", "reseam"]
 symptom = "Settings cloud backup is gone."
-cause = "It kept backups on Sync's servers. The app's local backup still works."
+cause = "It kept backups on Sync's servers. It is gone for accounts that bought Ultra too. The app's local backup still works."
 
 [[known_issue]]
 ecosystems = ["morphe", "reseam"]
