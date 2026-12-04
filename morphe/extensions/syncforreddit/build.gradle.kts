@@ -12,9 +12,22 @@ extensions.configure<com.android.build.api.dsl.ApplicationExtension> {
     }
 }
 
+// Real OkHttp for the tests, which need it ahead of the stub's okhttp3 stand-ins. It needs kotlin-stdlib.
+val okhttp: Configuration by configurations.creating
+
 // AGP's built-in Kotlin adds kotlin-stdlib to every Android module; this one is plain Java.
-configurations.configureEach {
+configurations.matching { it != okhttp }.configureEach {
     exclude(group = "org.jetbrains.kotlin", module = "kotlin-stdlib")
+}
+
+// AGP sets the test tasks' classpaths when it creates them, after this script.
+afterEvaluate {
+    tasks.withType<JavaCompile>().matching { "UnitTest" in it.name }.configureEach {
+        classpath = okhttp + classpath
+    }
+    tasks.withType<Test>().configureEach {
+        classpath = okhttp + classpath
+    }
 }
 
 dependencies {
@@ -23,6 +36,7 @@ dependencies {
     testImplementation(project(":extensions:syncforreddit:stub"))
     testImplementation(libs.junit)
     testImplementation(libs.org.json)
+    okhttp(libs.okhttp)
 }
 
 extension {
