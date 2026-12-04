@@ -219,14 +219,15 @@ A link post to an Imgur album that Reddit gave no thumbnail shows the album's co
 """
 
 [[note]]
-ecosystems = ["reseam"]
+ecosystems = ["morphe", "reseam"]
 title = "Website previews"
 text = """
-**Settings → Link handling → Website previews** controls Open Graph images in comments and in **Link options**
-when you long-press a link. It is on by default, uses Sync’s existing per-account setting and appears in Settings
-Search. Signed-out profiles can use it. Sync’s usual website URL exclusions apply. Loading contacts the linked
-site and its image host. Tap a failed image in **Link options** to retry. YouTube links show the video's thumbnail
-from YouTube.
+**Settings → Sync Ultra → Website previews** shows the image a linked page names for previews (`og:image`, or
+`twitter:image`) under links in comments and in **Link options** when you long-press a link. It is on by default,
+per account, and in Settings Search. The phone reads the page's head and the image from the site itself, through
+Sync's DNS (DNS over HTTPS when that is on), and never asks Sync's server. It never loads an address on your own
+network or the phone itself, nor a name such as `.local` or `.lan`. A page without an image isn't asked again for 5
+minutes. YouTube links show the video's thumbnail from YouTube.
 """
 
 [[note]]
@@ -254,14 +255,14 @@ symptom = '"Other discussions" can miss a post of the same link, or show a post 
 cause = "It searches Reddit for the link."
 
 [[known_issue]]
-ecosystems = ["morphe"]
+ecosystems = ["morphe", "reseam"]
 symptom = "Website previews make your phone load every linked page they show."
 cause = """With Enable Sync Ultra, the phone reads the preview image a page names for itself (`og:image`). Each \
 linked site sees your IP address when a link scrolls into view, much as if you opened it. To stop it, turn off \
 **Website previews** in Sync Ultra's settings."""
 
 [[known_issue]]
-ecosystems = ["morphe"]
+ecosystems = ["morphe", "reseam"]
 symptom = "Website previews stay blank behind a proxy."
 cause = "A proxy could reach addresses on your own network, which previews must never load."
 
@@ -309,10 +310,3 @@ symptom = "Translate can report that language detection or a translation model i
 cause = """Automatic detection uses the ML Kit language identification module from Google Play services. On first \
 use, Sync downloads the source language’s translation model over Wi-Fi. Once the download finishes, reopen \
 **Translate** to retry."""
-
-[[known_issue]]
-ecosystems = ["reseam"]
-symptom = "Website previews can show a missing image."
-cause = """Sync checks up to two distinct public `og:image` URLs in page order within one request budget. It skips \
-previews when a proxy is configured and discards a loaded image if previews are off or a proxy is configured when \
-loading finishes."""
