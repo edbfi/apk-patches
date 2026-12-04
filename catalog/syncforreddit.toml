@@ -235,6 +235,26 @@ for 5 minutes. YouTube links show the video's thumbnail from YouTube.
 """
 
 [[note]]
+ecosystems = ["morphe"]
+title = "Translation"
+text = """
+**Translate comment with Google** in comment options and **Translate text with Google** in a text post's options add
+an English translation below the original, ending in "Translated by Google". **Translate all** in **Comment actions**
+translates the loaded discussion; **Action visibility → Translate** shows or hides it. When Sync can't detect the
+language, it says why and opens **Translate from** to choose it. Translate all ends with "Translation complete" when
+it translated something; otherwise it says what keeps Google Play services from detecting languages, or "No new
+translations".
+"""
+
+[[note]]
+ecosystems = ["morphe"]
+title = "Extract text"
+text = """
+**Image options → Extract text** reads the image's text on the phone, to select or **Copy text**. When it can't, it
+says why and closes, also when the image fails to load.
+"""
+
+[[note]]
 ecosystems = ["reseam"]
 title = "Extract text"
 text = """
@@ -271,11 +291,6 @@ symptom = "Website previews stay blank behind a proxy."
 cause = "A proxy could reach addresses on your own network, which previews must never load."
 
 [[known_issue]]
-ecosystems = ["morphe"]
-symptom = 'Translations have no "Translated by Google" badge.'
-cause = "It was an image on Sync's server."
-
-[[known_issue]]
 ecosystems = ["morphe", "reseam"]
 symptom = "Paints and tags stay on the device."
 cause = """Paint users' **Force refresh** does nothing, and **Clear all** only says "TODO". Ultra synced them, and \
@@ -299,8 +314,15 @@ profile doesn't load."""
 
 [[known_issue]]
 ecosystems = ["morphe"]
-symptom = "Translate and Select text from images need Google Play services."
-cause = "They run Google's ML Kit on the device."
+symptom = "Translate can't detect the language, and Extract text doesn't work, without Google Play services."
+cause = """They run ML Kit modules that Play services supplies. Translate then says so and opens **Translate from** to \
+choose the language; Extract text says so and closes."""
+
+[[known_issue]]
+ecosystems = ["morphe"]
+symptom = "Translate spins the first time for each language."
+cause = """Sync downloads that language's translation model, about 30 MB, over Wi-Fi only. Closing the sheet \
+doesn't stop it: the translation appears once the model has downloaded."""
 
 [[known_issue]]
 ecosystems = ["reseam"]

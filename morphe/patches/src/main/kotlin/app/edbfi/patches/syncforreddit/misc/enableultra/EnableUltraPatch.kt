@@ -40,7 +40,7 @@ import org.w3c.dom.Element
 
 private const val TRANSLATE_BADGE = "https://todo.syncforreddit.com"
 
-// The image server URL ImageServer answers; it fails the links it doesn't handle on the device.
+// The image server URL ImageServer answers for website previews.
 private const val IMAGE_SERVER = "https://ap.syncforreddit.com/image?url="
 
 private const val SETTINGS_SEARCH = "$EXTENSION/SettingsSearch;"
@@ -128,10 +128,13 @@ val enableUltraPatch =
                 methodIn("UltraManagePaintSelectionBottomSheet.java", "TODO", "Refreshing") to 1,
             ).forEach { (method, count) -> edits += method.callInstead(isUltra, hasPurchase, count) }
 
-            // Translations end with a "Translated by Google" badge from Sync's server: ImageServer fails it on the device.
+            // A `translate` link, which ended every translation stored before this patch, draws a "Translated by Google"
+            // badge from Sync's server. An empty image fails in Glide without a request; new translations end in plain text.
             edits += methodIn("SyncHtmlToSpannedConverter.java", "$TRANSLATE_BADGE/translate_white.png", "$TRANSLATE_BADGE/translate_grey.png")
-                .rewriteStrings { if (it.startsWith("$TRANSLATE_BADGE/")) IMAGE_SERVER + it.removePrefix("https://") else null }
+                .rewriteStrings { if (it.startsWith("$TRANSLATE_BADGE/")) "" else null }
                 .expect(2, "Translate badges")
+            // Translate and Extract text.
+            edits += mlKitEdits()
 
             edits += returnUnlessBought(methodIn("UltraManagePreference.java", "getSubscriptionInformationCallable"), hasPurchase)
             val ultraSettings = methodIn("PreferencesUltraFragment.java", "ultra_manage_preference", CLOUD_SHORTCUT)
@@ -174,7 +177,7 @@ private fun methodIn(
     vararg strings: String,
 ) = SourceStringsFingerprint(sourceFile, *strings).matchSingle().method
 
-private fun MethodReference.smali() = "$definingClass->$name(${parameterTypes.joinToString("")})$returnType"
+internal fun MethodReference.smali() = "$definingClass->$name(${parameterTypes.joinToString("")})$returnType"
 
 /** Makes the method call [instead] where it calls [from], which it must do [count] times. Both are static `()Z`. */
 private fun MutableMethod.callInstead(

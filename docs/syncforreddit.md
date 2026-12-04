@@ -83,10 +83,24 @@ for 5 minutes. YouTube links show the video's thumbnail from YouTube.
 <details>
 <summary>Morphe</summary>
 
+### Translation
+
+**Translate comment with Google** in comment options and **Translate text with Google** in a text post's options add
+an English translation below the original, ending in "Translated by Google". **Translate all** in **Comment actions**
+translates the loaded discussion; **Action visibility → Translate** shows or hides it. When Sync can't detect the
+language, it says why and opens **Translate from** to choose it. Translate all ends with "Translation complete" when
+it translated something; otherwise it says what keeps Google Play services from detecting languages, or "No new
+translations".
+
+### Extract text
+
+**Image options → Extract text** reads the image's text on the phone, to select or **Copy text**. When it can't, it
+says why and closes, also when the image fails to load.
+
 ### Known issues
 
-- **Translations have no "Translated by Google" badge.** It was an image on Sync's server.
-- **Translate and Select text from images need Google Play services.** They run Google's ML Kit on the device.
+- **Translate can't detect the language, and Extract text doesn't work, without Google Play services.** They run ML Kit modules that Play services supplies. Translate then says so and opens **Translate from** to choose the language; Extract text says so and closes.
+- **Translate spins the first time for each language.** Sync downloads that language's translation model, about 30 MB, over Wi-Fi only. Closing the sheet doesn't stop it: the translation appears once the model has downloaded.
 
 </details>
 
