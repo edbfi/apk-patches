@@ -70,6 +70,20 @@ Sync's DNS (DNS over HTTPS when that is on), and never asks Sync's server. It ne
 private networks or the phone itself, nor a name such as `.local` or `.lan`. A page without an image isn't asked again
 for 5 minutes. YouTube links show the video's thumbnail from YouTube.
 
+## Translation
+
+**Translate comment with Google** in comment options and **Translate text with Google** in a text post's options add
+an English translation below the original, ending in "Translated by Google". **Translate all** in **Comment actions**
+translates the loaded discussion; **Action visibility → Translate** shows or hides it. When Sync can't detect the
+language, it says why and opens **Translate from** to choose it. Translate all ends with "Translation complete" when
+it translated something; otherwise it says what keeps Google Play services from detecting languages, or "No new
+translations".
+
+## Extract text
+
+**Image options → Extract text** reads the image's text on the phone, to select or **Copy text**. When it can't, it
+says why and closes, also when the image fails to load.
+
 ## Known issues
 
 - **"Other discussions" can miss a post of the same link, or show a post of a different one.** It searches Reddit for the link.
@@ -79,30 +93,8 @@ for 5 minutes. YouTube links show the video's thumbnail from YouTube.
 - **Settings cloud backup is gone.** It kept backups on Sync's servers. It is gone for accounts that bought Ultra too. The app's local backup still works.
 - **Restore comment is gone.** It read removed comments from Pushshift, which no longer serves apps.
 - **Paint user needs a connection.** Sync loads the user's Reddit profile before it saves the color, and shows "Error adding paint" when the profile doesn't load.
-
-<details>
-<summary>Morphe</summary>
-
-### Translation
-
-**Translate comment with Google** in comment options and **Translate text with Google** in a text post's options add
-an English translation below the original, ending in "Translated by Google". **Translate all** in **Comment actions**
-translates the loaded discussion; **Action visibility → Translate** shows or hides it. When Sync can't detect the
-language, it says why and opens **Translate from** to choose it. Translate all ends with "Translation complete" when
-it translated something; otherwise it says what keeps Google Play services from detecting languages, or "No new
-translations".
-
-### Extract text
-
-**Image options → Extract text** reads the image's text on the phone, to select or **Copy text**. When it can't, it
-says why and closes, also when the image fails to load.
-
-### Known issues
-
 - **Translate can't detect the language, and Extract text doesn't work, without Google Play services.** They run ML Kit modules that Play services supplies. Translate then says so and opens **Translate from** to choose the language; Extract text says so and closes.
 - **Translate spins the first time for each language.** Sync downloads that language's translation model, about 30 MB, over Wi-Fi only. Closing the sheet doesn't stop it: the translation appears once the model has downloaded.
-
-</details>
 
 <details>
 <summary>Reseam</summary>
@@ -110,23 +102,5 @@ says why and closes, also when the image fails to load.
 ### Imgur post covers
 
 A link post to an Imgur album that Reddit gave no thumbnail shows the album's cover.
-
-### Extract text
-
-Open **Image options → Extract text** to use Sync’s on-device recognizer as a guest. Its result sheet provides
-selection and **Copy text**. Device testing covered unavailable Play services and image load failures.
-Successful recognition and copying still need verification on a device with the Latin recognition module.
-
-### Translation
-
-Use **Translate comment with Google** in comment options or **Translate text with Google** in a text post’s
-options. **Translate all** in discussion actions translates eligible items in the loaded discussion. Use
-**Action visibility → Translate** to show or hide that bulk action. Translations appear in English below the
-original text. If Sync cannot identify the language of a single item, choose its source language or go back.
-
-### Known issues
-
-- **Extract text can report that Google Play services is unavailable.** Sync relies on Play services to supply the ML Kit Latin recognition module. If the module is downloading, wait for it to finish and retry.
-- **Translate can report that language detection or a translation model is unavailable.** Automatic detection uses the ML Kit language identification module from Google Play services. On first use, Sync downloads the source language’s translation model over Wi-Fi. Once the download finishes, reopen **Translate** to retry.
 
 </details>

@@ -145,8 +145,7 @@ val syncUltra = patch(SyncPatchStrings.enableSyncUltra) {
         val filterSettingsSearch = resolveSettingsSearchEdits()
         val applyWebsitePreviews = resolveWebsitePreviewEdits()
         val removeCloudBackupShortcut = resolveCloudBackupShortcutEdit()
-        val enableImageText = resolveImageTextEdits()
-        val enableTranslation = resolveTranslationEdits()
+        val fixMlKit = resolveMlKitEdits()
 
         listOf(ULTRA_XML, SETTINGS_XML).forEach { layout ->
             check(resources.paths("xml", layout).size == 1) { "Expected one $layout layout" }
@@ -157,11 +156,9 @@ val syncUltra = patch(SyncPatchStrings.enableSyncUltra) {
                     val removeCloudBackup = backup.resolveBackupLayoutEdits()
                     val updateUltraSettings = ultra.resolveUltraSettingsLayoutEdits()
                     val updateUltraEntry = settings.resolveUltraEntryEdit()
-                    val updateTranslationSettings = ultra.resolveTranslationSettingsLayoutEdit()
                     removeCloudBackup()
                     updateUltraSettings()
                     updateUltraEntry()
-                    updateTranslationSettings()
                 }
             }
         }
@@ -173,7 +170,6 @@ val syncUltra = patch(SyncPatchStrings.enableSyncUltra) {
         unlock()
         filterSettingsSearch()
         applyWebsitePreviews()
-        enableImageText()
-        enableTranslation()
+        fixMlKit()
     }
 }

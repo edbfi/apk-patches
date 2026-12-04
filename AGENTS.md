@@ -128,6 +128,18 @@ All trees follow the naming and matching rules. Use the Reseam section for its l
   blank and the link actions work; and that a link to a private or loopback address or a `.local` name is never asked.
   Tenor previews, Imgur album thumbnails and YouTube previews still show, and nothing asks
   `ap.syncforreddit.com/image`.
+- After changing Sync's Translate, check each edition as a guest through a proxy, on a fresh install. Translate a
+  German comment and text post (r/de): without Google Play services, a message names it and **Translate from** opens;
+  choosing German downloads its model and adds the English text below the original, ending in plain "Translated by
+  Google". Check **Translate all**'s closing message, and turn it off and on with **Action visibility → Translate**.
+  Delay another language's model through the proxy, then rotate, and in another run close the sheet: the translation
+  is saved and nothing crashes. With Play services, check automatic detection and that Translate all says
+  "Translation complete". Nothing asks `*.syncforreddit.com` or Firebase Functions.
+- After changing Sync's Extract text, check each edition as a guest through a proxy. On a loaded image, check the
+  message naming why without Play services, or with them the text, selection and **Copy text**. Fail the image through
+  the proxy with the sheet open: it closes with "Error extracting text". Open Extract text twice on the same image,
+  and rotate after the image loads: the second sheet answers. Delay the image, and a failure, past closing the sheet
+  and past rotating it: no late message, no crash, and a recreated sheet shows its own answer.
 
 ## rea
 
@@ -231,6 +243,7 @@ All trees follow the naming and matching rules. Use the Reseam section for its l
   tap in a proxy-injected comment `reddit.com/media?url=` links to i.redd.it and preview.redd.it and one to another
   host in rif in each edition, and check the first two open rif's image viewer and the third stays as it is.
   After changing `OpenGraph` or `PublicAddress`, run Sync's website-previews check (Test device).
+  After changing `MlKitMessages`, run Sync's Translate and Extract text checks (Test device).
   After changing `OtherDiscussions`, open Other discussions of a link post from its discussion actions and from the
   "Edit current" sheet's chip as a guest in Sync in each edition, and check through a proxy that each sends one
   `oauth.reddit.com/search.json?q=url:` request with the token and no `submit.json?url=`, lists the link's posts under
@@ -331,20 +344,6 @@ All trees follow the naming and matching rules. Use the Reseam section for its l
   rif’s own search over its settings screens and checks the hidden rows are left out. Install SDK Platform 36 and Build
   Tools 36.0.0 under `ANDROID_HOME`, patch rif 5.6.22 with either edition’s built bundle, set `ANDROID_SERIAL` and run
   `bash reseam/tests/android-framework/run.sh <patched rif APK>`.
-- For Sync’s locally implemented features, use a fresh, unsubscribed install on a disposable device as the primary
-  check, through the app’s normal UI. Archived, genuinely subscribed installs are optional comparison controls.
-  Use a device with Google Play services to verify automatic detection and successful **Translate all** output.
-- After changing Sync’s translation, open an eligible comment and text post as a guest and check their translation
-  actions. Use **Action visibility → Translate** to turn **Translate all** off and back on. Check source selection,
-  cancel and retry, missing Play services and model availability, and the return to the discussion. With ML Kit
-  available, check the English result against known source text and confirm the original text is preserved.
-- After changing Sync’s image text recognition, set `ANDROID_SERIAL` to the disposable device and run
-  `bash reseam/tests/android-framework/image-text.sh reseam/build/reseam/unsigned/edbfi-patches.reseam`.
-  Open an image in the guest viewer and choose **Extract text**. With Play services and the ML Kit Latin OCR module,
-  use a known-text image to check selection, **Copy text**, and return to the viewer. Without Play services, check
-  the availability message and return to the viewer. Check an HTTP image failure with the sheet open, then repeat
-  with a delayed failure after dismissing the sheet and after rotating it.
-  Confirm the old callback runs without showing an error or closing a replacement sheet.
 - Reseam's release job signs the bundle with its own key and attaches `edbfi-patches.reseam` and the Reseam source
   index `patches.json` to the GitHub release. Before the first Reseam release, review and commit the authorized
   publisher public key at `keys/reseam-signing.pub` for the release tag and provision the matching
