@@ -257,8 +257,8 @@ cause = "It searches Reddit for the link."
 [[known_issue]]
 ecosystems = ["morphe", "reseam"]
 symptom = "Website previews make your phone load every linked page they show."
-cause = """With Enable Sync Ultra, the phone reads the preview image a page names for itself (`og:image` or `twitter:image`). Each \
-linked site sees your IP address when a link scrolls into view, much as if you opened it. To stop it, turn off \
+cause = """With Enable Sync Ultra, the phone reads the preview image a page names for itself (`og:image` or `twitter:image`). \
+Each linked site sees your IP address when a link scrolls into view, much as if you opened it. To stop it, turn off \
 **Website previews** in Sync Ultra's settings."""
 
 [[known_issue]]

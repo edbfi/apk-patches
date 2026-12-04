@@ -73,7 +73,7 @@ public class PublicAddressTest {
         PublicAddress.Resolver never = host -> {
             throw new AssertionError("Looked up " + host);
         };
-        // Java's getByName would look these up, or read the last two as the IPv4 address they hold.
+        // Java's getByName would look some of these up, and read the ::ffff: ones as the IPv4 address they hold.
         for (String host : new String[] {"zz:1", "z:1", "example.com:80", "::ffff:8.8.8.8", "::8.8.8.8",
             "::ffff:808:808", "fe80::1%eth0", "fe80::1%1", "2606:4700::1111%1", ":1", "1:", "1::2::3", ":::",
             "1:2:3:4:5:6:7:8:9", "1:2:3:4:5:6:7::8", "12345::", "::1.2.3", "::1.2.3.4.5", "1.2.3.4::", "::0x1",
