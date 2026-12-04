@@ -110,16 +110,17 @@ All trees follow the naming and matching rules. Use the Reseam section for its l
   banner and album ads, and Disable ads wins; and through the proxy that nothing asks api.synccit.com,
   rifnotifier.talklittle.com or redditthemes.com. Then run the Settings Search check
   (`reseam/tests/android-framework/run.sh`, Reseam section) on each edition's APK.
-- After changing Enable Sync Ultra, check each edition as a guest through a proxy, on a fresh install and updated
-  over a build without the patch that holds a tag and a paint. Open every settings screen, Ultra, Backup and Settings
-  Search; check the Settings entry summary and that no **Get Sync Ultra** shows in the drawer, account picker or Ultra.
-  Check that Ultra describes local tags and paints without the cloud shortcut, terms or renewal text, that Backup shows
-  no cloud row, and that Search finds no cloud backup, Restore or purchase row and still finds others, such as
-  **Backup now** and **Website previews**, which open. Paint a
-  user and add, edit and remove a tag, checking the author after a cold start each time; **Force refresh** does nothing
-  where shown, **Clear all** keeps entries and shows “TODO”, and the tag menu hides **Import local**. Restore comment
-  shows on no comment. Open an AMP link and a Rickroll link and check each dialog. Nothing asks Firebase Functions or
-  `*.syncforreddit.com`, except Developer options' stock `ap.syncforreddit.com/stats.json`.
+- After changing Enable Sync Ultra, check each edition as a guest through a proxy, on a fresh install and updated over a
+  build without the patch that holds a tag and a paint. Open every settings screen, Ultra, Backup and Settings Search;
+  check the Settings entry summary and that no **Get Sync Ultra** shows in the drawer, account picker or Ultra. Check
+  that Ultra describes local tags and paints without the cloud shortcut, terms or renewal text, that Backup shows no
+  cloud row, and that Search finds no cloud backup, Restore or purchase row and still finds others, such as
+  **Backup now** and **Website previews**, which open. Save a local backup, change a harmless setting, restore the
+  backup and check the saved value after a cold start. Paint a user and add, edit and remove a tag, checking the author
+  after a cold start each time; **Force refresh** does nothing where shown, **Clear all** keeps entries and shows
+  “TODO”, and the tag menu hides **Import local**. Restore comment shows on no comment. Open an AMP link and a Rickroll
+  link and check each dialog. Nothing asks Firebase Functions or `*.syncforreddit.com`, except Developer options' stock
+  `ap.syncforreddit.com/stats.json`.
 - After changing Sync's website previews, check each edition as a guest through a proxy that can inject comments, on
   a fresh install. Show a comment link to a page with a public `og:image`, inline and in Link options, and one to a
   page with only `twitter:image`; check retry after an image fails. Turn **Website previews** in Sync Ultra off and on,
@@ -330,8 +331,6 @@ All trees follow the naming and matching rules. Use the Reseam section for its l
   rif’s own search over its settings screens and checks the hidden rows are left out. Install SDK Platform 36 and Build
   Tools 36.0.0 under `ANDROID_HOME`, patch rif 5.6.22 with either edition’s built bundle, set `ANDROID_SERIAL` and run
   `bash reseam/tests/android-framework/run.sh <patched rif APK>`.
-- After changing Sync’s Backup screen, test backup and restore on a disposable profile. Change a harmless setting
-  after saving, restore the backup, and verify the saved value after a cold start.
 - For Sync’s locally implemented features, use a fresh, unsubscribed install on a disposable device as the primary
   check, through the app’s normal UI. Archived, genuinely subscribed installs are optional comparison controls.
   Use a device with Google Play services to verify automatic detection and successful **Translate all** output.

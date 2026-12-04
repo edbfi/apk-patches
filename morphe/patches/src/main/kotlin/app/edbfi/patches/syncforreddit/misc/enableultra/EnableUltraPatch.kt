@@ -148,8 +148,9 @@ val enableUltraPatch =
             edits += stopBeforeCloudBackup(backupSetup, backupExists)
             edits += backupExists.returnEarlyEdit()
 
-            edits += hideRetiredRowsInSearch(SearchableKeyFingerprint.matchSingle().method)
-            edits += skipHiddenRowsInSearch(SearchIndexFingerprint(SearchableKeyFingerprint.matchSingle().originalMethod).matchSingle().method, setVisible)
+            val searchable = SearchableKeyFingerprint.matchSingle()
+            edits += hideRetiredRowsInSearch(searchable.method)
+            edits += skipHiddenRowsInSearch(SearchIndexFingerprint(searchable.originalMethod).matchSingle().method, searchable.originalMethod, setVisible)
 
             // Website previews: the app shows them for Ultra, from this URL, which ImageServer answers from the linked page.
             methodIn("WebsitePreviewHelper.java", IMAGE_SERVER)
@@ -320,12 +321,6 @@ private fun stopBeforeCloudBackup(
     return Edit(1) { setup.addInstructions(cloud, "return-void") }
 }
 
-/** Makes a void method return at once. */
-private fun MutableMethod.returnEarlyEdit(): Edit {
-    if (returnType != "V") throw PatchException("$name returns $returnType, not void")
-    return Edit(1) { returnEarly() }
-}
-
 /** Makes Settings Search's key check refuse the rows [SettingsSearch] retires, whatever it would say. */
 private fun hideRetiredRowsInSearch(method: MutableMethod): Edit {
     val registers = method.implementation?.registerCount ?: 0
@@ -354,6 +349,7 @@ private fun hideRetiredRowsInSearch(method: MutableMethod): Edit {
  */
 private fun skipHiddenRowsInSearch(
     method: MutableMethod,
+    searchable: MethodReference,
     setVisible: MethodReference,
 ): Edit {
     val preference = classDefByOrNull(PREFERENCE) ?: throw PatchException("No class $PREFERENCE")
@@ -375,7 +371,6 @@ private fun skipHiddenRowsInSearch(
     val getParent = parents.singleOrNull() ?: throw PatchException("Expected one getter of a preference's group, found ${parents.size}")
 
     // `if (searchable(row.getKey()))`, once for each row of the screen and once for each row of a category.
-    val searchable = SearchableKeyFingerprint.matchSingle().originalMethod
     val code = method.instructions
     val calls = code.indices.filter { isCallTo(code[it].getReference<MethodReference>(), searchable) }
     if (calls.size != 2) throw PatchException("Expected two Settings Search key checks in ${method.name}, found ${calls.size}")
@@ -385,15 +380,20 @@ private fun skipHiddenRowsInSearch(
         val key = code.getOrNull(call - 1) as? OneRegisterInstruction
         val result = code.getOrNull(call + 1) as? OneRegisterInstruction
         val branch = code.getOrNull(call + 2)
-        val check = code[call] as FiveRegisterInstruction
+        val check = code[call] as? FiveRegisterInstruction
         if (getKey?.opcode != Opcode.INVOKE_VIRTUAL || keyReference?.definingClass != PREFERENCE || keyReference.parameterTypes.isNotEmpty() ||
-            keyReference.returnType != "Ljava/lang/String;" || key?.opcode != Opcode.MOVE_RESULT_OBJECT || check.registerD != key.registerA ||
+            keyReference.returnType != "Ljava/lang/String;" || key?.opcode != Opcode.MOVE_RESULT_OBJECT || check?.registerD != key.registerA ||
             result?.opcode != Opcode.MOVE_RESULT || branch?.opcode != Opcode.IF_EQZ || (branch as OneRegisterInstruction).registerA != result.registerA
         ) {
             throw PatchException("${method.name} doesn't check a row's key before listing it")
         }
+        // The added code reads the row after the key check, so neither the key nor the check's result may overwrite it.
         val row = getKey.registerC
-        if (row == result.registerA || row > 15 || result.registerA > 15) throw PatchException("${method.name}'s row registers don't fit")
+        if (row == key.registerA || row == result.registerA || row > 15 || result.registerA > 15) {
+            throw PatchException("${method.name}'s row registers don't fit")
+        }
+        // A branch landing on the check of the result would skip the added code.
+        if ((branch as BuilderInstruction).location.labels.isNotEmpty()) throw PatchException("A branch lands in ${method.name}'s key check")
         Triple(call + 2, row, result.registerA)
     }
     return Edit(sites.size) {
@@ -477,7 +477,7 @@ private fun Document.ultraPageEdit(): () -> Unit {
         section: String,
         summary: String,
     ) = only(ULTRA_XML, KEY, key, SYNC_PREFERENCE).also {
-        if ((it.parentNode as Element).getAttribute(KEY) != section || it.childElements().isNotEmpty() || it.getAttribute(SUMMARY) != summary) {
+        if ((it.parentNode as? Element)?.getAttribute(KEY) != section || it.childElements().isNotEmpty() || it.getAttribute(SUMMARY) != summary) {
             throw PatchException("Unexpected $key row in $ULTRA_XML")
         }
     }
@@ -492,9 +492,9 @@ private fun Document.ultraPageEdit(): () -> Unit {
         row("ultra_disabled_tag", GUEST_SECTION, "Tag users with custom tags and automatically sync across devices"),
     )
     val header = only(ULTRA_XML, CATEGORY_TITLE, "Cloud services", CATEGORY_HEADER)
-    if ((header.parentNode as Element).getAttribute(KEY) != SUBSCRIBER_SECTION) throw PatchException("Unexpected Cloud services header in $ULTRA_XML")
-    val terms = only(ULTRA_XML, CATEGORY_TITLE, "Terms and conditions", CATEGORY_HEADER).parentNode as Element
-    if (terms.tagName != "PreferenceCategory" || terms.parentNode != documentElement || terms.hasAttribute(KEY) ||
+    if ((header.parentNode as? Element)?.getAttribute(KEY) != SUBSCRIBER_SECTION) throw PatchException("Unexpected Cloud services header in $ULTRA_XML")
+    val terms = only(ULTRA_XML, CATEGORY_TITLE, "Terms and conditions", CATEGORY_HEADER).parentNode as? Element
+    if (terms?.tagName != "PreferenceCategory" || terms.parentNode != documentElement || terms.hasAttribute(KEY) ||
         terms.childElements().map { it.tagName to (it.getAttribute(CATEGORY_TITLE) + it.getAttribute(INFO_TITLE)) } != ULTRA_TERMS
     ) {
         throw PatchException("Unexpected terms in $ULTRA_XML")

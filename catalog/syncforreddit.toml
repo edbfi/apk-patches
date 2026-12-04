@@ -210,7 +210,8 @@ title = "Sync Ultra"
 text = """
 **Get Sync Ultra** no longer shows in the drawer, the account picker or Sync Ultra's settings. Sync Ultra's settings
 say that tags and paints are saved on this device, and no longer show Settings cloud backup or the terms of the
-subscription and cloud backup. Settings Search leaves out the cloud backup, Restore comment and purchase rows, and the
+subscription and cloud backup. An account that bought Ultra keeps **Manage** and still syncs its tags and paints
+through Sync's servers. Settings Search leaves out the cloud backup, Restore comment and purchase rows, and the
 rows a screen hides.
 """
 
