@@ -64,9 +64,6 @@ private fun methodIn(sourceFile: String, vararg strings: String) =
         strings(*strings)
     }.single()
 
-/** The method that asks Sync's servers whether the account has a cloud backup. The backup edits stub it. */
-private val backupExists = methodIn("PreferencesBackupFragment.java", "backupExistsCallable")
-
 /** Where the app talks to Sync's servers about Ultra, or picks where tags are kept, with its count of Ultra checks. */
 private val purchaseSites = listOf(
     // Each start: sends the Reddit username, SIM country, FCM token and installer to Sync ("hmmm").
@@ -74,8 +71,8 @@ private val purchaseSites = listOf(
     // Ultra tags live under other keys, filled from Sync's servers: the user's own tags would disappear.
     methodIn("NewUserTagManager.java", "###USER_TAG_ULTRA###") to 1,
     methodIn("NewUserTagManager.java", "user_tags_ultra") to 1,
-    // Asks Sync whether the account has a cloud backup.
-    backupExists to 1,
+    // Asks Sync whether the account has a cloud backup; the backup edits stub it.
+    refreshCloudBackup to 1,
     // Fetching tags and paints from Sync, from Force refresh and from Sync's push messages.
     methodIn("UltraGrabTagsJob.java", " scheduling") to 1,
     methodIn("UltraGrabPaintsJob.java", " scheduling") to 1,
@@ -120,7 +117,7 @@ internal fun resolveUnlockEdits(): () -> Unit {
         }
     }
     // The backup edits replace this method's body: its check goes with it.
-    val redirected = checks.filter { it.method.descriptor != backupExists.descriptor }
+    val redirected = checks.filter { it.method.descriptor != refreshCloudBackup.descriptor }
     check(checks.size == 10 && redirected.size == 9) { "Unexpected Ultra checks at Sync's server calls" }
     redirected.forEach { it.index }
 

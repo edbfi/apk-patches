@@ -110,6 +110,15 @@ All trees follow the naming and matching rules. Use the Reseam section for its l
   banner and album ads, and Disable ads wins; and through the proxy that nothing asks api.synccit.com,
   rifnotifier.talklittle.com or redditthemes.com. Then run the Settings Search check
   (`reseam/tests/android-framework/run.sh`, Reseam section) on each edition's APK.
+- After changing Enable Sync Ultra, check each edition as a guest through a proxy, on a fresh install and updated
+  over a build without the patch that holds a tag and a paint. Open every settings screen, Ultra, Backup and Settings
+  Search; check the Settings entry summary and that no **Get Sync Ultra** shows in the drawer, account picker or Ultra.
+  In Reseam, check that Ultra describes local tags and paints without the cloud shortcut or terms, and that Search
+  finds no cloud backup, Restore or purchase row and still finds others, such as **Backup now**, which opens. Paint a
+  user and add, edit and remove a tag, checking the author after a cold start each time; **Force refresh** does nothing
+  where shown, **Clear all** keeps entries and shows “TODO”, and the tag menu hides **Import local**. Restore comment
+  shows on no comment. Open an AMP link and a Rickroll link and check each dialog. Nothing asks Firebase Functions or
+  `*.syncforreddit.com`, except Developer options' stock `ap.syncforreddit.com/stats.json`.
 
 ## rea
 
@@ -332,14 +341,6 @@ All trees follow the naming and matching rules. Use the Reseam section for its l
   Link options on a fresh guest install. Check retry after an image fails. Use **Settings → Link handling → Website
   previews** to turn them off and back on. Verify that Settings Search opens that switch. With a proxy configured,
   check that previews are suppressed and the ordinary link actions still work.
-- After changing Enable Sync Ultra, check each edition as a guest through a proxy, on a fresh install and updated
-  over a build without the patch that holds a tag and a paint. Open every settings screen, Ultra, Backup and Settings
-  Search; check the Settings entry summary, that Ultra describes local tags and paints without the cloud shortcut or
-  terms, and that no **Get Sync Ultra** shows in the drawer, account picker or Ultra. Search finds no cloud backup,
-  Restore or purchase row and still finds others, such as **Backup now**, which opens. Paint a user and add, edit and
-  remove a tag, checking the author after a cold start each time; **Force refresh** does nothing where shown, **Clear
-  all** keeps entries and shows “TODO”, and the tag menu hides **Import local**. Restore comment shows on no comment.
-  Nothing asks `*.syncforreddit.com` or Firebase Functions.
 - Reseam's release job signs the bundle with its own key and attaches `edbfi-patches.reseam` and the Reseam source
   index `patches.json` to the GitHub release. Before the first Reseam release, review and commit the authorized
   publisher public key at `keys/reseam-signing.pub` for the release tag and provision the matching

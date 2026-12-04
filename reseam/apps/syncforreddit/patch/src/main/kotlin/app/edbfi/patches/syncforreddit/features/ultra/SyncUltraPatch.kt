@@ -34,7 +34,7 @@ private val configureBackup = methods("Configure backup preferences") {
     flags(AccessFlags.PUBLIC)
 }.single()
 
-private val refreshCloudBackup = methods("Refresh cloud backup availability") {
+internal val refreshCloudBackup = methods("Refresh cloud backup availability") {
     strings("backupExistsCallable", "ultra_backup_restore", "ultra_backup_delete")
     params()
     returns(Type.Void)
