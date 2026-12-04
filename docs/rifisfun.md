@@ -51,14 +51,8 @@ With **Enable golden platinum** applied, **Settings → General settings → Sho
 banners and image albums. Cards, native albums, the tablet layout, moderator tools and themes stay on either way.
 **Disable ads** takes precedence over **Show ads** and also disables ad consent and SDK startup.
 
-## Local themes
-
-With **Enable golden platinum** applied, open **Theme**, turn on **Enable developer mode** and tap **Select theme
-directory**. Open the folder containing the theme’s `manifest.json`, then tap **Use this folder → Allow**. After
-editing the files, choose **Reload files**, then close and reopen rif.
-
 ## Known issues
 
 - **Imgur uploads fail.** The app uploads through a RapidAPI proxy of Imgur's API that no longer accepts its key ("You are not subscribed to this API").
 - **Some YouTube videos cannot play in rif.** The video must be available and allow embedding.
-- **Synccit, new post notifications and downloadable themes are gone.** They need servers that no longer answer: synccit.com, and rif's rifnotifier.talklittle.com and redditthemes.com, so Enable golden platinum hides their settings, menu items and theme list. Themes from a folder still work (**Theme**, **Enable developer mode**).
+- **Synccit, new post notifications and downloadable themes are gone.** They need servers that no longer answer: synccit.com, and rif's rifnotifier.talklittle.com and redditthemes.com, so Enable golden platinum hides their settings, menu items and theme list.

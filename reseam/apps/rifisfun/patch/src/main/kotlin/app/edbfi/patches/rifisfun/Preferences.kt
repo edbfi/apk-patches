@@ -50,6 +50,54 @@ internal fun PatchRuntime.editStockPreferenceScreen(name: String, prefix: String
     }
 }
 
+/**
+ * Checks, before any edit, that [editStockPreferenceScreen] can declare xmlns:[prefix] as [uri] on stock screen [name]:
+ * the screen doesn't bind [prefix] to another namespace, and its string pool and resource map come first.
+ */
+internal fun PatchRuntime.checkStockPreferenceScreen(name: String, prefix: String, uri: String) {
+    val file = checkNotNull(files.read(preferenceScreenPath(name)))
+    check(namespacesAfterResourceMap(file, name) === file) { "$name has namespaces ahead of its string pool" }
+    val xml = ByteBuffer.wrap(file).order(ByteOrder.LITTLE_ENDIAN)
+    val chunks = chunks(xml, name)
+    val pool = chunks.first { it.type == STRING_POOL }
+    chunks.filter { it.type == START_NAMESPACE }.forEach { namespace ->
+        check(namespace.size >= namespace.header + 8) { "Invalid namespace chunk in $name" }
+        if (string(xml, pool, xml.getInt(namespace.offset + namespace.header), name) == prefix) {
+            val declared = string(xml, pool, xml.getInt(namespace.offset + namespace.header + 4), name)
+            check(declared == uri) { "$name declares xmlns:$prefix as $declared, not $uri" }
+        }
+    }
+}
+
+/** String [index] of string pool [pool], or null for -1, which no string has. */
+private fun string(xml: ByteBuffer, pool: Chunk, index: Int, name: String): String? {
+    if (index == -1) return null
+    val end = pool.offset + pool.size
+    check(pool.header >= 28) { "Invalid string pool in $name" }
+    val count = xml.getInt(pool.offset + 8)
+    check(index in 0 until count && count <= (pool.size - pool.header) / 4) { "Invalid string index $index in $name" }
+    var at = pool.offset + xml.getInt(pool.offset + 20) + xml.getInt(pool.offset + pool.header + 4 * index)
+    fun byte(offset: Int): Int {
+        check(offset in pool.offset until end) { "Truncated string $index in $name" }
+        return xml.get(offset).toInt() and 0xff
+    }
+    if (xml.getInt(pool.offset + 16) and 0x100 != 0) {
+        // UTF-8: its length in characters, then in bytes, each in one byte, or two with the high bit set.
+        at += if (byte(at) and 0x80 != 0) 2 else 1
+        val high = byte(at)
+        val length = if (high and 0x80 != 0) (high and 0x7f shl 8 or byte(at + 1)).also { at += 2 }
+        else high.also { at += 1 }
+        check(at in pool.offset..end - length) { "Truncated string $index in $name" }
+        return String(xml.array(), at, length, Charsets.UTF_8)
+    }
+    // UTF-16: its length in units, in one unit, or two with the high bit set.
+    val high = byte(at) or (byte(at + 1) shl 8)
+    val length = if (high and 0x8000 != 0) (high and 0x7fff shl 16 or byte(at + 2) or (byte(at + 3) shl 8)).also { at += 4 }
+    else high.also { at += 2 }
+    check(at >= pool.offset && at + 2L * length <= end) { "Truncated string $index in $name" }
+    return String(xml.array(), at, 2 * length, Charsets.UTF_16LE)
+}
+
 private fun PatchRuntime.preferenceScreenPath(name: String) =
     resources.paths("xml", name).distinct().singleOrNull() ?: error("Expected one compiled XML layout for $name")
 
@@ -92,6 +140,7 @@ private fun chunks(xml: ByteBuffer, name: String): List<Chunk> {
     check(end in 8..xml.limit()) { "Invalid XML document size in $name" }
     val chunks = mutableListOf<Chunk>()
     var offset = xml.getShort(2).toInt() and 0xffff
+    check(offset in 8..end) { "Invalid XML document header in $name" }
     while (offset < end) {
         check(offset <= end - 8) { "Truncated binary XML chunk in $name" }
         val header = xml.getShort(offset + 2).toInt() and 0xffff

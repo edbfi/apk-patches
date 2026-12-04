@@ -3,6 +3,7 @@
 package app.edbfi.patches.rifisfun.features.goldenplatinum
 
 import app.edbfi.patches.rifisfun.RifPatchStrings
+import app.edbfi.patches.rifisfun.checkStockPreferenceScreen
 import app.edbfi.patches.rifisfun.editStockPreferenceScreen
 import app.edbfi.patches.rifisfun.requirePreference
 import app.edbfi.patches.rifisfun.rifIsFun
@@ -200,6 +201,8 @@ val goldenPlatinum = patch(RifPatchStrings.enableGoldenPlatinum) {
             argument(1) { string("Preference") }
             then { opcode(Opcode.MOVE_RESULT) }
         }.captureAs("preference", Type.Boolean)
+        // Points resolve when first read: resolve each now, before the first edit.
+        (paid + builtWithAds + isPreference).forEach { it.index }
         val settings = editSettings()
 
         paid.forEach { it.after { capture("paid").assign(bool(true)) } }
@@ -244,6 +247,10 @@ private fun PatchRuntime.editSettings(): () -> Unit {
     }
     check(requiresAds.size == 7) { "Expected 7 settings that say \"$REQUIRES_ADS\", found ${requiresAds.size}" }
     listOf("pref_ads_enabled", "pref_ads_enabled_summary").forEach { checkNotNull(resources.getString(it)) { "No string $it" } }
+    checkNotNull(resources.id("attr", "isPreferenceVisible")) { "No attr isPreferenceVisible" }
+    listOf("general_preferences", "about_preferences", "history_preferences", "notification_preferences").forEach {
+        checkStockPreferenceScreen(it, "app", APP_NAMESPACE)
+    }
     stockPreferenceScreen("general_preferences").use { general ->
         val dependency = general.requirePreference("MODERATOR_ENABLED", checkbox)["android:dependency"]
         check(dependency == ADS) { "MODERATOR_ENABLED depends on $dependency, not $ADS" }

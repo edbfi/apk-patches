@@ -124,8 +124,12 @@ val enableGoldenPlatinumPatch =
 
         execute {
             val search = SettingsSearchParserFingerprint.matchSingle().method
-            val searchEdit = skipHiddenInSearch(search)
             val themeShopRequest = ThemeShopRequestFingerprint.matchSingle().method
+            val edits = listOf(
+                skipHiddenInSearch(search),
+                // The theme list stays empty, so the screen asks redditthemes.com for nothing.
+                Edit(1) { themeShopRequest.returnEarly() },
+            )
             val files = listOf("values/strings", "xml/general_preferences", "xml/about_preferences", "xml/history_preferences", "xml/notification_preferences", "layout/theme_activity", "menu/themeshop")
             val documents = files.map { document("res/$it.xml") }
             try {
@@ -166,9 +170,7 @@ val enableGoldenPlatinumPatch =
                 newPostRows.forEach { notifications.hide(it) }
                 shop.forEach { it.setAttribute("android:visibility", "gone") }
                 refresh.setAttribute("android:visible", "false")
-                // The theme list stays empty, so the screen asks redditthemes.com for nothing.
-                themeShopRequest.returnEarly()
-                searchEdit.apply()
+                edits.forEach { it.apply() }
             } finally {
                 documents.forEach { it.close() }
             }
@@ -211,14 +213,15 @@ private fun skipHiddenInSearch(method: MutableMethod): Edit {
     }
     val skip = (branch as BuilderOffsetInstruction).target.location.index
     // The tag comes from the parser: `parser.getName()`, then its result.
-    val getName = code.getOrNull(endsWith - 3)
+    val getName = code.getOrNull(endsWith - 3) as? FiveRegisterInstruction
     val getNameReference = getName?.getReference<MethodReference>()
-    if (getNameReference?.name != "getName" || getNameReference.definingClass != "Lorg/xmlpull/v1/XmlPullParser;" ||
-        (code.getOrNull(endsWith - 2) as? OneRegisterInstruction)?.registerA != (code[endsWith] as FiveRegisterInstruction).registerC
+    val tag = (code[endsWith] as? FiveRegisterInstruction)?.registerC
+    if (getName == null || getNameReference?.name != "getName" || getNameReference.definingClass != "Lorg/xmlpull/v1/XmlPullParser;" ||
+        tag == null || (code.getOrNull(endsWith - 2) as? OneRegisterInstruction)?.registerA != tag
     ) {
         throw PatchException("${method.name} doesn't read the tag from its parser")
     }
-    val parser = (getName as FiveRegisterInstruction).registerC
+    val parser = getName.registerC
     val at = endsWith + 3
     val free = try {
         method.getFreeRegisterProvider(at, 3, parser).let { provider -> List(3) { provider.getFreeRegister4Bit() } }

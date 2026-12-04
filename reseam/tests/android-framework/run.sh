@@ -5,7 +5,7 @@ set -euo pipefail
 # Run rif 5.6.22's own Settings Search on Redroid over the settings screens of rif patched with either edition's bundle.
 
 here=$(cd "$(dirname "$0")" && pwd)
-rif_apk=${1:?Pass rif 5.6.22 patched with the built Reseam bundle}
+rif_apk=${1:?Pass rif 5.6.22 patched with either edition’s built bundle}
 if [[ ! -f "$rif_apk" ]]; then
     echo "Missing patched rif APK: $rif_apk" >&2
     exit 1

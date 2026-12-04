@@ -178,15 +178,6 @@ banners and image albums. Cards, native albums, the tablet layout, moderator too
 **Disable ads** takes precedence over **Show ads** and also disables ad consent and SDK startup.
 """
 
-[[note]]
-ecosystems = ["morphe", "reseam"]
-title = "Local themes"
-text = """
-With **Enable golden platinum** applied, open **Theme**, turn on **Enable developer mode** and tap **Select theme
-directory**. Open the folder containing the theme’s `manifest.json`, then tap **Use this folder → Allow**. After
-editing the files, choose **Reload files**, then close and reopen rif.
-"""
-
 [[known_issue]]
 ecosystems = ["morphe", "reseam"]
 symptom = "Imgur uploads fail."
@@ -202,5 +193,4 @@ cause = "The video must be available and allow embedding."
 ecosystems = ["morphe", "reseam"]
 symptom = "Synccit, new post notifications and downloadable themes are gone."
 cause = """They need servers that no longer answer: synccit.com, and rif's rifnotifier.talklittle.com and \
-redditthemes.com, so Enable golden platinum hides their settings, menu items and theme list. Themes from a folder still \
-work (**Theme**, **Enable developer mode**)."""
+redditthemes.com, so Enable golden platinum hides their settings, menu items and theme list."""

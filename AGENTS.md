@@ -108,7 +108,8 @@ All trees follow the naming and matching rules. Use the Reseam section for its l
   menu item or drawer badge shows, nor a Settings Search result for them while others show; that Cards, native albums,
   the tablet layout, moderator tools and themes work with **Show ads** off; that **Show ads** switches only feed,
   banner and album ads, and Disable ads wins; and through the proxy that nothing asks api.synccit.com,
-  rifnotifier.talklittle.com or redditthemes.com. Then run the Settings Search check in Reseam on each edition's APK.
+  rifnotifier.talklittle.com or redditthemes.com. Then run the Settings Search check
+  (`reseam/tests/android-framework/run.sh`, Reseam section) on each edition's APK.
 
 ## rea
 
