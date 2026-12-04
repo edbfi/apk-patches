@@ -8,8 +8,8 @@ import java.util.Arrays;
 import java.util.List;
 
 /**
- * Reddit's answer to a login, the navigation to the redirect URI the login WebView catches. The apps took any URL
- * starting with the redirect URI, and checked the state only on success.
+ * Reddit's answer to a login, the navigation to the redirect URI the login WebView catches: whether a navigation is
+ * to the redirect URI's exact address, and whether it carries a state and either a code or an error.
  */
 public final class OAuthRedirect {
     private OAuthRedirect() {}
