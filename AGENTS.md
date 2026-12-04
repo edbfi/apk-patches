@@ -94,6 +94,14 @@ All trees follow the naming and matching rules. Use the Reseam section for its l
   that no consent form shows; and through logs and the proxy that no ad SDK starts and no ad host is asked. Check
   that rif's **Revoke data consent for ads** is gone from Security & privacy and Settings Search, and shows in a
   build without the patch, and that Sync's **Purchases** lists "Ads removed".
+- After changing Keep typed text in view, check the four layouts in each edition with an instrumented inflate in
+  rif's process: no padding, the margin in its place, and the last of many typed lines whole after moving the caret.
+  Every box needs a login, so the owner then types a reply longer than the space above the keyboard in rif's reply,
+  comment edit, self-post edit, new message (with its markdown bar shown and hidden) and, where the account moderates,
+  new modmail and modmail reply boxes, then cancels, and checks that the typed line stays whole and nothing crashes.
+- After changing Fix YouTube player, with autoplay off and rif's YouTube player set to WebView, open a `watch`, an
+  `m.youtube.com`, a `youtu.be` and a `shorts` link as a guest in rif in each edition, and check through logs that the
+  player page loads with the app's origin and no error 0 toast shows.
 
 ## rea
 
