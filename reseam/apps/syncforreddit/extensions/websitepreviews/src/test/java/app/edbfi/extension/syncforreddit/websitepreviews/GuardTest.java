@@ -244,9 +244,11 @@ public final class GuardTest {
 
     @Test
     public void refusesRedirectsItMayNotFollow() {
+        // ftp:// doesn't resolve against the page; //10.0.0.1/ resolves to a private host.
         List<String> locations = List.of("http://example.net/", "https://10.0.0.1/", "https://[::1]/image",
-                "https://printer.local/");
-        List<Class<?>> types = List.of(WebsitePreviews.Answer.class, Refused.class, Refused.class, Refused.class);
+                "https://printer.local/", "ftp://example.net/", "//10.0.0.1/secret");
+        List<Class<?>> types = List.of(WebsitePreviews.Answer.class, Refused.class, Refused.class, Refused.class,
+                WebsitePreviews.Answer.class, Refused.class);
         for (int i = 0; i < locations.size(); i++) {
             String location = locations.get(i);
             Chain chain = new Chain(request(PAGE, true), direct(PUBLIC), 302, location);
@@ -256,13 +258,56 @@ public final class GuardTest {
         }
     }
 
+    /** Runs {@code check} with {@code selector} as the default ProxySelector, then puts the old one back. */
+    private static void withSelector(ProxySelector selector, Check check) throws IOException {
+        ProxySelector old = ProxySelector.getDefault();
+        ProxySelector.setDefault(selector);
+        try {
+            check.run();
+        } finally {
+            ProxySelector.setDefault(old);
+        }
+    }
+
+    private interface Check {
+        void run() throws IOException;
+    }
+
+    private static ProxySelector selector(Proxy proxy) {
+        return new ProxySelector() {
+            @Override
+            public List<Proxy> select(java.net.URI uri) {
+                return Collections.singletonList(proxy);
+            }
+
+            @Override
+            public void connectFailed(java.net.URI uri, java.net.SocketAddress address, IOException error) {
+            }
+        };
+    }
+
+    @Test
+    public void refusesARedirectBehindAProxy() throws IOException {
+        Proxy proxy = new Proxy(Proxy.Type.HTTP, InetSocketAddress.createUnresolved("proxy.example.net", 8080));
+        withSelector(selector(proxy), () -> {
+            Chain chain = new Chain(request(PAGE, true), direct(PUBLIC), 302, "https://images.example.net/cover");
+            assertSame(WebsitePreviews.Answer.class, refused(chain).getClass());
+            assertEquals(1, chain.sent.size());
+            assertTrue(chain.body.closed);
+        });
+    }
+
     @Test
     public void passesARedirectToAPublicHttpsHost() throws IOException {
-        Chain chain = new Chain(request(PAGE, true), direct(PUBLIC), 302, "https://images.example.net/cover");
-        try (Response response = new WebsitePreviews.Guard().intercept(chain)) {
-            assertEquals(302, response.code());
-            assertFalse(chain.body.closed);
-        }
-        assertEquals(Collections.singletonList(chain.request()), chain.sent);
+        withSelector(selector(Proxy.NO_PROXY), () -> {
+            for (String location : List.of("https://images.example.net/cover", "/next")) {
+                Chain chain = new Chain(request(PAGE, true), direct(PUBLIC), 302, location);
+                try (Response response = new WebsitePreviews.Guard().intercept(chain)) {
+                    assertEquals(location, 302, response.code());
+                    assertFalse(location, chain.body.closed);
+                }
+                assertEquals(location, Collections.singletonList(chain.request()), chain.sent);
+            }
+        });
     }
 }

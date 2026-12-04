@@ -13,7 +13,7 @@ extensions.configure<com.android.build.api.dsl.ApplicationExtension> {
 }
 
 // Real OkHttp for the tests, which need it ahead of the stub's okhttp3 stand-ins. It needs kotlin-stdlib.
-val okhttp: Configuration by configurations.creating
+val okhttp = configurations.create("okhttp") { isCanBeConsumed = false }
 
 // AGP's built-in Kotlin adds kotlin-stdlib to every Android module; this one is plain Java.
 configurations.matching { it != okhttp }.configureEach {
