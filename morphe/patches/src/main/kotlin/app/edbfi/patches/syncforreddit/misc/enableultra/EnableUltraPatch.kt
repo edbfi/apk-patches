@@ -26,7 +26,6 @@ import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.getReference
 import app.morphe.patcher.util.matchSingle
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
-import app.morphe.patcher.util.returnEarly
 import app.morphe.patcher.util.smali.ExternalLabel
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
@@ -312,9 +311,13 @@ private fun stopBeforeCloudBackup(
         ?: throw PatchException("Expected one \"$key\" in ${setup.name}")
     val local = LOCAL_BACKUP.map(::only)
     val cloud = only(CLOUD_BACKUP.first())
+    // Every other cloud row is looked up after the first, so the early return skips them all.
+    val laterCloud = (CLOUD_BACKUP.drop(1) + CLOUD_BACKUP_DIVIDER).map(::only)
     val calls = code.indices.filter { isCallTo(code[it].getReference<MethodReference>(), backupExists) }
     val status = calls.singleOrNull() ?: throw PatchException("Expected one backup check in ${setup.name}, found ${calls.size}")
-    if (setup.returnType != "V" || backupExists.definingClass != setup.definingClass || (local + cloud + status).zipWithNext().any { (a, b) -> a >= b }) {
+    if (setup.returnType != "V" || backupExists.definingClass != setup.definingClass || (local + cloud + status).zipWithNext().any { (a, b) -> a >= b } ||
+        laterCloud.any { it <= cloud }
+    ) {
         throw PatchException("Unexpected backup preference setup order in ${setup.name}")
     }
     if (code[cloud].location.labels.isNotEmpty()) throw PatchException("A branch lands on ${setup.name}'s cloud backup setup")
