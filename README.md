@@ -120,13 +120,16 @@ java -jar morphe-desktop-<version>-all.jar patch -p https://github.com/edbfi/apk
 
 ### Reseam preview
 
-Use Reseam Manager 1.5.0 or later and put the [Reseam 1.4.0 CLI](https://github.com/Reseam/reseam/releases/tag/v1.4.0)
+Use Reseam Manager 1.5.3 or later and put the [Reseam 1.4.0 CLI](https://github.com/Reseam/reseam/releases/tag/v1.4.0)
 on your `PATH` as `reseam`. The CLI needs Java 17 or newer. On arm64 Linux, use the x64 JVM and wrapper
 described in [AGENTS.md](AGENTS.md#reseam-reseam).
 In Manager, open **Settings → Patch sources → Add patch source**. For a local build, use the loopback URL below.
 For the `patches.json` asset in the [latest release](https://github.com/edbfi/apk-patches/releases/latest), use
 `https://github.com/edbfi/apk-patches/releases/latest/download/patches.json`.
 Verify the displayed signer before adding the source. Use **Pick an APK** to open the version listed on the app page.
+
+When updating an existing patched installation, reuse its **Spoof client** options as well as its signing key.
+If you change the OAuth client, sign in again as described on the app's page.
 
 For a local preview, generate your own test signer and use its public key in Manager or the CLI.
 `just reseam-check` verifies this flow with a temporary key. To keep a test bundle for manual use, run:
@@ -162,6 +165,7 @@ reseam patch app.apk --bundle tmp/reseam-preview/edbfi-patches.reseam \
 
 Reseam Manager for Android, and the Sync and rif APKs it and the CLI produce, require Android 7.0 or later. Reseam
 builds the code it adds to those APKs for Android 7.0 and signs them with APK Signature Scheme v2 only.
+Reseam adds crash reporting to patched apps and passes reports to Reseam Manager on the device.
 To update an existing ECDSA P-256 installation, put its original key and certificate in a
 password-protected PKCS#12 (`.p12`) file with a single private-key entry.
 In Manager, use **Settings → Signing key → Import**. With the CLI, add
