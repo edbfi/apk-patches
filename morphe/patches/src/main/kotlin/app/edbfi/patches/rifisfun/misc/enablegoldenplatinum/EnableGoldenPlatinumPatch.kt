@@ -4,6 +4,8 @@ package app.edbfi.patches.rifisfun.misc.enablegoldenplatinum
 import app.edbfi.patches.rifisfun.RIF_IS_FUN
 import app.edbfi.patches.rifisfun.ads.disableads.AlbumAdapterFingerprint
 import app.edbfi.patches.shared.Edit
+import app.edbfi.patches.shared.elements
+import app.edbfi.patches.shared.preference
 import app.edbfi.patches.shared.returnEarlyEdit
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
@@ -154,17 +156,10 @@ private fun Document.named(
     return found.singleOrNull() ?: throw PatchException("Expected one $tag $name, found ${found.size}")
 }
 
-private fun Document.preference(key: String): Element {
-    val found = elements("*").filter { it.getAttribute("android:key") == key }
-    return found.singleOrNull() ?: throw PatchException("Expected one preference $key, found ${found.size}")
-}
-
 private fun Document.withId(id: String): Element {
     val found = elements("*").filter { it.getAttribute("android:id").substringAfter('/') == id }
     return found.singleOrNull() ?: throw PatchException("Expected one element with id $id, found ${found.size}")
 }
-
-private fun Document.elements(tag: String): List<Element> = getElementsByTagName(tag).let { list -> (0 until list.length).map { list.item(it) as Element } }
 
 private fun Document.checkAppNamespace() {
     val namespace = documentElement.getAttribute("xmlns:app")
