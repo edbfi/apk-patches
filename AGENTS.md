@@ -110,6 +110,15 @@ All trees follow the naming and matching rules. Use the Reseam section for its l
   banner and album ads, and Disable ads wins; and through the proxy that nothing asks api.synccit.com,
   rifnotifier.talklittle.com or redditthemes.com. Then run the Settings Search check
   (`reseam/tests/android-framework/run.sh`, Reseam section) on each edition's APK.
+- After changing Enable Sync Ultra, check each edition as a guest through a proxy, on a fresh install and updated
+  over a build without the patch that holds a tag and a paint. Open every settings screen, Ultra, Backup and Settings
+  Search; check the Settings entry summary and that no **Get Sync Ultra** shows in the drawer, account picker or Ultra.
+  In Reseam, check that Ultra describes local tags and paints without the cloud shortcut or terms, and that Search
+  finds no cloud backup, Restore or purchase row and still finds others, such as **Backup now**, which opens. Paint a
+  user and add, edit and remove a tag, checking the author after a cold start each time; **Force refresh** does nothing
+  where shown, **Clear all** keeps entries and shows “TODO”, and the tag menu hides **Import local**. Restore comment
+  shows on no comment. Open an AMP link and a Rickroll link and check each dialog. Nothing asks Firebase Functions or
+  `*.syncforreddit.com`, except Developer options' stock `ap.syncforreddit.com/stats.json`.
 
 ## rea
 
@@ -328,24 +337,10 @@ All trees follow the naming and matching rules. Use the Reseam section for its l
   the availability message and return to the viewer. Check an HTTP image failure with the sheet open, then repeat
   with a delayed failure after dismissing the sheet and after rotating it.
   Confirm the old callback runs without showing an error or closing a replacement sheet.
-- After changing Sync’s Ultra settings, check the Settings entry summary and open Ultra as a guest. Check that the
-  page describes local tag and paint storage and omits the cloud-backup shortcut and terms. Open **Backup now** from
-  Settings Search to verify local backup is still reachable.
 - After changing Sync’s website previews, open an eligible comment link with a public `og:image` inline and in
   Link options on a fresh guest install. Check retry after an image fails. Use **Settings → Link handling → Website
   previews** to turn them off and back on. Verify that Settings Search opens that switch. With a proxy configured,
   check that previews are suppressed and the ordinary link actions still work.
-- After changing Sync’s retired comment restore action, check discussion menus, comment-card long presses, Ultra
-  settings and Settings Search with ordinary, `[removed]` and `[deleted]` fixture comments. Cover the guest flow.
-  With synthetic Ultra eligibility and the restore flag on, use stock as the discussion control and a patch-off
-  build as the native card control.
-- After changing Sync’s tags or paints, add, edit and remove a guest tag. Cold-start Sync after each change and
-  check the author in a discussion. Pick and edit an author color as a guest, then remove it in **Settings →
-  Sync Ultra → Local author colors**. Cold-start Sync after each change and compare the colored author with
-  another author in the same discussion. Rotate an open color editor from both entry points with an incomplete
-  hex value, then check Save and Cancel and their return screens.
-  **Force refresh** does nothing where shown, **Clear all** preserves entries and shows “TODO”, and the tag menu
-  hides **Import local**.
 - Reseam's release job signs the bundle with its own key and attaches `edbfi-patches.reseam` and the Reseam source
   index `patches.json` to the GitHub release. Before the first Reseam release, review and commit the authorized
   publisher public key at `keys/reseam-signing.pub` for the release tag and provision the matching
