@@ -95,6 +95,30 @@ private val translateBadge = methodIn("SyncHtmlToSpannedConverter.java", *transl
 /** The Manage card's request for the subscription, a Firebase function on Sync's servers. */
 private val subscriptionRequest = methodIn("UltraManagePreference.java", "getSubscriptionInformationCallable")
 
+/** The Ultra page showing its cloud section, the one place a preference's visibility setter is called by key. */
+internal val cloudSectionVisibility = ultraSettings.points("Show the Ultra cloud section") {
+    string(SUBSCRIBER_SECTION)
+    then {
+        invokeVirtual {
+            params("java.lang.CharSequence")
+            returns(PREFERENCE)
+        }
+        argument(1) { string(SUBSCRIBER_SECTION) }
+    }
+    then { opcode(Opcode.MOVE_RESULT_OBJECT) }
+    then {
+        invokeVirtual {
+            owner(PREFERENCE)
+            params(Type.Boolean)
+            returns(Type.Void)
+        }
+        argument(0) { resultOf(PREFERENCE) }
+    }
+}.single()
+
+/** `Preference.setVisible(boolean)`, renamed by R8. */
+internal val setPreferenceVisible = cloudSectionVisibility.callee("Set a preference's visibility")
+
 /**
  * Makes every Ultra feature run, as in Morphe: `isUltra()` passes, and the sites that need Sync's servers ask the
  * purchase check instead, so they keep meaning "bought". The Ultra page shows the Manage card and the debug Reset
@@ -126,27 +150,7 @@ internal fun resolveUnlockEdits(): () -> Unit {
             !subscriptionRequest.method.isStatic
     ) { "Unexpected Manage card subscription request" }
 
-    val sectionVisibility = ultraSettings.points("Show the Ultra cloud section") {
-        string(SUBSCRIBER_SECTION)
-        then {
-            invokeVirtual {
-                params("java.lang.CharSequence")
-                returns(PREFERENCE)
-            }
-            argument(1) { string(SUBSCRIBER_SECTION) }
-        }
-        then { opcode(Opcode.MOVE_RESULT_OBJECT) }
-        then {
-            invokeVirtual {
-                owner(PREFERENCE)
-                params(Type.Boolean)
-                returns(Type.Void)
-            }
-            argument(0) { resultOf(PREFERENCE) }
-        }
-    }.single()
-    val setVisible = sectionVisibility.callee("Set a preference's visibility")
-    val findPreference = sectionVisibility.previous {
+    val findPreference = cloudSectionVisibility.previous {
         invokeVirtual {
             params("java.lang.CharSequence")
             returns(PREFERENCE)
@@ -162,7 +166,7 @@ internal fun resolveUnlockEdits(): () -> Unit {
     translateBadges.forEach { url ->
         translateBadge.points("Load the $url badge") { string(url) }.single().index
     }
-    listOf(setVisible, findPreference).forEach { it.method }
+    listOf(setPreferenceVisible, findPreference).forEach { it.method }
     resetKey.ref
 
     return {
@@ -177,8 +181,8 @@ internal fun resolveUnlockEdits(): () -> Unit {
         // The card names a subscription and the button revokes a purchase.
         ultraSettings.after {
             val bought = call(hasPurchase)
-            thisObject.call(findPreference, string(MANAGE_CARD)).call(setVisible, bought)
-            thisObject.call(findPreference, staticField(resetKey)).call(setVisible, bought)
+            thisObject.call(findPreference, string(MANAGE_CARD)).call(setPreferenceVisible, bought)
+            thisObject.call(findPreference, staticField(resetKey)).call(setPreferenceVisible, bought)
         }
     }
 }

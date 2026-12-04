@@ -208,7 +208,7 @@ draft.
 ecosystems = ["morphe", "reseam"]
 title = "Sync Ultra"
 text = """
-Sync no longer offers Sync Ultra for sale: its purchase prompts are gone.
+**Get Sync Ultra** no longer shows in the drawer, the account picker or Sync Ultra's settings.
 """
 
 [[note]]
@@ -288,8 +288,9 @@ cause = "It read removed comments from Pushshift, which no longer serves apps."
 
 [[known_issue]]
 ecosystems = ["morphe", "reseam"]
-symptom = "Paint user needs a connection, and fails for a deleted or suspended user."
-cause = "Sync looks up the user's Reddit profile before it saves the color."
+symptom = "Paint user needs a connection."
+cause = """Sync loads the user's Reddit profile before it saves the color, and shows "Error adding paint" when the \
+profile doesn't load."""
 
 [[known_issue]]
 ecosystems = ["morphe"]

@@ -72,7 +72,8 @@ private fun resolveTranslationSettingsCode(): List<InstructionRange> {
             }
         }
     }.single()
-    // R8 reuses the key the listener removal takes for this visibility call, which the unlock makes always true.
+    // Removing the listener frees a register that R8 reuses for this visibility call, so both go together. The
+    // unlock makes the call's flag true, so removing it changes nothing visible.
     val rolloutCall = ultraSettings.points("Set the stock translation information visibility") {
         invokeVirtual {
             params("java.lang.CharSequence")

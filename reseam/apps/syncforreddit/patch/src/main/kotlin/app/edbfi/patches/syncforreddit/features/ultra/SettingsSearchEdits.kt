@@ -57,24 +57,7 @@ private val parentGroup = preference.methods("Get a preference's group") {
 /** Leaves the retired rows, and rows hidden on their screen or in a hidden category, out of Settings Search. */
 internal fun resolveSettingsSearchEdits(): () -> Unit {
     // `Preference.isVisible()`, renamed by R8: the getter of the flag that setVisible, from the Ultra page, writes.
-    val setVisible = ultraSettings.points("Set the Ultra cloud section's visibility") {
-        string(SUBSCRIBER_SECTION)
-        then {
-            invokeVirtual {
-                params("java.lang.CharSequence")
-                returns(PREFERENCE)
-            }
-        }
-        then { opcode(Opcode.MOVE_RESULT_OBJECT) }
-        then {
-            invokeVirtual {
-                owner(PREFERENCE)
-                params(Type.Boolean)
-                returns(Type.Void)
-            }
-        }
-    }.single().callee("Set a preference's visibility")
-    val visibleFlag = setVisible.field("A preference's visibility flag") {
+    val visibleFlag = setPreferenceVisible.field("A preference's visibility flag") {
         owner(PREFERENCE)
         type(Type.Boolean)
     }

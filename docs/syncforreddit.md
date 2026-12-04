@@ -55,7 +55,7 @@ draft.
 
 ## Sync Ultra
 
-Sync no longer offers Sync Ultra for sale: its purchase prompts are gone.
+**Get Sync Ultra** no longer shows in the drawer, the account picker or Sync Ultra's settings.
 
 ## Known issues
 
@@ -63,7 +63,7 @@ Sync no longer offers Sync Ultra for sale: its purchase prompts are gone.
 - **Paints and tags stay on the device.** Paint users' **Force refresh** does nothing, and **Clear all** only says "TODO". Ultra synced them, and cleared them, through Sync's servers, which only serve accounts that bought Ultra. Remove them one at a time.
 - **Settings cloud backup is gone.** It kept backups on Sync's servers. The app's local backup still works.
 - **Restore comment is gone.** It read removed comments from Pushshift, which no longer serves apps.
-- **Paint user needs a connection, and fails for a deleted or suspended user.** Sync looks up the user's Reddit profile before it saves the color.
+- **Paint user needs a connection.** Sync loads the user's Reddit profile before it saves the color, and shows "Error adding paint" when the profile doesn't load.
 
 <details>
 <summary>Morphe</summary>
