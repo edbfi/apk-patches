@@ -188,9 +188,8 @@ RedReader user shares:
 1. Set all three to another "installed app" client: its client ID, the redirect URI registered for that ID, and the
    User-Agent that app sends.
 2. Remove your accounts in Sync and add them again: their tokens belong to the old client.
-"""
-reseam = """
-After a client change, the app keeps its old logged-out token until it expires.
+
+After a client change, the app keeps its old logged-out token for up to an hour.
 """
 
 [[patch]]

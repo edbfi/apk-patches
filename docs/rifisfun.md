@@ -45,6 +45,8 @@ RedReader user shares:
    User-Agent that app sends.
 2. If you are logged in, remove the account and add it again: its token belongs to the old client.
 
+After a client change, the app gets a new logged-out token by itself.
+
 ## Known issues
 
 - **Imgur uploads fail.** The app uploads through a RapidAPI proxy of Imgur's API that no longer accepts its key ("You are not subscribed to this API").
@@ -52,12 +54,6 @@ RedReader user shares:
 
 <details>
 <summary>Morphe</summary>
-
-### Options
-
-#### Spoof client
-
-After a client change, the app gets a new logged-out token by itself.
 
 ### Known issues
 
@@ -74,12 +70,6 @@ After a client change, the app gets a new logged-out token by itself.
 | --- | --- | --- |
 | Enable golden platinum | Name | Hide retired service controls |
 | Enable golden platinum | What it does | Makes the ads checkbox control ad placement independently of Cards, native albums and folder themes. Hides disabled Synccit and new-post notification settings, new subscriptions, and the remote theme catalog. |
-
-### Options
-
-#### Spoof client
-
-After a client change, the app keeps its old logged-out token until it expires.
 
 ### Ad display
 

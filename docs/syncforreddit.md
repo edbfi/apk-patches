@@ -48,6 +48,8 @@ RedReader user shares:
    User-Agent that app sends.
 2. Remove your accounts in Sync and add them again: their tokens belong to the old client.
 
+After a client change, the app keeps its old logged-out token for up to an hour.
+
 ## Imgur
 
 A gallery link to a single image opens in the native viewer. Each upload returns its own link for insertion into the
@@ -80,12 +82,6 @@ draft.
 | Patch | What differs | In Reseam |
 | --- | --- | --- |
 | Enable Sync Ultra | What it does | Enables Sync Ultra's local tags, author colors, text extraction and translation, loads website previews on the device, and hides the retired cloud backup and comment restore. |
-
-### Options
-
-#### Spoof client
-
-After a client change, the app keeps its old logged-out token until it expires.
 
 ### Imgur post covers
 
