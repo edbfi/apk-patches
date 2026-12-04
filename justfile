@@ -179,7 +179,8 @@ reseam-patch apk *args: reseam-build
         --out "$scratch/final.apk" "$scratch/reseam.apk"
     expected=$("${JAVA_HOME:+$JAVA_HOME/bin/}keytool" -exportcert -keystore "$scratch/signing.p12" -storepass "$password" \
         -alias "ReVanced Key" | sha256sum | cut -d' ' -f1)
-    actual=$("$apksigner" verify --print-certs "$scratch/final.apk" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p')
+    actual=$("$apksigner" verify --print-certs "$scratch/final.apk" \
+        | sed -nE 's/^(Signer #[0-9]+|V[0-9.]+ Signer):? certificate SHA-256 digest: ([0-9a-f]{64})$/\2/p' | sort -u)
     [[ "$actual" == "$expected" ]] || { echo "Patched APK signer does not match the shared test key." >&2; exit 1; }
     output="tmp/out/$(basename "$apk" .apk)-reseam.apk"
     mv -f "$scratch/final.apk" "$output"
