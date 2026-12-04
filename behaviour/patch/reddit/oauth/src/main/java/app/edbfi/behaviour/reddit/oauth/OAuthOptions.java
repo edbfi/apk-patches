@@ -58,6 +58,11 @@ public final class OAuthOptions {
             int port = authority.indexOf(':');
             String host = port < 0 ? authority : authority.substring(0, port);
             if (host.isEmpty()) return "An HTTP(S) Redirect URI must name a host.";
+            // A port, if any, is a number the WebView accepts; an empty one means the scheme's default.
+            String number = port < 0 ? "" : authority.substring(port + 1);
+            if (!number.isEmpty() && (!number.matches("[0-9]{1,5}") || Integer.parseInt(number) > 65535)) {
+                return "An HTTP(S) Redirect URI's port must be a number up to 65535.";
+            }
         }
         return null;
     }

@@ -18,6 +18,7 @@ public class OAuthOptionsTest {
         for (String redirect : new String[] {
             "fixture://callback", "fixture:/callback", "https://callback.example/path", "http://localhost:8080/auth",
             "Fixture.app-1://cb/a:b~c_d", "https://bad_host/", "fixture://", "https://callback.example:8443/auth",
+            "https://callback.example:/auth",
         }) {
             assertNull(redirect, OAuthOptions.redirectUriProblem(redirect));
             OAuthOptions.check(ID, redirect, AGENT);
@@ -48,6 +49,7 @@ public class OAuthOptionsTest {
             "javascript:alert(1)", "javascript:x", "JavaScript://x/", "data:/x", "callback",
             "redreader://user@rr_oauth_redir", "http:///path", "https://", "fixture:callback", "http:/path", "https:/",
             "https:/callback", "http://:8080/auth", "https://:443/x", "https://:/", "https://::/", "https://:8080:/x",
+            "https://host:abc/", "https://host:99999/", "https://host:8080:1/",
         }) {
             assertNotNull(redirect, OAuthOptions.redirectUriProblem(redirect));
             assertThrows(redirect, IllegalArgumentException.class, () -> OAuthOptions.check(ID, redirect, AGENT));
