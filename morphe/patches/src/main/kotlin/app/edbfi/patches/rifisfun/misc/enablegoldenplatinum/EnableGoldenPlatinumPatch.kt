@@ -7,17 +7,26 @@ import app.edbfi.patches.shared.Edit
 import app.edbfi.patches.shared.elements
 import app.edbfi.patches.shared.preference
 import app.edbfi.patches.shared.returnEarlyEdit
+import app.edbfi.patches.shared.string
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
+import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.document
 import app.morphe.patcher.patch.patch
+import app.morphe.patcher.util.getFreeRegisterProvider
 import app.morphe.patcher.util.getMutableMethod
+import app.morphe.patcher.util.getReference
 import app.morphe.patcher.util.matchSingle
+import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
+import app.morphe.patcher.util.returnEarly
 import app.morphe.patcher.util.smali.ExternalLabel
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.builder.BuilderOffsetInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import org.w3c.dom.Document
 import org.w3c.dom.Element
 
@@ -36,6 +45,7 @@ internal val unlockPatch =
         execute {
             val adsEnabled = settingGetter("ADS_ENABLED")
             val synccitEnabled = settingGetter("SYNCCIT_ENABLED").getMutableMethod()
+            val newPostsEnabled = settingGetter("ENABLE_NEW_POST_NOTIFICATIONS").getMutableMethod()
             val backend = NewPostPushInitFingerprint.matchSingle().originalMethod.definingClass
             val newPostPush = NewPostPushAvailableFingerprint(backend).matchSingle().method
             val checks = proChecks(adsEnabled)
@@ -84,8 +94,10 @@ internal val unlockPatch =
                     )
                 }
             }
-            // synccit.com no longer answers (Cloudflare 522); rifnotifier.talklittle.com has no address.
+            // synccit.com no longer answers (Cloudflare 522); rifnotifier.talklittle.com has no address. The new post
+            // setting goes off too, so a new push token doesn't subscribe again and the drawer shows no notify badge.
             edits += synccitEnabled.returnEarlyEdit(false)
+            edits += newPostsEnabled.returnEarlyEdit(false)
             edits += newPostPush.returnEarlyEdit(false)
 
             edits.forEach { it.apply() }
@@ -94,13 +106,16 @@ internal val unlockPatch =
 
 private const val REQUIRES_ADS = "Requires ads enabled"
 
+private const val NEW_POSTS = "ENABLE_NEW_POST_NOTIFICATIONS"
+private const val MANAGE_NEW_POSTS = "MANAGE_NEW_POST_NOTIFICATIONS"
+
 private const val APP_NAMESPACE = "http://schemas.android.com/apk/res-auto"
 
 @Suppress("unused")
 val enableGoldenPlatinumPatch =
     patch(
         name = "Enable golden platinum",
-        description = "Enables the golden platinum features that work without rif's servers, and makes the ads setting switch only ads.",
+        description = "Enables the golden platinum features that work without rif's servers, hides those that need them, and makes the ads setting switch only ads.",
         default = true,
     ) {
         compatibleWith(RIF_IS_FUN)
@@ -108,6 +123,9 @@ val enableGoldenPlatinumPatch =
         dependsOn(unlockPatch)
 
         execute {
+            val search = SettingsSearchParserFingerprint.matchSingle().method
+            val searchEdit = skipHiddenInSearch(search)
+            val themeShopRequest = ThemeShopRequestFingerprint.matchSingle().method
             val files = listOf("values/strings", "xml/general_preferences", "xml/about_preferences", "xml/history_preferences", "xml/notification_preferences", "layout/theme_activity", "menu/themeshop")
             val documents = files.map { document("res/$it.xml") }
             try {
@@ -124,8 +142,13 @@ val enableGoldenPlatinumPatch =
                 // Opens the paid app's Play Store page.
                 val upgrade = about.preference("UPGRADE")
                 val synccit = listOf(history.preference("SYNCCIT_ENABLED"), history.preference("SYNCCIT_PREFS"))
-                val newPosts = notifications.preference("ENABLE_NEW_POST_NOTIFICATIONS").parentNode as? Element
+                val newPosts = notifications.preference(NEW_POSTS).parentNode as? Element
                 if (newPosts?.tagName != "PreferenceCategory") throw PatchException("New post notifications have no category of their own")
+                // Settings Search lists preferences, not categories: hiding the category doesn't keep its rows out.
+                val newPostRows = newPosts.childNodes.let { nodes -> (0 until nodes.length).mapNotNull { nodes.item(it) as? Element } }
+                if (newPostRows.map { it.getAttribute("android:key") }.toSet() != setOf(NEW_POSTS, MANAGE_NEW_POSTS)) {
+                    throw PatchException("The new post notifications category holds more than its switch and subscriptions")
+                }
                 listOf(about, history, notifications).forEach { it.checkAppNamespace() }
                 // The theme screen's list of downloadable themes, and its menu's only item, which refreshes it, come from
                 // redditthemes.com, which has no address: the list says "Refreshing theme list…" for good.
@@ -133,15 +156,19 @@ val enableGoldenPlatinumPatch =
                 if (shop.any { it.hasAttribute("android:visibility") }) throw PatchException("The theme list already sets its visibility")
                 val refresh = themesMenu.withId("menu_refresh")
 
-                title.textContent = "Ads"
+                title.textContent = "Show ads"
                 summary.textContent = "Pro features stay on either way"
                 requiresAds.forEach { it.textContent = it.textContent.removePrefix(REQUIRES_ADS).removePrefix(".").trim() }
                 moderator.removeAttribute("android:dependency")
                 about.hide(upgrade)
                 synccit.forEach { history.hide(it) }
                 notifications.hide(newPosts)
+                newPostRows.forEach { notifications.hide(it) }
                 shop.forEach { it.setAttribute("android:visibility", "gone") }
                 refresh.setAttribute("android:visible", "false")
+                // The theme list stays empty, so the screen asks redditthemes.com for nothing.
+                themeShopRequest.returnEarly()
+                searchEdit.apply()
             } finally {
                 documents.forEach { it.close() }
             }
@@ -164,6 +191,56 @@ private fun Document.withId(id: String): Element {
 private fun Document.checkAppNamespace() {
     val namespace = documentElement.getAttribute("xmlns:app")
     if (namespace.isNotEmpty() && namespace != APP_NAMESPACE) throw PatchException("The prefix app names $namespace in a preference screen")
+}
+
+/**
+ * Makes Settings Search leave out what the settings screens hide: after its tag check, an element whose
+ * `app:isPreferenceVisible` is false is skipped, as one whose tag isn't a preference is.
+ */
+private fun skipHiddenInSearch(method: MutableMethod): Edit {
+    val code = method.instructions.toList()
+    val ends = code.indices.filter { i ->
+        val reference = code[i].getReference<MethodReference>()
+        reference?.definingClass == "Ljava/lang/String;" && reference.name == "endsWith" && code.getOrNull(i - 1)?.string == "Preference"
+    }
+    val endsWith = ends.singleOrNull() ?: throw PatchException("Expected one check that a tag ends in Preference, found ${ends.size}")
+    val result = code.getOrNull(endsWith + 1) as? OneRegisterInstruction
+    val branch = code.getOrNull(endsWith + 2)
+    if (result?.opcode != Opcode.MOVE_RESULT || branch?.opcode != Opcode.IF_EQZ || (branch as OneRegisterInstruction).registerA != result.registerA) {
+        throw PatchException("${method.name} doesn't skip an element whose tag isn't a preference")
+    }
+    val skip = (branch as BuilderOffsetInstruction).target.location.index
+    // The tag comes from the parser: `parser.getName()`, then its result.
+    val getName = code.getOrNull(endsWith - 3)
+    val getNameReference = getName?.getReference<MethodReference>()
+    if (getNameReference?.name != "getName" || getNameReference.definingClass != "Lorg/xmlpull/v1/XmlPullParser;" ||
+        (code.getOrNull(endsWith - 2) as? OneRegisterInstruction)?.registerA != (code[endsWith] as FiveRegisterInstruction).registerC
+    ) {
+        throw PatchException("${method.name} doesn't read the tag from its parser")
+    }
+    val parser = (getName as FiveRegisterInstruction).registerC
+    val at = endsWith + 3
+    val free = try {
+        method.getFreeRegisterProvider(at, 3, parser).let { provider -> List(3) { provider.getFreeRegister4Bit() } }
+    } catch (e: Exception) {
+        throw PatchException("${method.name} has no three free registers after its tag check: ${e.message}")
+    }
+    if (parser > 15) throw PatchException("${method.name} keeps its parser in v$parser, out of reach of a call")
+    val (namespace, name, visible) = free
+    return Edit(1) {
+        method.addInstructionsWithLabels(
+            at,
+            """
+            const-string v$namespace, "$APP_NAMESPACE"
+            const-string v$name, "isPreferenceVisible"
+            const/4 v$visible, 0x1
+            invoke-interface { v$parser, v$namespace, v$name, v$visible }, Landroid/util/AttributeSet;->getAttributeBooleanValue(Ljava/lang/String;Ljava/lang/String;Z)Z
+            move-result v$visible
+            if-eqz v$visible, :skip
+        """,
+            ExternalLabel("skip", method.getInstruction(skip)),
+        )
+    }
 }
 
 /** Hides a preference, which code can still look up by its key. */

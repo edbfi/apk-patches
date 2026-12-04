@@ -14,7 +14,7 @@ Patches for rif is fun, package `com.andrewshu.android.reddit`, for use with Mor
 | Patch | What it does | Default |
 | --- | --- | --- |
 | Disable ads | Removes ads and the ad consent form, and keeps the ad SDKs from starting. | On |
-| Enable golden platinum † | Enables the golden platinum features that work without rif's servers, and makes the ads setting switch only ads. † | On |
+| Enable golden platinum † | Enables the golden platinum features that work without rif's servers, hides those that need them, and makes the ads setting switch only ads. † | On |
 | Fix /s/ links | Opens Reddit share links (/s/) as the post they point to, from the app and from other apps. | On |
 | Fix galleries | Fixes Reddit galleries and inline Reddit videos failing to load, including gallery images Reddit marks as failed. | On |
 | Fix Imgur | Fixes Imgur albums and album thumbnails failing to load, and links with a title in them. | On |
