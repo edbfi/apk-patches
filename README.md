@@ -19,7 +19,7 @@
   <a href="https://github.com/edbfi/apk-patches/actions/workflows/ci.yml?query=branch%3Amain"><img src="https://img.shields.io/github/actions/workflow/status/edbfi/apk-patches/ci.yml?branch=main&amp;event=push&amp;label=CI&amp;style=flat" alt="CI"></a>
 </p>
 
-Install the [Morphe release](#morphe-manager) or build the [Reseam preview](#reseam-preview) locally.
+Install the [Morphe release](docs/install/morphe.md) or build the [Reseam preview](docs/install/reseam.md) locally.
 
 > [!IMPORTANT]
 > **The edbfi patches for ReVanced are retired.** The last bundle is in
@@ -54,132 +54,23 @@ login. If you change clients, remove and re-add your accounts as described for
 
 ### Morphe Manager
 
-1. Open **Sources**, tap **+**, paste this URL and tap **Add**:
-
-   ```text
-   https://github.com/edbfi/apk-patches
-   ```
-
-2. If another tool patched the app on your phone, [give Morphe Manager that tool's key](#already-have-a-patched-version)
-   first.
-3. Pick the app's APK and patch. Morphe Manager's own **Morphe Patches** has no patches for these apps, so there is
-   nothing to untick.
+[Add the source and patch an APK](docs/install/morphe.md#morphe-manager).
 
 #### Already have a patched version?
 
-Android installs an update only if it is signed with the same key as the app on your phone. Otherwise you must
-uninstall the app first, which erases its data. Morphe Manager signs with its own key, so give it the key of the tool
-that patched your app before you patch.
-
-To migrate from ReVanced Manager:
-
-1. In ReVanced Manager, open **Settings → Import & export**. Under **Keystore**, note the alias and password, then tap
-   **Export**.
-2. In Morphe Manager, open **Settings → Signing key**, tap **Import**, pick the exported file and enter the alias and
-   password if prompted. Keep the original export as a backup.
-
-If another tool patched it, import that tool's key in Morphe Manager. To set custom **Spoof client** options, enable
-**Settings → Expert mode** and configure **Spoof client** on the patch selection screen before patching.
+[Import the original signing key](docs/install/morphe.md#already-have-a-patched-version) before updating.
 
 ### Morphe CLI
 
-Download `morphe-desktop-<version>-all.jar` from
-[Morphe desktop's releases](https://github.com/MorpheApp/morphe-desktop/releases), then:
-
-```sh
-java -jar morphe-desktop-<version>-all.jar patch -p https://github.com/edbfi/apk-patches app.apk
-```
-
-- For an update, pass the original APK keystore with `--keystore`, `--keystore-entry-alias` and its matching
-  password options. Run `patch --help` for option syntax.
-- It downloads the latest bundle and checks its signature, as Morphe Manager does.
-- It also takes a downloaded file, `-p patches-X.Y.Z.mpp`, but doesn't check a file's signature.
-  [Verify it](#verify-a-download) first.
-- It signs patched APKs with signature scheme v2 only, so they install on Android 7.0 or later.
+[Patch an APK with Morphe desktop](docs/install/morphe.md#morphe-cli).
 
 ### Reseam preview
 
-Use [Reseam Manager 1.5.3](https://github.com/Reseam/manager/releases/tag/v1.5.3) or later. To build a local preview,
-put the [Reseam 1.4.0 CLI](https://github.com/Reseam/reseam/releases/tag/v1.4.0) on your `PATH` as `reseam`.
-The CLI needs Java 17 or newer. On arm64 Linux, use the x64 JVM and wrapper described in [AGENTS.md](AGENTS.md#reseam-reseam).
-
-For a local preview, generate your own test signer and use its public key in Manager or the CLI.
-`just reseam-check` verifies this flow with a temporary key. To keep a test bundle for manual use, run:
-
-```sh
-just reseam-build
-mkdir -p tmp/reseam-preview
-reseam bundle keygen --out tmp/reseam-preview/bundle.key
-reseam bundle pubkey --key tmp/reseam-preview/bundle.key > tmp/reseam-preview/bundle.pub
-reseam bundle sign --key tmp/reseam-preview/bundle.key \
-  --out tmp/reseam-preview/edbfi-patches.reseam reseam/build/reseam/unsigned/edbfi-patches.reseam
-```
-
-For Manager, copy the signed `edbfi-patches.reseam` to your phone. Open **Settings → Patch sources → Add patch source**
-and pick the file. Compare **Signed by** with the first 16 characters of `tmp/reseam-preview/bundle.pub`, then add the
-source. Tap **Pick an APK** and select the original APK.
-
-Once the [latest release](https://github.com/edbfi/apk-patches/releases/latest) includes `patches.json`, you can add
-`https://github.com/edbfi/apk-patches/releases/latest/download/patches.json` in the same menu and check the signer
-against `keys/reseam-signing.pub` in that release's tag.
-
-For the CLI, pass the full bundle public key:
-
-```sh
-reseam patch app.apk --bundle tmp/reseam-preview/edbfi-patches.reseam \
-  --trust "$(cat tmp/reseam-preview/bundle.pub)" --output patched.apk
-```
-
-Reseam Manager for Android, and the Sync and rif APKs it and the CLI produce, require Android 7.0 or later. Reseam
-builds the code it adds to those APKs for Android 7.0 and signs them with APK Signature Scheme v2 only.
-
-Reseam adds crash reporting to patched apps. On the device, Reseam Manager receives reports from the apps it patched.
-Open the app's page in Manager, open **Crash reports**, select a crash, and use the copy icon or **Share report**.
-
-To update an existing ECDSA P-256 installation, put its original key and certificate in a
-password-protected PKCS#12 (`.p12`) file with a single private-key entry.
-In Manager, use **Settings → Signing key → Import**. With the CLI, add
-`--keystore signing.p12` to the command above and set `RESEAM_KEYSTORE_PASSWORD` to the
-file's password.
-
-If your app was signed by ReVanced Manager, use the [Morphe Manager migration steps](#already-have-a-patched-version)
-to keep its data. Morphe Manager imports the exported BKS key directly. Reseam accepts only ECDSA P-256 keys.
-
-If you already have the original RSA key and certificate in a PKCS#12 file, you can use Android SDK Build Tools
-to sign Reseam's output. Replace `original-alias` with that key's alias.
-
-```sh
-apksigner sign --ks original.p12 --ks-key-alias original-alias --out update.apk patched.apk
-```
-
-To get the installed APK, run `adb shell pm path PACKAGE` with the app's package from **Supported apps**. Copy the
-path ending in `base.apk`, omit the `package:` prefix, and run `adb pull PATH installed.apk`. Compare the signer
-certificate SHA-256 digests before updating. For the ECDSA CLI example, use `patched.apk` in the first command.
-
-```sh
-apksigner verify --min-sdk-version 24 --verbose --print-certs update.apk
-apksigner verify --min-sdk-version 24 --verbose --print-certs installed.apk
-```
+[Build a preview and install it with Reseam Manager or the CLI](docs/install/reseam.md).
 
 ## Verify a download
 
-The Morphe bundle is signed with the [public key](keys/release-signing.asc), fingerprint
-`7B40 A51F C15C 376F 09D1  6979 893C 92F2 3E64 7FC8`.
-
-**Morphe Manager** and the **Morphe CLI** check the `.mpp` they download and remember its key. They won't install a
-later release signed by another key without asking you. In Morphe Manager, the source's **Signed by** reads
-`bb0f 2749 5a09 70ea`.
-
-To check a downloaded bundle yourself, download it and its `.asc` from a
-[release](https://github.com/edbfi/apk-patches/releases), and the [public key](keys/release-signing.asc), then:
-
-```sh
-gpg --import release-signing.asc
-gpg --verify patches-X.Y.Z.mpp.asc patches-X.Y.Z.mpp
-gh attestation verify patches-X.Y.Z.mpp --repo edbfi/apk-patches
-```
-
-The last command needs the [GitHub CLI](https://cli.github.com).
+[Check the Morphe bundle’s signature and attestation](docs/install/morphe.md#verify-a-download).
 
 ## Report a problem
 

@@ -10,7 +10,7 @@ body:
       options:
         - label: I searched the open and closed issues for this problem.
           required: true
-        - label: I used the app version listed for my edition in [Supported apps](https://github.com/edbfi/apk-patches#supported-apps), with the latest release or a Reseam preview build.
+        - label: I used the app version listed for my edition in [Supported apps](https://github.com/edbfi/apk-patches#supported-apps), with the latest release or a [Reseam preview build](https://github.com/edbfi/apk-patches/blob/main/docs/install/reseam.md).
           required: true
         - label: I patched with only this bundle.
           required: true

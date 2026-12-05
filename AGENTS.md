@@ -1,6 +1,6 @@
 # Agent instructions
 
-Patches by edbfi for several Android apps. The independent Gradle builds in `morphe/` and `reseam/`
+Patches by edbfi for several Android apps. The independent Gradle builds in `ecosystems/morphe/` and `ecosystems/reseam/`
 produce `patches-<version>.mpp` and `edbfi-patches.reseam`. Each has its own code, extensions
 and tests. Morphe and Reseam share `catalog/`, which lists what each app's patches are and do, and the app pages made
 from it; the release is shared too.
@@ -9,12 +9,12 @@ file.
 
 ## Layout
 
-- Each bundle tree has its own Gradle wrapper and configuration. Paths in Patches and in each tree's section are
+- Each bundle tree has its own Gradle wrapper, configuration, scripts and justfile module. Paths in Patches and in each tree's section are
   relative to the tree.
 - At the root are `catalog/<app>.toml`, `docs/<app>.md` made from it,
   `behaviour/` for code Morphe and Reseam both compile,
-  `keys/release-signing.asc` for the Morphe GPG key, `scripts/` for the catalog, the release and REA,
-  `justfile`, and `.github/`.
+  `keys/` for the public signing keys, `scripts/catalog/`, `scripts/release/` and `scripts/dev/` for shared tools,
+  the root `justfile` for shared recipes and aliases, and `.github/`.
 - Morphe loads bundles into a shared class loader. A bundle file with a conflicting path can be
   read in place of ours. Morphe uses `edbfi` in resource and extension paths, checked by `PatchMetadataTest`.
 
@@ -59,7 +59,7 @@ All trees follow the naming and matching rules. Use the Reseam section for its l
   section names its own recipes. Run `./gradlew` from the corresponding tree.
 - Morphe reads `githubPackagesUsername` and `githubPackagesPassword` from `~/.gradle/gradle.properties`.
   Use a classic PAT with only `read:packages`. Morphe runs its Gradle daemon on JDK 25
-  (`gradle/gradle-daemon-jvm.properties` in `morphe/`); point `org.gradle.java.installations.paths` there at a JDK 25
+  (`gradle/gradle-daemon-jvm.properties` in `ecosystems/morphe/`); point `org.gradle.java.installations.paths` there at a JDK 25
   that Gradle doesn't find by itself, such as Homebrew's.
 
 ## Test device
@@ -111,7 +111,7 @@ All trees follow the naming and matching rules. Use the Reseam section for its l
   the tablet layout, moderator tools and themes work with **Show ads** off; that **Show ads** switches only feed,
   banner and album ads, and Disable ads wins; and through the proxy that nothing asks api.synccit.com,
   rifnotifier.talklittle.com or redditthemes.com. Then run the Settings Search check
-  (`reseam/tests/android-framework/run.sh`, Reseam section) on each edition's APK.
+  (`ecosystems/reseam/tests/android-framework/run.sh`, Reseam section) on each edition's APK.
 - After changing Enable Sync Ultra, check each edition as a guest through a proxy, on a fresh install and updated over a
   build without the patch that holds a tag and a paint. Open every settings screen, Ultra, Backup and Settings Search;
   check the Settings entry summary and that no **Get Sync Ultra** shows in the drawer, account picker or Ultra. Check
@@ -145,11 +145,11 @@ All trees follow the naming and matching rules. Use the Reseam section for its l
 
 ## rea
 
-- `.mcp.json`, `.codex/config.toml` and `opencode.json` start `scripts/rea.sh`, which runs rea from the main
+- `.mcp.json`, `.codex/config.toml` and `opencode.json` start `scripts/dev/rea.sh`, which runs rea from the main
   checkout's ignored `.rea/install/`, shared by every worktree. `just setup-rea` installs the current checkout's
   pin (`.rea/package.json`) there, fetches its JADX bridge, re-syncs `.agents/skills/reverse-engineer-anything`
   from the installed package, and checks Ghidra and JADX.
-- Machine tools: Homebrew `openjdk@25`, Ghidra 12.2 or later, `apktool`, and `adb`. `scripts/rea.sh` prefers a
+- Machine tools: Homebrew `openjdk@25`, Ghidra 12.2 or later, `apktool`, and `adb`. `scripts/dev/rea.sh` prefers a
   Homebrew Ghidra installation and accepts an official release extracted under `~/.local/opt` through
   `GHIDRA_INSTALL_DIR`; on arm64, build its decompiler with `support/gradle/gradlew buildNatives`.
 - On arm64 Linux, x86_64 Android tools such as aapt2 run through `qemu-user-binfmt` with `libc6-amd64-cross`.
@@ -163,7 +163,7 @@ All trees follow the naming and matching rules. Use the Reseam section for its l
 - When a fact changes, fix or delete every other statement of it; never append history.
 - `README.md` lists each app in Supported apps: its name, its package, and a column each for Morphe and Reseam that links
   the app's page, named by its number of patches, or holds `—` where the bundle has none. It also holds what all apps
-  share, such as Install for each manager and CLI.
+  share, with links to `docs/install/` for each manager and CLI.
 - Morphe and Reseam share one page per app, `docs/<app>.md` (`<app>` as in its package dir), which
   `python3 scripts/catalog/render.py` writes from `catalog/<app>.toml`; never edit it by hand. Its top holds what both
   editions share: versions, Patches (name, description and On/Off default, † where an edition differs), shared Options
@@ -199,10 +199,10 @@ All trees follow the naming and matching rules. Use the Reseam section for its l
   it: its settings plugin makes every project under `extensions/` an app extension, so a leaf is no module there. Lint
   then checks the leaf against that app's minSdk. Smali calls extension classes, never `app.edbfi.behaviour.*`, which
   R8 keeps only when extension code reaches it.
-- Reseam compiles each `app/` leaf once, in `reseam/shared/behaviour-<domain>-<area>/`, which each app's patch module
+- Reseam compiles each `app/` leaf once, in `ecosystems/reseam/shared/behaviour-<domain>-<area>/`, which each app's patch module
   adds to `reseamExtensions`. Extensions take it `compileOnly` and wrap it with `@Export`.
-- `morphe/patches` and each Reseam app patch module whose patches call a `patch/` leaf add its `src/main/java` as a
-  source folder. `morphe/patches` and one of those Reseam modules also add its `src/test/java`, so both checks run its
+- `ecosystems/morphe/patches` and each Reseam app patch module whose patches call a `patch/` leaf add its `src/main/java` as a
+  source folder. `ecosystems/morphe/patches` and one of those Reseam modules also add its `src/test/java`, so both checks run its
   JUnit 4 tests (Morphe's through the vintage engine). Patches call it directly, without an extension or `@Export`.
 - Move logic into `behaviour/` with its tests unchanged, and delete each edition's own copy in the same PR.
 - After changing `AppToken`, load rif's front page logged out on a fresh install of each edition. After changing
@@ -273,7 +273,7 @@ All trees follow the naming and matching rules. Use the Reseam section for its l
   breaking when users must act on it: a removed or renamed patch or option, or a
   dropped app version. Mark it with `!`.
 
-## Morphe (`morphe/`)
+## Morphe (`ecosystems/morphe/`)
 
 - Morphe Patcher API only, at the version `gradle/libs.versions.toml` pins: `patch(...)` with `execute {}`. A
   feature's `Fingerprint` objects go in `Fingerprints.kt` beside its `<Feature>Patch.kt`; code one app's fingerprints
@@ -290,23 +290,23 @@ All trees follow the naming and matching rules. Use the Reseam section for its l
 - An extension's file is `extensions/edbfi/<app>.mpe`.
 - Pin `morphe-patcher` (`gradle/libs.versions.toml`) only to a version the latest released Morphe Manager and Morphe
   desktop both ship, and bump it by hand: Manager warns on a bundle whose `Patcher-Version` is newer than its own.
-  The justfile's `morphe_cli_version` pins the Morphe desktop jar that `just morphe-patch` and the release's signature
+  The Morphe justfile's `morphe_cli_version` pins the Morphe desktop jar that `just morphe-patch` and the release's signature
   check use.
 - Its README column is Morphe. `CatalogExportTest` writes the bundle's patches to
   `patches/build/catalog/morphe.json`, and the `catalogParity` task, part of `./gradlew check`, compares them with
   `catalog/`. It needs Python 3.11 or later as `python3`.
 - `just morphe-check` lints, tests and builds the bundle; `just morphe-build` builds
-  `morphe/patches/build/libs/patches-<version>.mpp`, unsigned. `just morphe-patch <apk>` applies it with the pinned
+  `ecosystems/morphe/patches/build/libs/patches-<version>.mpp`, unsigned. `just morphe-patch <apk>` applies it with the pinned
   Morphe CLI into `tmp/out/`, signed with the shared `tmp/test-signing.p12`.
 - The release writes an Ed25519 signature into the `.mpp`'s zip comment. Morphe Manager and the Morphe CLI check it
-  when they download the bundle and pin the key; its public half is `morphe-signing.pub`.
+  when they download the bundle and pin the key; its public half is `keys/morphe-signing.pub`.
 
-## Reseam (`reseam/`)
+## Reseam (`ecosystems/reseam/`)
 
 - Pin the `app.reseam.workspace` plugin and the CLI together at Reseam's latest stable release, now `1.4.0`. A PR
-  that changes `reseam/` moves every pin to it first: `reseam/settings.gradle.kts`, the justfile's version and
-  checksums, `scripts/reseam-release.sh`, the README, and this section's guide link and arm64 snippet. The workspace
-  uses JDK 17. See the [pinned SDK guide](https://github.com/Reseam/reseam/tree/v1.4.0/docs).
+  that changes `ecosystems/reseam/` moves every pin to it first: `settings.gradle.kts`, the module justfile's version
+  and checksums, `scripts/reseam-release.sh`, the repository's `docs/install/reseam.md`, and this section's guide
+  link and arm64 snippet. The workspace uses JDK 17. See the [pinned SDK guide](https://github.com/Reseam/reseam/tree/v1.4.0/docs).
 - Point `JAVA_HOME` at a native JDK 17. On arm64 Linux the CLI runs under QEMU and loads an x64 JVM from
   `tmp/inputs/temurin-17-x64` in the main checkout. Set `RESEAM_X64_JAVA_HOME` to change that path or
   `RESEAM_BIN` to use a compatible CLI executable instead of the platform default.
@@ -315,7 +315,7 @@ All trees follow the naming and matching rules. Use the Reseam section for its l
   ```sh
   export RESEAM_X64_BIN="$(just _reseam-cli)"
   export RESEAM_X64_JAVA_HOME="${RESEAM_X64_BIN%/reseam-1.4.0/reseam}/temurin-17-x64"
-  reseam() { "$PWD/scripts/reseam-arm64.sh" "$@"; }
+  reseam() { "$PWD/ecosystems/reseam/scripts/reseam-arm64.sh" "$@"; }
   reseam --version
   ```
 - App patches live in `apps/<app>/patch/`. Export public top-level `val`s using `patch { execute { … } }`, with English
@@ -328,12 +328,12 @@ All trees follow the naming and matching rules. Use the Reseam section for its l
   bundle against `catalog/` with `scripts/catalog/parity.py` and Python 3.11 or later. CI runs it on every pull
   request and on `main`, and the release gates on it.
   Put JVM regression tests in the extension’s `src/test/`. `just reseam-build` writes
-  `reseam/build/reseam/unsigned/edbfi-patches.reseam`. `just reseam-patch <apk>` uses temporary EC signing for the
+  `ecosystems/reseam/build/reseam/unsigned/edbfi-patches.reseam`. `just reseam-patch <apk>` uses temporary EC signing for the
   CLI output, then re-signs it with the shared test certificate using `apksigner` from Build Tools in `ANDROID_HOME`.
 - Run the on-demand Redroid check after changing rif’s Settings Search or the rows Enable golden platinum hides. It runs
   rif’s own search over its settings screens and checks the hidden rows are left out. Install SDK Platform 36 and Build
   Tools 36.0.0 under `ANDROID_HOME`, patch rif 5.6.22 with either edition’s built bundle, set `ANDROID_SERIAL` and run
-  `bash reseam/tests/android-framework/run.sh <patched rif APK>`.
+  `bash ecosystems/reseam/tests/android-framework/run.sh <patched rif APK>`.
 - Reseam's release job signs the bundle with its own key and attaches `edbfi-patches.reseam` and the Reseam source
   index `patches.json` to the GitHub release. For each release, check the authorized publisher public key in
   `keys/reseam-signing.pub` at the release tag. Before signing, the job verifies that the repository Actions secret

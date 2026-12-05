@@ -16,7 +16,7 @@ local.properties
 *.reseam
 # Local Reseam bundle signing key
 bundle-signing.key
-# The Morphe bundle signing key (morphe/morphe-signing.pub is public and committed)
+# The Morphe bundle signing key (keys/morphe-signing.pub is public and committed)
 morphe-signing.key
 *.bks
 *.p12
