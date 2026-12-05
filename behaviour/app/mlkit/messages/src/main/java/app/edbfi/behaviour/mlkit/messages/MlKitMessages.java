@@ -4,8 +4,8 @@ package app.edbfi.behaviour.mlkit.messages;
 /**
  * What Sync tells the user when Google's ML Kit can't detect a text's language or read text from an image, and when
  * Translate all ends. Sync's language detection and text recognition run in modules that Google Play services
- * supplies, so a phone without working Play services fails both; its translation models are bundled and download on
- * their own. Each message names the cause: Play services' status, then ML Kit's error.
+ * supplies, so a phone without working Play services fails both; its translation library is bundled, and downloads
+ * each language's model itself. Each message names the cause: Play services' status, then ML Kit's error.
  */
 public final class MlKitMessages {
     /** Google Play services' {@code ConnectionResult} codes. */
