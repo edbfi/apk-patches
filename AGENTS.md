@@ -55,8 +55,8 @@ All trees follow the naming and matching rules. Use the Reseam section for its l
 ## Commands
 
 - On the shared machine, run one build, patch run or test-device boot at a time. Coordinate with other agents.
-- `just check` runs the prek hooks, the release feed fixture and both bundle checks. `just build` builds both bundles. Each tree's
-  section names its own recipes. Run `./gradlew` from the corresponding tree.
+- `just check` runs the prek hooks, the release feed fixture and both bundle checks. `just build` builds both
+  bundles. Each tree's section names its own recipes. Run `./gradlew` from the corresponding tree.
 - Morphe reads `githubPackagesUsername` and `githubPackagesPassword` from `~/.gradle/gradle.properties`.
   Use a classic PAT with only `read:packages`. Morphe runs its Gradle daemon on JDK 25
   (`gradle/gradle-daemon-jvm.properties` in `ecosystems/morphe/`); point `org.gradle.java.installations.paths` there at a JDK 25
@@ -264,8 +264,8 @@ All trees follow the naming and matching rules. Use the Reseam section for its l
   nothing is copied from them.
 - The bundles share one [SemVer](https://semver.org/) version. Publish a GitHub release from main tagged `vX.Y.Z`.
   The release workflow builds and signs the assets and pushes Morphe's feed,
-  `patches-bundle.json` at the root of main, with a deploy key. Never edit that file by hand. Never move, delete
-  or reuse a tag. Fix a bad release with a new one.
+  `patches-bundle.json` at the root of main, with a deploy key. Never edit that file by hand. During Morphe key rotation, the feed keeps the previous
+  release’s public key until a release publishes the new one. Never move, delete or reuse a tag. Fix a bad release with a new one.
 - Until v1.0.0, releases also attach `.github/release/patches-bundle.json` for existing ReVanced Manager users.
   It points to the archived v0.4.0 bundle and signature.
 - Bump from all commits since the last tag, whichever tree they touch: breaking → major (minor while the version is
