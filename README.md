@@ -22,8 +22,9 @@
 Install the [Morphe release](#morphe-manager) or build the [Reseam preview](#reseam-preview) locally.
 
 > [!IMPORTANT]
-> **The edbfi patches for ReVanced are deprecated.** Fixes and new patches go to Morphe and Reseam.
-> Releases will continue to include the frozen `.rvp` and its Manager feed until the bundle is retired.
+> **The edbfi patches for ReVanced are retired.** The last bundle is in
+> [v0.4.0](https://github.com/edbfi/apk-patches/releases/tag/v0.4.0). Until v1.0.0, the ReVanced Manager feed in
+> each release points to that bundle.
 > To keep your app data and Reddit login when you switch, follow the [update instructions](#install).
 > Earlier bundles remain in [Releases](https://github.com/edbfi/apk-patches/releases), with
 > [archived installation instructions](https://github.com/edbfi/apk-patches/blob/v0.4.0/README.md#install).
@@ -190,7 +191,7 @@ The last command needs the [GitHub CLI](https://cli.github.com).
 Both forms ask which bundle you patched with and need a log; the form says where to find it.
 
 Report problems with the managers, CLIs or their own patches to the upstream project:
-[Morphe](https://github.com/MorpheApp), [Reseam](https://github.com/Reseam) or [ReVanced](https://github.com/ReVanced).
+[Morphe](https://github.com/MorpheApp) or [Reseam](https://github.com/Reseam).
 
 ## Request a patch
 

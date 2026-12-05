@@ -1,7 +1,7 @@
 # Agent instructions
 
-Patches by edbfi for several Android apps. The independent Gradle builds in `revanced/`, `morphe/` and `reseam/`
-produce `patches-<version>.rvp`, `patches-<version>.mpp` and `edbfi-patches.reseam`. Each has its own code, extensions
+Patches by edbfi for several Android apps. The independent Gradle builds in `morphe/` and `reseam/`
+produce `patches-<version>.mpp` and `edbfi-patches.reseam`. Each has its own code, extensions
 and tests. Morphe and Reseam share `catalog/`, which lists what each app's patches are and do, and the app pages made
 from it; the release is shared too.
 CI comes from [edbfi-ci](https://github.com/edbfi/edbfi-ci); its rules apply here. `CLAUDE.md` is a symlink to this
@@ -13,10 +13,10 @@ file.
   relative to the tree.
 - At the root are `catalog/<app>.toml`, `docs/<app>.md` made from it,
   `behaviour/` for code Morphe and Reseam both compile,
-  `keys/release-signing.asc` for the ReVanced and Morphe GPG key, `scripts/` for the catalog, the release and REA,
+  `keys/release-signing.asc` for the Morphe GPG key, `scripts/` for the catalog, the release and REA,
   `justfile`, and `.github/`.
-- ReVanced and Morphe each load their bundles into a shared class loader. A bundle file with a conflicting path can be
-  read in place of ours. Both trees use `edbfi` in resource and extension paths, checked by `PatchMetadataTest`.
+- Morphe loads bundles into a shared class loader. A bundle file with a conflicting path can be
+  read in place of ours. Morphe uses `edbfi` in resource and extension paths, checked by `PatchMetadataTest`.
 
 ## Local files
 
@@ -24,8 +24,8 @@ file.
   `inputs/<name>-<version>/` for downloads, one version per directory; `decompiled/<app>-<version>/`;
   `repos/` for other projects' clones; `tools/<purpose>/` for our scripts; `evidence/<feature>/`;
   `releases/<version>/` for release assets and notes; and `archive/` for finished work. `<app>` is as in its
-  package dir; `<name>` is `<app>` for our apps and the project's repo name otherwise (`revanced-manager`).
-  `just revanced-patch`, `just morphe-patch` and `just reseam-patch` write to the current checkout’s `tmp/out/`.
+  package dir; `<name>` is `<app>` for our apps and the project's repo name otherwise (`morphe-desktop`).
+  `just morphe-patch` and `just reseam-patch` write to the current checkout’s `tmp/out/`.
   Device-test skills write to `tmp/device-test/<run>/`.
 - Fetch an APK yourself with `agent-browser`, which runs cloakbrowser for Cloudflare's check, from APKMirror,
   APKPure or a similar site.
@@ -39,28 +39,27 @@ All trees follow the naming and matching rules. Use the Reseam section for its l
   on. `PatchMetadataTest` checks these and that names are unique per app.
 - Match on stable facts: strings, types, access flags, opcodes. Use an obfuscated name only when nothing stable
   exists, and say so in a comment.
-- In ReVanced and Morphe, put substantial injected logic in extension Java and call it from smali.
-- Resolve and check every target before editing. In ReVanced and Morphe, throw `PatchException` for missing or
-  ambiguous matches. ReVanced CLI can still write the APK after a failed patch, so validate before the first edit.
-  Keep shared hooks inert until a feature enables them.
+- In Morphe, put substantial injected logic in extension Java and call it from smali.
+- Resolve and check every target before editing. In Morphe, throw `PatchException` for missing or
+  ambiguous matches. Keep shared hooks inert until a feature enables them.
 - Helpers are `internal`; only patches are public.
-- In ReVanced and Morphe, a patch lives in `patches/src/main/kotlin/app/edbfi/patches/<app>/<area>/<feature>/`.
+- In Morphe, a patch lives in `patches/src/main/kotlin/app/edbfi/patches/<app>/<area>/<feature>/`.
   `<app>` is a short lowercase name such as `syncforreddit`. Group features by area (`ads`, `api`, `layout`, `misc`).
   Put resources in `patches/src/main/resources/edbfi/<app>/<feature>/` and shared code in `patches/…/patches/shared/`.
-- In ReVanced and Morphe, Java that runs inside an app goes in `extensions/<app>/`, package
+- In Morphe, Java that runs inside an app goes in `extensions/<app>/`, package
   `app.edbfi.extension.<app>`, with compile-only stubs of the app's classes in its `stub/` subproject. Add it with
-  the first patch that needs it, name its file with the plugin's `extension { name }` as each tree says, and keep
-  kotlin-stdlib out of its runtime classpath. A tree's extension modules share its `extensions/proguard-rules.pro`
+  the first patch that needs it, name its file with the plugin's `extension { name }` as described below, and keep
+  kotlin-stdlib out of its runtime classpath. The extension modules share `extensions/proguard-rules.pro`
   and `build.gradle.kts`'s `android.library apply false`; building them needs an Android SDK (`ANDROID_HOME`).
 
 ## Commands
 
 - On the shared machine, run one build, patch run or test-device boot at a time. Coordinate with other agents.
-- `just check` runs the prek hooks and the three bundle checks. `just build` builds all three bundles. Each tree's
+- `just check` runs the prek hooks, the release feed fixture and both bundle checks. `just build` builds both bundles. Each tree's
   section names its own recipes. Run `./gradlew` from the corresponding tree.
-- ReVanced and Morphe read `githubPackagesUsername` and `githubPackagesPassword` from `~/.gradle/gradle.properties`.
-  Use a classic PAT with only `read:packages`. Both run their Gradle daemon on JDK 25
-  (`gradle/gradle-daemon-jvm.properties` in each tree); point `org.gradle.java.installations.paths` there at a JDK 25
+- Morphe reads `githubPackagesUsername` and `githubPackagesPassword` from `~/.gradle/gradle.properties`.
+  Use a classic PAT with only `read:packages`. Morphe runs its Gradle daemon on JDK 25
+  (`gradle/gradle-daemon-jvm.properties` in `morphe/`); point `org.gradle.java.installations.paths` there at a JDK 25
   that Gradle doesn't find by itself, such as Homebrew's.
 
 ## Test device
@@ -69,13 +68,10 @@ All trees follow the naming and matching rules. Use the Reseam section for its l
   [Redroid](https://github.com/remote-android/redroid-doc) (no VM or KVM) and connects adb on loopback.
   Use `ANDROID_SERIAL=127.0.0.1:5600`. Agents share it and take turns.
   `just device-reset` deletes it and its data, the owner's login included: run it only when the owner asks.
-- Test a bundle on it with the device-test skill for its ecosystem: `revanced-device-test` or `morphe-device-test`.
-  All three patch recipes call `just test-keystore` to create or reuse the main checkout’s `tmp/test-signing.p12`.
+- Test the Morphe bundle on it with `morphe-device-test`.
+  Both patch recipes call `just test-keystore` to create or reuse the main checkout’s `tmp/test-signing.p12`.
   On upgrade it imports the key from `tmp/test-signing.keystore` (BKS), compares certificates and keeps the original.
-  The PKCS#12 alias is `edbfi-test`, with store and entry password `edbfi-local-test`. ReVanced CLI needs a BKS
-  copy, which its recipe creates temporarily with the same credentials. For ReVanced Manager, source
-  `scripts/test-signing.sh` in Bash and run `export_revanced_keystore "$(just test-keystore)" "$scratch/test.bks"`
-  in a private scratch directory. Import the BKS with the same alias and password, then delete the copy.
+  The PKCS#12 alias is `edbfi-test`, with store and entry password `edbfi-local-test`.
   Verify the APK certificate against the installed copy before updating with `adb install -r`.
 - The host kernel needs binderfs and PSI; where PSI is off by default, boot with `psi=1`. On arm64 Linux, use a
   native `adb` on `PATH`, not the SDK's x86_64 one.
@@ -208,8 +204,7 @@ All trees follow the naming and matching rules. Use the Reseam section for its l
 - `morphe/patches` and each Reseam app patch module whose patches call a `patch/` leaf add its `src/main/java` as a
   source folder. `morphe/patches` and one of those Reseam modules also add its `src/test/java`, so both checks run its
   JUnit 4 tests (Morphe's through the vintage engine). Patches call it directly, without an extension or `@Export`.
-- Move logic into `behaviour/` with its tests unchanged, and delete each edition's own copy in the same PR. ReVanced's
-  frozen copy stays until ReVanced is deleted.
+- Move logic into `behaviour/` with its tests unchanged, and delete each edition's own copy in the same PR.
 - After changing `AppToken`, load rif's front page logged out on a fresh install of each edition. After changing
   `OAuthRedirect` or `AppTokenClient`, as a guest in each app and edition, check through a proxy that a fresh install
   loads the front page with one token POST to www.reddit.com/api/v1/access_token carrying Basic of the client ID option
@@ -262,33 +257,21 @@ All trees follow the naming and matching rules. Use the Reseam section for its l
 ## Commits and releases
 
 - Conventional Commits with a DCO sign-off (`git commit -s`), through a PR. Scope a change to one app's patches with
-  its ecosystem and app, `<ecosystem>-<app>` (`fix(morphe-syncforreddit): …`, `feat(revanced-rifisfun): …`), a change
-  to a whole tree with `revanced`, `morphe` or `reseam`, and the rest by area (`behaviour`, `catalog`, `ci`, `rea`,
+  its ecosystem and app, `<ecosystem>-<app>` (`fix(morphe-syncforreddit): …`, `feat(reseam-rifisfun): …`), a change
+  to a whole tree with `morphe` or `reseam`, and the rest by area (`behaviour`, `catalog`, `ci`, `rea`,
   `docs`).
 - New source files carry `SPDX-License-Identifier: AGPL-3.0-or-later`. Other patch repos are reference only:
   nothing is copied from them.
 - The bundles share one [SemVer](https://semver.org/) version. Publish a GitHub release from main tagged `vX.Y.Z`.
-  The release workflow builds and signs the assets, attaches ReVanced's feed, and pushes Morphe's feed,
+  The release workflow builds and signs the assets and pushes Morphe's feed,
   `patches-bundle.json` at the root of main, with a deploy key. Never edit that file by hand. Never move, delete
   or reuse a tag. Fix a bad release with a new one.
-- While releases include the frozen `.rvp`, the release workflow adds the ReVanced deprecation notice and migration
-  link to the release notes and Manager feeds.
+- Until v1.0.0, releases also attach `.github/release/patches-bundle.json` for existing ReVanced Manager users.
+  It points to the archived v0.4.0 bundle and signature.
 - Bump from all commits since the last tag, whichever tree they touch: breaking → major (minor while the version is
   `0.y.z`), `feat` → minor, `fix` or `perf` → patch. A release sets the same version on each bundle. A change is
   breaking when users must act on it: a removed or renamed patch or option, or a
   dropped app version. Mark it with `!`.
-
-## ReVanced (`revanced/`)
-
-This edition is deprecated. Keep its patches and dependencies frozen until the breaking release that removes it.
-
-- ReVanced Patcher v22 API only: `bytecodePatch`/`resourcePatch` with `apply {}` and declarative method matchers,
-  never `execute {}` or `fingerprint {}`. A feature's matchers go in `Matchers.kt` beside its `<Feature>Patch.kt`.
-- Each patch's `compatibleWith` names the package and the versions it was tested on.
-- An extension's file is `extensions/edbfi/<app>.rve`.
-- `just revanced-check` lints, tests and builds the bundle; `just revanced-build` builds
-  `revanced/patches/build/libs/patches-<version>.rvp`. `just revanced-patch <apk>` applies it with the pinned
-  revanced-cli into `tmp/out/`, signed with the shared test key.
 
 ## Morphe (`morphe/`)
 

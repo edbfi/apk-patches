@@ -1,8 +1,6 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 set shell := ["bash", "-euo", "pipefail", "-c"]
 
-cli_version := "6.0.0"
-cli_sha256 := "c25549bc17d59d2eb94fa5f86e60e9b77a02772ca88f7050f8f1276f923a9958"
 # The Morphe CLI morphe-patch runs. The release workflow reads these two to check the Morphe bundle's signature with
 # Morphe's own verifier.
 morphe_cli_version := "2.2.0"
@@ -31,43 +29,13 @@ aosp_test_cert_sha256 := "a4384ba815b9499a5ce349b4e33c1755278873fe2eac150a068823
 default:
     @just --list
 
-# Run what CI runs: the prek hooks, then lint, test and build each bundle
-check: && revanced-check morphe-check reseam-check
+# Run the local checks that CI runs, including the offline release-feed fixture
+check: && morphe-check reseam-check
     prek run --all-files --hook-stage manual
+    bash scripts/tests/release-feeds.sh
 
 # Build every bundle
-build: revanced-build morphe-build reseam-build
-
-# Lint, test and build the ReVanced bundle
-revanced-check:
-    cd revanced && ./gradlew check :patches:buildAndroid
-
-# Build revanced/patches/build/libs/patches-<version>.rvp
-revanced-build:
-    cd revanced && ./gradlew :patches:buildAndroid
-
-# Apply the locally built ReVanced bundle to an APK with revanced-cli; the result lands in tmp/out/
-[positional-arguments]
-revanced-patch apk *args: revanced-build
-    #!/usr/bin/env bash
-    set -euo pipefail
-    apk=$1
-    shift
-    cli=$(just _revanced-cli)
-    # The aapt2 inside the CLI is x86_64-only: on arm64 Linux it runs under qemu-user-binfmt.
-    if [[ "$(uname -sm)" == "Linux aarch64" ]]; then export QEMU_LD_PREFIX=/usr/x86_64-linux-gnu; fi
-    version=$(sed -n 's/^version=//p' revanced/gradle.properties)
-    mkdir -p tmp/out
-    keystore=$(just test-keystore)
-    source scripts/test-signing.sh
-    scratch=$(mktemp -d)
-    trap 'rm -rf "$scratch"' EXIT
-    export_revanced_keystore "$keystore" "$scratch/revanced.bks"
-    # -b: a local build is unsigned, so skip signature verification.
-    nice -n 10 "${JAVA_HOME:+$JAVA_HOME/bin/}java" -jar "$cli" patch -b -p "revanced/patches/build/libs/patches-$version.rvp" \
-        --keystore "$scratch/revanced.bks" --keystore-password "$test_key_password" \
-        --keystore-entry-alias "$test_key_alias" --keystore-entry-password "$test_key_password" \
-        -o "tmp/out/$(basename "$apk" .apk)-patched.apk" "$@" "$apk"
+build: morphe-build reseam-build
 
 # Lint, test and build the Morphe bundle
 morphe-check:
@@ -111,10 +79,6 @@ test-keystore:
 _bcprov:
     @just _fetch "https://repo.maven.apache.org/maven2/org/bouncycastle/bcprov-jdk18on/{{ bcprov_version }}/bcprov-jdk18on-{{ bcprov_version }}.jar" ".tools/bcprov-{{ bcprov_version }}.jar" {{ bcprov_sha256 }}
     @realpath ".tools/bcprov-{{ bcprov_version }}.jar"
-
-_revanced-cli:
-    @just _fetch "https://github.com/ReVanced/revanced-cli/releases/download/v{{ cli_version }}/revanced-cli-{{ cli_version }}-all.jar" ".tools/revanced-cli-{{ cli_version }}-all.jar" {{ cli_sha256 }}
-    @realpath ".tools/revanced-cli-{{ cli_version }}-all.jar"
 
 # Build the unsigned Reseam bundle with the pinned release CLI and SDK
 reseam-build version="0.0.0":
@@ -238,6 +202,7 @@ device:
     # Without PSI, Android's low-memory killer exits and every app start stalls on it.
     [[ -e /proc/pressure/memory ]] || { echo "PSI is off: boot the kernel with psi=1." >&2; exit 1; }
     # An existing device keeps the image and boot arguments it was created with; device-reset applies new ones.
+    # Keep the container name and data path so the owner's existing login survives.
     if docker container inspect revanced-device >/dev/null 2>&1; then
         docker update --cpus={{ device_cpus }} revanced-device >/dev/null
         docker start revanced-device >/dev/null

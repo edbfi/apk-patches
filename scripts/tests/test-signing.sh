@@ -33,12 +33,6 @@ test "$(bash scripts/test-keystore.sh "$root/fresh")" = "$fresh"
 sha256sum -c "$root/fresh.sha256"
 pkcs12=(-storetype PKCS12 -storepass "$test_key_password" -alias "$test_key_alias")
 test_keytool -exportcert -keystore "$fresh" "${pkcs12[@]}" > "$root/original.der"
-export_revanced_keystore "$fresh" "$root/revanced.bks"
-bks_keytool -certreq -keystore "$root/revanced.bks" -storetype BKS -storepass "$test_key_password" \
-    -alias "$test_key_alias" >/dev/null
-bks_keytool -exportcert -keystore "$root/revanced.bks" -storetype BKS -storepass "$test_key_password" \
-    -alias "$test_key_alias" > "$root/revanced.der"
-cmp "$root/original.der" "$root/revanced.der"
 
 mkdir -p "$root/migrate"
 legacy=$root/migrate/test-signing.keystore

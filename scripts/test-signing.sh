@@ -8,17 +8,11 @@ test_keytool() {
     "${JAVA_HOME:+$JAVA_HOME/bin/}keytool" "$@"
 }
 
-# Pin the provider only needed to read the old BKS format or write it for ReVanced.
+# The legacy BKS keystore needs the pinned provider for migration.
 bks_keytool() {
     local provider
     provider=$(just _bcprov) || return 1
     test_keytool "$@" -providerclass org.bouncycastle.jce.provider.BouncyCastleProvider -providerpath "$provider"
-}
-
-export_revanced_keystore() {
-    bks_keytool -importkeystore -noprompt -srckeystore "$1" -srcstoretype PKCS12 \
-        -srcstorepass "$test_key_password" -srcalias "$test_key_alias" -destkeystore "$2" \
-        -deststoretype BKS -deststorepass "$test_key_password" -destkeypass "$test_key_password" >&2
 }
 
 check_signer_digest() {
