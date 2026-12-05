@@ -20,7 +20,7 @@ plugins {
 }
 
 // The plugin adds the same GitHub Packages repository for the patcher, reading gpr.user and gpr.key (or GITHUB_ACTOR
-// and GITHUB_TOKEN). Point it at the properties the ReVanced build reads instead, so one pair serves both.
+// and GITHUB_TOKEN). Use the same credentials as pluginManagement above.
 dependencyResolutionManagement {
     repositories.withType<MavenArtifactRepository>().configureEach {
         if (url.host == "maven.pkg.github.com") {

@@ -23,7 +23,7 @@ morphe-signing.key
 *.keystore
 *.jks
 
-# rea install (just setup-rea) and local tools (just revanced-patch, just device)
+# rea install (just setup-rea) and local tools (just morphe-patch, just device)
 /.rea/install/
 /.tools/
 
