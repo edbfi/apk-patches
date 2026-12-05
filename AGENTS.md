@@ -11,7 +11,7 @@ file.
 
 - Each bundle tree has its own Gradle wrapper and configuration. Paths in Patches and in each tree's section are
   relative to the tree.
-- At the root are `catalog/<app>.toml`, `docs/<app>.md` made from it and `docs/revanced/` for ReVanced's pages,
+- At the root are `catalog/<app>.toml`, `docs/<app>.md` made from it,
   `behaviour/` for code Morphe and Reseam both compile,
   `keys/release-signing.asc` for the ReVanced and Morphe GPG key, `scripts/` for the catalog, the release and REA,
   `justfile`, and `.github/`.
@@ -165,8 +165,8 @@ All trees follow the naming and matching rules. Use the Reseam section for its l
 - Docs hold only what the code can't say: this file, `README.md` and `docs/` for users, and short comments next to
   the code they explain. No reports, plans or notes in the repo: evidence goes in the PR body.
 - When a fact changes, fix or delete every other statement of it; never append history.
-- `README.md` lists each app in Supported apps: its name, its package, and a column per ecosystem that links the
-  app's page, named by its number of patches, or holds `—` where the bundle has none. It also holds what all apps
+- `README.md` lists each app in Supported apps: its name, its package, and a column each for Morphe and Reseam that links
+  the app's page, named by its number of patches, or holds `—` where the bundle has none. It also holds what all apps
   share, such as Install for each manager and CLI.
 - Morphe and Reseam share one page per app, `docs/<app>.md` (`<app>` as in its package dir), which
   `python3 scripts/catalog/render.py` writes from `catalog/<app>.toml`; never edit it by hand. Its top holds what both
@@ -174,8 +174,6 @@ All trees follow the naming and matching rules. Use the Reseam section for its l
   text (what options are for, not their defaults) and Known issues (bold symptom, then cause; deleted once fixed).
   Each edition's differences, own options text, notes and known issues go in its collapsed section.
   A prek hook fails on a stale page.
-- ReVanced keeps a page per app, `docs/revanced/<app>.md`: Tested version, Patches, Options and Known issues, checked
-  by its `ReadmeTest`.
 - Use `Compatible version` for Reseam until the build has runtime evidence for every listed version.
 - Keep the product name "edbfi patches" (`apk-patches` for the repository). Morphe's NOTICE forbids "Morphe" in a
   project, bundle or product name; secondary wording such as "for use with Morphe" is fine.
@@ -273,6 +271,8 @@ All trees follow the naming and matching rules. Use the Reseam section for its l
   The release workflow builds and signs the assets, attaches ReVanced's feed, and pushes Morphe's feed,
   `patches-bundle.json` at the root of main, with a deploy key. Never edit that file by hand. Never move, delete
   or reuse a tag. Fix a bad release with a new one.
+- While releases include the frozen `.rvp`, the release workflow adds the ReVanced deprecation notice and migration
+  link to the release notes and Manager feeds.
 - Bump from all commits since the last tag, whichever tree they touch: breaking → major (minor while the version is
   `0.y.z`), `feat` → minor, `fix` or `perf` → patch. A release sets the same version on each bundle. A change is
   breaking when users must act on it: a removed or renamed patch or option, or a
@@ -280,11 +280,12 @@ All trees follow the naming and matching rules. Use the Reseam section for its l
 
 ## ReVanced (`revanced/`)
 
+This edition is deprecated. Keep its patches and dependencies frozen until the breaking release that removes it.
+
 - ReVanced Patcher v22 API only: `bytecodePatch`/`resourcePatch` with `apply {}` and declarative method matchers,
   never `execute {}` or `fingerprint {}`. A feature's matchers go in `Matchers.kt` beside its `<Feature>Patch.kt`.
 - Each patch's `compatibleWith` names the package and the versions it was tested on.
 - An extension's file is `extensions/edbfi/<app>.rve`.
-- Its app pages are `docs/revanced/<app>.md`, and its README column is ReVanced.
 - `just revanced-check` lints, tests and builds the bundle; `just revanced-build` builds
   `revanced/patches/build/libs/patches-<version>.rvp`. `just revanced-patch <apk>` applies it with the pinned
   revanced-cli into `tmp/out/`, signed with the shared test key.
