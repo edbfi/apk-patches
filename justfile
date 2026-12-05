@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 set shell := ["bash", "-euo", "pipefail", "-c"]
 
-mod morphe "ecosystems/morphe/justfile"
-mod reseam "ecosystems/reseam/justfile"
+mod morphe "ecosystems/morphe/recipes.just"
+mod reseam "ecosystems/reseam/recipes.just"
 
 alias morphe-build := morphe::build
 alias morphe-check := morphe::check

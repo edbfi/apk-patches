@@ -185,8 +185,8 @@ jobs:
           [[ "$actual" == "$EXPECTED_SHA256" ]] || { echo "::error::sha256 $actual, build reported $EXPECTED_SHA256"; exit 1; }
           bash ecosystems/morphe/scripts/morphe-sign.sh attach "$mpp" "$SIGNATURE"
           # The morphe-desktop jar the justfile pins bundles Morphe's verifier.
-          cli_version="$(sed -n 's/^morphe_cli_version := "\(.*\)"$/\1/p' ecosystems/morphe/justfile)"
-          cli_sha256="$(sed -n 's/^morphe_cli_sha256 := "\(.*\)"$/\1/p' ecosystems/morphe/justfile)"
+          cli_version="$(sed -n 's/^morphe_cli_version := "\(.*\)"$/\1/p' ecosystems/morphe/recipes.just)"
+          cli_sha256="$(sed -n 's/^morphe_cli_sha256 := "\(.*\)"$/\1/p' ecosystems/morphe/recipes.just)"
           jar="$RUNNER_TEMP/morphe-desktop-$cli_version-all.jar"
           curl -fsSL --retry 3 -o "$jar" \
             "https://github.com/MorpheApp/morphe-desktop/releases/download/v$cli_version/morphe-desktop-$cli_version-all.jar"
