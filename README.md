@@ -86,7 +86,7 @@ Download `morphe-desktop-<version>-all.jar` from
 [Morphe desktop's releases](https://github.com/MorpheApp/morphe-desktop/releases), then:
 
 ```sh
-java -jar morphe-desktop-*-all.jar patch -p https://github.com/edbfi/apk-patches app.apk
+java -jar morphe-desktop-<version>-all.jar patch -p https://github.com/edbfi/apk-patches app.apk
 ```
 
 - For an update, pass the original APK keystore with `--keystore`, `--keystore-entry-alias` and its matching
