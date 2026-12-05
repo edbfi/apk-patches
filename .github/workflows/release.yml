@@ -308,7 +308,7 @@ jobs:
           printf '%s  %s\n' "$MPP_SHA256" "$mpp" | sha256sum -c --quiet -
           gh attestation verify "$mpp" --repo "$GH_REPO" --bundle "$mpp_sigstore"
           # The keys and the VirusTotal script come from the released commit, which verify found on main.
-          for file in keys/release-signing.asc keys/morphe-signing.pub scripts/release/release-virustotal.sh; do
+          for file in keys/release-signing.asc keys/morphe-signing.pub scripts/release-virustotal.sh; do
             gh api -H 'Accept: application/vnd.github.raw' \
               "repos/$GH_REPO/contents/$file?ref=$GITHUB_SHA" > "$RUNNER_TEMP/$(basename "$file")"
           done
