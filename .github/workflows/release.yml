@@ -240,6 +240,8 @@ jobs:
           retention-days: 7
           if-no-files-found: error
 
+  # Attach the archived feed independently so an upload failure cannot block the maintained releases.
+  # The latest-release download may return 404 until this attachment is uploaded.
   legacy-feed:
     needs: [verify, ci]
     if: startsWith(needs.verify.outputs.version, '0.')

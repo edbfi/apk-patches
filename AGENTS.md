@@ -55,7 +55,7 @@ All trees follow the naming and matching rules. Use the Reseam section for its l
 ## Commands
 
 - On the shared machine, run one build, patch run or test-device boot at a time. Coordinate with other agents.
-- `just check` runs the prek hooks and both bundle checks. `just build` builds both bundles. Each tree's
+- `just check` runs the prek hooks, the release feed fixture and both bundle checks. `just build` builds both bundles. Each tree's
   section names its own recipes. Run `./gradlew` from the corresponding tree.
 - Morphe reads `githubPackagesUsername` and `githubPackagesPassword` from `~/.gradle/gradle.properties`.
   Use a classic PAT with only `read:packages`. Morphe runs its Gradle daemon on JDK 25

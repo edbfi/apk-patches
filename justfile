@@ -193,7 +193,6 @@ _reseam-cli:
     echo "$cli"
 
 # Start the test device (Android 15 in Docker) and connect adb to it on loopback
-# Keep the container name and data path so the owner's existing login survives.
 device:
     #!/usr/bin/env bash
     set -euo pipefail
@@ -203,6 +202,7 @@ device:
     # Without PSI, Android's low-memory killer exits and every app start stalls on it.
     [[ -e /proc/pressure/memory ]] || { echo "PSI is off: boot the kernel with psi=1." >&2; exit 1; }
     # An existing device keeps the image and boot arguments it was created with; device-reset applies new ones.
+    # Keep the container name and data path so the owner's existing login survives.
     if docker container inspect revanced-device >/dev/null 2>&1; then
         docker update --cpus={{ device_cpus }} revanced-device >/dev/null
         docker start revanced-device >/dev/null
