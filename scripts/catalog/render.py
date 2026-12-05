@@ -13,8 +13,8 @@ from catalog import ECOSYSTEMS, LABELS, ROOT, App, CatalogError, apps, resolve
 
 DOCS = ROOT / "docs"
 INSTALL = {
-    "morphe": "[Morphe Manager](../README.md#morphe-manager), [Morphe CLI](../README.md#morphe-cli)",
-    "reseam": "[Reseam preview](../README.md#reseam-preview)",
+    "morphe": "[Morphe Manager](install/morphe.md#morphe-manager), [Morphe CLI](install/morphe.md#morphe-cli)",
+    "reseam": "[Reseam preview](install/reseam.md)",
 }
 
 

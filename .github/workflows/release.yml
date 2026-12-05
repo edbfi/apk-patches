@@ -97,7 +97,7 @@ jobs:
         with: { cache-disabled: true }
       # No signing key here, so the Gradle plugin leaves the bundle unsigned; morphe-sign signs it.
       - run: ./gradlew --no-build-cache "-Pversion=$VERSION" check :patches:buildAndroid
-        working-directory: morphe
+        working-directory: ecosystems/morphe
         env:
           ORG_GRADLE_PROJECT_githubPackagesUsername: ${{ github.actor }}
           ORG_GRADLE_PROJECT_githubPackagesPassword: ${{ github.token }}
@@ -105,7 +105,7 @@ jobs:
         name: Check the bundle
         run: |
           set -euo pipefail
-          mpp="morphe/patches/build/libs/patches-$VERSION.mpp"
+          mpp="ecosystems/morphe/patches/build/libs/patches-$VERSION.mpp"
           unzip -l "$mpp" classes.dex >/dev/null || { echo "::error::$mpp is not a readable zip holding classes.dex"; exit 1; }
           # Unsigned: the zip ends with its end of central directory record and an empty comment.
           [[ "$(tail -c 22 "$mpp" | od -An -tx1 | tr -d ' \n')" =~ ^504b0506[0-9a-f]{32}0000$ ]] ||
@@ -137,7 +137,7 @@ jobs:
           GH_REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
-          for file in scripts/morphe-sign.sh morphe/morphe-signing.pub; do
+          for file in ecosystems/morphe/scripts/morphe-sign.sh keys/morphe-signing.pub; do
             gh api -H 'Accept: application/vnd.github.raw' \
               "repos/$GH_REPO/contents/$file?ref=$GITHUB_SHA" > "$RUNNER_TEMP/$(basename "$file")"
           done
@@ -183,15 +183,15 @@ jobs:
           mpp="$RUNNER_TEMP/mpp/patches-$VERSION.mpp"
           actual="$(sha256sum "$mpp" | cut -d' ' -f1)"
           [[ "$actual" == "$EXPECTED_SHA256" ]] || { echo "::error::sha256 $actual, build reported $EXPECTED_SHA256"; exit 1; }
-          bash scripts/morphe-sign.sh attach "$mpp" "$SIGNATURE"
-          # The morphe-desktop jar the justfile pins bundles Morphe's verifier.
-          cli_version="$(sed -n 's/^morphe_cli_version := "\(.*\)"$/\1/p' justfile)"
-          cli_sha256="$(sed -n 's/^morphe_cli_sha256 := "\(.*\)"$/\1/p' justfile)"
+          bash ecosystems/morphe/scripts/morphe-sign.sh attach "$mpp" "$SIGNATURE"
+          # The morphe-desktop jar pinned in recipes.just contains Morphe's verifier.
+          cli_version="$(sed -n 's/^morphe_cli_version := "\(.*\)"$/\1/p' ecosystems/morphe/recipes.just)"
+          cli_sha256="$(sed -n 's/^morphe_cli_sha256 := "\(.*\)"$/\1/p' ecosystems/morphe/recipes.just)"
           jar="$RUNNER_TEMP/morphe-desktop-$cli_version-all.jar"
           curl -fsSL --retry 3 -o "$jar" \
             "https://github.com/MorpheApp/morphe-desktop/releases/download/v$cli_version/morphe-desktop-$cli_version-all.jar"
           echo "$cli_sha256  $jar" | sha256sum -c --quiet -
-          java -cp "$jar" scripts/morphe-verify.java "$mpp" morphe/morphe-signing.pub
+          java -cp "$jar" ecosystems/morphe/scripts/morphe-verify.java "$mpp" keys/morphe-signing.pub
           mkdir candidate && cp "$mpp" candidate/
           { echo "artifact=mpp-$GITHUB_RUN_ATTEMPT"; echo "sha256=$(sha256sum "$mpp" | cut -d' ' -f1)"; } >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -308,7 +308,7 @@ jobs:
           printf '%s  %s\n' "$MPP_SHA256" "$mpp" | sha256sum -c --quiet -
           gh attestation verify "$mpp" --repo "$GH_REPO" --bundle "$mpp_sigstore"
           # The keys and the VirusTotal script come from the released commit, which verify found on main.
-          for file in keys/release-signing.asc morphe/morphe-signing.pub scripts/release-virustotal.sh; do
+          for file in keys/release-signing.asc keys/morphe-signing.pub scripts/release-virustotal.sh; do
             gh api -H 'Accept: application/vnd.github.raw' \
               "repos/$GH_REPO/contents/$file?ref=$GITHUB_SHA" > "$RUNNER_TEMP/$(basename "$file")"
           done
@@ -453,9 +453,9 @@ jobs:
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with: { distribution: temurin, java-version: "17" }
       - name: Download the pinned Reseam CLI
-        run: bash scripts/reseam-release.sh download "$RUNNER_TEMP/reseam"
+        run: bash ecosystems/reseam/scripts/reseam-release.sh download "$RUNNER_TEMP/reseam"
       - name: Build the unsigned bundle
-        working-directory: reseam
+        working-directory: ecosystems/reseam
         env:
           RESEAM_RELEASE_VERSION: ${{ needs.verify.outputs.version }}
           RESEAM_BIN: ${{ runner.temp }}/reseam
@@ -464,14 +464,14 @@ jobs:
         name: Verify catalog and record release artifact
         run: |
           set -euo pipefail
-          bundle=reseam/build/reseam/unsigned/edbfi-patches.reseam
+          bundle=ecosystems/reseam/build/reseam/unsigned/edbfi-patches.reseam
           python3 scripts/catalog/parity.py reseam "$bundle"
           sha256="$(sha256sum "$bundle" | cut -d' ' -f1)"
           printf 'artifact=reseam-unsigned-%s\nsha256=%s\n' "$GITHUB_RUN_ATTEMPT" "$sha256" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ${{ steps.bundle.outputs.artifact }}
-          path: reseam/build/reseam/unsigned/edbfi-patches.reseam
+          path: ecosystems/reseam/build/reseam/unsigned/edbfi-patches.reseam
           retention-days: 7
           if-no-files-found: error
 
@@ -494,7 +494,7 @@ jobs:
           set -euo pipefail
           [[ "$ARTIFACT" =~ ^reseam-unsigned-[0-9]+$ && "$SHA256" =~ ^[0-9a-f]{64}$ ]]
           gh api -H 'Accept: application/vnd.github.raw' \
-            "repos/$GH_REPO/contents/scripts/reseam-release.sh?ref=$GITHUB_SHA" > "$RUNNER_TEMP/reseam-release.sh"
+            "repos/$GH_REPO/contents/ecosystems/reseam/scripts/reseam-release.sh?ref=$GITHUB_SHA" > "$RUNNER_TEMP/reseam-release.sh"
           gh api -H 'Accept: application/vnd.github.raw' \
             "repos/$GH_REPO/contents/keys/reseam-signing.pub?ref=$GITHUB_SHA" > "$RUNNER_TEMP/reseam-signing.pub" || {
               echo '::error::Add the authorized Reseam publisher public key at keys/reseam-signing.pub before a Reseam release.'

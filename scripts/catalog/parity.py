@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """Check one ecosystem's built bundle, and the README's column for it, against catalog/.
 
-    parity.py morphe morphe/patches/build/catalog/morphe.json   # written by Morphe's CatalogExportTest
-    parity.py reseam reseam/build/reseam/unsigned/edbfi-patches.reseam
+    parity.py morphe ecosystems/morphe/patches/build/catalog/morphe.json   # written by Morphe's CatalogExportTest
+    parity.py reseam ecosystems/reseam/build/reseam/unsigned/edbfi-patches.reseam
 
 Only patches users see count: Morphe's named patches and Reseam's patches that aren't hidden.
 """
