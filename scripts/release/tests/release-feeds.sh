@@ -12,6 +12,14 @@ jq -e --arg url "$url" '
     (.description | contains("https://github.com/edbfi/apk-patches#install"))
 ' .github/release/patches-bundle.json >/dev/null
 
+# The two signing jobs read the same publisher key in different encodings.
+reseam_key=$(cat keys/reseam-signing.pub)
+morphe_hex=$(base64 --decode < keys/morphe-signing.pub | od -An -v -tx1 | tr -d '[:space:]')
+if [[ ! "$reseam_key" =~ ^[0-9a-f]{64}$ || "$morphe_hex" != "$reseam_key" ]]; then
+    echo "The Morphe and Reseam publisher public keys must match." >&2
+    exit 1
+fi
+
 # Morphe reads the feed from the previous release until the next one is published.
 # That feed can still carry the previous signing key during a rotation.
 jq -e '

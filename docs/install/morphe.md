@@ -54,9 +54,13 @@ java -jar morphe-desktop-VERSION-all.jar patch -p https://github.com/edbfi/apk-p
 The Morphe bundle is signed with the [public key](../../keys/release-signing.asc), fingerprint
 `7B40 A51F C15C 376F 09D1  6979 893C 92F2 3E64 7FC8`.
 
-**Morphe Manager** and the **Morphe CLI** check the `.mpp` they download and remember its key. They won't install a
-later release signed by another key without asking you. In Morphe Manager, the source's **Signed by** reads
-`bb0f 2749 5a09 70ea`.
+Morphe Manager and the CLI remember the signer of downloaded bundles. For v0.4.0, Manager's **Signed by** reads
+`bb0f 2749 5a09 70ea`. When upgrading to v0.5.0, re-add the source in Manager and verify the new signer
+`655a fbc8 7122 68b2`.
+
+Morphe CLI 2.2.0 refuses the changed signer. To update its pin, locate `patches/edbfi-apk-patches/` under the
+data root printed by the CLI. Replace its `signing.key` with a copy of `keys/morphe-signing.pub` from the v0.5.0
+tag. Retry the original command. The CLI will verify the downloaded bundle against the new key.
 
 To check a downloaded bundle yourself, download it and its `.asc` from a
 [release](https://github.com/edbfi/apk-patches/releases), and the [public key](../../keys/release-signing.asc), then:

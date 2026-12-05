@@ -336,12 +336,13 @@ guest installation for the cases below except where the owner checks logged-in b
   takes a major bump (minor on `0.y.z`), a `feat` takes a minor bump and a `fix` or `perf` takes a patch bump.
   Use `!` for changes requiring user action, including a removed or renamed patch or option, or a dropped app version.
   Publish from main tagged `vX.Y.Z`. Never move, delete or reuse a tag. Fix a bad release with a new one.
-- CI must pass on the tagged commit before either signing job. Morphe signs the unsigned bundle digest and puts
-  its Ed25519 signature in the zip comment. The release verifies the assembled bundle against
-  `keys/morphe-signing.pub` with Morphe's verifier and attests the signed bundle. Manager and the CLI verify
-  downloaded bundles and pin the source key. The release publishes the bundle with the detached GPG signature
-  `patches-<version>.mpp.asc`, which it checks against the public key in `keys/release-signing.asc`. The release
-  scans the Morphe bundle with VirusTotal and includes the result in its notes.
+- Both signing jobs use the same Ed25519 publisher key. CI must pass on the tagged commit before either signs.
+  Morphe signs the unsigned bundle digest and puts its Ed25519 signature in the zip comment.
+  The release verifies the assembled bundle against `keys/morphe-signing.pub` with Morphe's verifier and attests the
+  signed bundle. Manager and the CLI verify downloaded bundles and pin the source key. The release publishes the
+  bundle with the detached GPG signature `patches-<version>.mpp.asc`, which it checks against the public key in
+  `keys/release-signing.asc`. The release scans the Morphe bundle with VirusTotal and includes the result in its
+  notes.
 - After publishing the assets, the workflow uses a deploy key to update `patches-bundle.json` at the root of main
   with the tag-specific Morphe bundle download URL and the public key. Never edit it by hand. During Morphe key
   rotation, this feed keeps the previous release's public key until a release publishes the new one.
@@ -349,6 +350,6 @@ guest installation for the cases below except where the owner checks logged-in b
   ReVanced Manager users. The attachment is available at `releases/latest/download/patches-bundle.json` and points
   to the archived v0.4.0 bundle and its signature.
 - For each Reseam release, check the authorized publisher public key in `keys/reseam-signing.pub` at the release
-  tag. The release job verifies that `RESEAM_SIGNING_KEY_B64` matches it before signing, verifies the signed
+  tag. The release job verifies that `APK_PATCHES_PUBLISHER_KEY_B64` matches it before signing, verifies the signed
   bundle against that public key and attaches `edbfi-patches.reseam` and its source index `patches.json`.
   Manager reads the index at `releases/latest/download/patches.json`.
