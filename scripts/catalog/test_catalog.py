@@ -79,7 +79,10 @@ class CatalogTests(unittest.TestCase):
         note = {"ecosystems": ["morphe"], "title": "[Patches](#patches)", "text": "Steps."}
         self.app.data["note"] = [note]
         check(self.app)
-        self.assertIn("### &#91;Patches&#93;(#patches)", render(self.app))
+        self.assertIn("### &#91;Patches&#93;(&#35;patches)", render(self.app))
+        note["title"] = "Setup #"
+        check(self.app)
+        self.assertIn("## Setup &#35;", render(self.app))
         note["title"] = "###"
         with self.assertRaisesRegex(CatalogError, "empty anchor"):
             check(self.app)

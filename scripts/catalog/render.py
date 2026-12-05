@@ -19,7 +19,7 @@ INSTALL = {
 
 
 # Character references keep literal data out of both the table and inline Markdown parsers.
-CELL_ESCAPES = {ord(c): f"&#{ord(c)};" for c in "\\|`*_[]<>&~"}
+CELL_ESCAPES = {ord(c): f"&#{ord(c)};" for c in "\\|`*_[]<>&~#"}
 
 
 def cell(text: str) -> str:
