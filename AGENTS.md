@@ -55,6 +55,7 @@ All trees follow the naming and matching rules. Use the Reseam section for its l
 
 ## Commands
 
+- On the shared machine, run one build, patch run or test-device boot at a time. Coordinate with other agents.
 - `just check` runs the prek hooks and the three bundle checks. `just build` builds all three bundles. Each tree's
   section names its own recipes. Run `./gradlew` from the corresponding tree.
 - ReVanced and Morphe read `githubPackagesUsername` and `githubPackagesPassword` from `~/.gradle/gradle.properties`.
