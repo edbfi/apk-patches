@@ -8,8 +8,8 @@ junit = "4.13.2"
 # Runs the JUnit 4 tests of behaviour/patch/ on the JUnit Platform that kotlin("test") brings, 1.10.1.
 junit-vintage = "6.1.3"
 org-json = "20260814"
-# Sync 23033 ships this OkHttp; its extension tests drive a network interceptor with it.
-okhttp = "5.0.0-alpha.8"
+# Used by Sync's extension tests. The patched app uses its own OkHttp.
+okhttp = "5.5.1"
 
 [libraries]
 junit = { module = "junit:junit", version.ref = "junit" }
