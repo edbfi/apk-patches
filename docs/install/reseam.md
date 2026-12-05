@@ -36,7 +36,7 @@ Install `patched.apk` on your device.
 <summary>Keep existing app data and Reddit login</summary>
 
 Keep the installed app and match its **Spoof client** options. Keep the CLI-generated `patched.pk8` and `patched.der` beside the output APK.
-To change the output path on your next run, pass `--key patched.pk8 --cert patched.der`.
+If the output path changes, pass `--key patched.pk8 --cert patched.der` to sign the update with the same key.
 
 Manager and the CLI accept PKCS#12 files containing an ECDSA P-256 key. Put the original key and certificate
 in a password-protected file with one private-key entry. Import it under **Settings → Signing key → Import**, or pass `--keystore signing.p12` to the CLI
