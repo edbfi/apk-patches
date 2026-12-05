@@ -58,7 +58,7 @@ revanced-patch apk *args: revanced-build
     mkdir -p tmp/out
     keystore=$(just test-keystore)
     # -b: a local build is unsigned, so skip signature verification.
-    "${JAVA_HOME:+$JAVA_HOME/bin/}java" -jar "$cli" patch -b -p "revanced/patches/build/libs/patches-$version.rvp" \
+    nice -n 10 "${JAVA_HOME:+$JAVA_HOME/bin/}java" -jar "$cli" patch -b -p "revanced/patches/build/libs/patches-$version.rvp" \
         --keystore "$keystore" -o "tmp/out/$(basename "$apk" .apk)-patched.apk" "$@" "$apk"
 
 # Lint, test and build the Morphe bundle
@@ -88,7 +88,7 @@ morphe-patch apk *args: morphe-build
     trap 'rm -f "$copy"' EXIT
     cp "$keystore" "$copy"
     # A local build is unsigned, and the CLI checks only downloaded bundles' signatures.
-    "${JAVA_HOME:+$JAVA_HOME/bin/}java" -jar "$cli" patch -p "morphe/patches/build/libs/patches-$version.mpp" \
+    nice -n 10 "${JAVA_HOME:+$JAVA_HOME/bin/}java" -jar "$cli" patch -p "morphe/patches/build/libs/patches-$version.mpp" \
         --keystore "$copy" --keystore-entry-alias "ReVanced Key" --keystore-entry-password= \
         -o "tmp/out/$(basename "$apk" .apk)-morphe.apk" "$@" "$apk"
 
@@ -170,7 +170,7 @@ reseam-patch apk *args: reseam-build
     "${JAVA_HOME:+$JAVA_HOME/bin/}keytool" -genkeypair -storetype PKCS12 -keyalg EC -groupname secp256r1 \
         -alias disposable -dname "CN=Reseam Local Test" -validity 1 -storepass "$password" \
         -keystore "$scratch/disposable.p12"
-    RESEAM_KEYSTORE_PASSWORD="$password" "$cli" patch \
+    RESEAM_KEYSTORE_PASSWORD="$password" nice -n 10 "$cli" patch \
         --bundle "$scratch/edbfi-patches.reseam" --trust "$("$cli" bundle pubkey --key "$scratch/bundle.key")" \
         --keystore "$scratch/disposable.p12" --output "$scratch/reseam.apk" "$@" -- "$apk"
     apksigner=$(find "${ANDROID_HOME:?Set ANDROID_HOME to the Android SDK}/build-tools" -name apksigner | sort -V | tail -n 1)
