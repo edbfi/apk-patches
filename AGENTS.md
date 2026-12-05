@@ -9,12 +9,12 @@ file.
 
 ## Layout
 
-- Each bundle tree has its own Gradle wrapper, configuration, scripts and justfile module. Paths in Patches and in each tree's section are
-  relative to the tree.
-- At the root are `catalog/<app>.toml`, `docs/<app>.md` made from it,
-  `behaviour/` for code Morphe and Reseam both compile,
-  `keys/` for the public signing keys, `scripts/catalog/`, `scripts/release/` and `scripts/dev/` for shared tools,
-  the root `justfile` for shared recipes and aliases, and `.github/`.
+- `ecosystems/` contains the Morphe and Reseam builds. Each has a Gradle wrapper, configuration, scripts and
+  `recipes.just` module. Paths in Patches and in each ecosystem section are relative to that ecosystem unless marked
+  as repository paths. Commands run from the repository root use repository paths.
+- The root also holds `catalog/<app>.toml`, its generated `docs/<app>.md` pages, `behaviour/` for code both builds
+  compile, `keys/` for public signing keys, `scripts/catalog/`, `scripts/release/` and `scripts/dev/` for shared tools,
+  the shared `justfile`, and `.github/`. edbfi-ci requires `scripts/release-virustotal.sh` at that exact path.
 - Morphe loads bundles into a shared class loader. A bundle file with a conflicting path can be
   read in place of ours. Morphe uses `edbfi` in resource and extension paths, checked by `PatchMetadataTest`.
 
@@ -294,17 +294,17 @@ All trees follow the naming and matching rules. Use the Reseam section for its l
   check use.
 - Its README column is Morphe. `CatalogExportTest` writes the bundle's patches to
   `patches/build/catalog/morphe.json`, and the `catalogParity` task, part of `./gradlew check`, compares them with
-  `catalog/`. It needs Python 3.11 or later as `python3`.
+  the repository’s `catalog/`. It needs Python 3.11 or later as `python3`.
 - `just morphe-check` lints, tests and builds the bundle; `just morphe-build` builds
-  `ecosystems/morphe/patches/build/libs/patches-<version>.mpp`, unsigned. `just morphe-patch <apk>` applies it with the pinned
-  Morphe CLI into `tmp/out/`, signed with the shared `tmp/test-signing.p12`.
+  `patches/build/libs/patches-<version>.mpp`, unsigned. `just morphe-patch <apk>` applies it with the pinned
+  Morphe CLI into the checkout’s `tmp/out/`, signed with the shared `tmp/test-signing.p12` in the main checkout.
 - The release writes an Ed25519 signature into the `.mpp`'s zip comment. Morphe Manager and the Morphe CLI check it
-  when they download the bundle and pin the key; its public half is `keys/morphe-signing.pub`.
+  when they download the bundle and pin the key; its public half is in the repository’s `keys/morphe-signing.pub`.
 
 ## Reseam (`ecosystems/reseam/`)
 
 - Pin the `app.reseam.workspace` plugin and the CLI together at Reseam's latest stable release, now `1.4.0`. A PR
-  that changes `ecosystems/reseam/` moves every pin to it first: `settings.gradle.kts`, the module justfile's version
+  that changes `ecosystems/reseam/` moves every pin to it first: `settings.gradle.kts`, the `recipes.just` version
   and checksums, `scripts/reseam-release.sh`, the repository's `docs/install/reseam.md`, and this section's guide
   link and arm64 snippet. The workspace uses JDK 17. See the [pinned SDK guide](https://github.com/Reseam/reseam/tree/v1.4.0/docs).
 - Point `JAVA_HOME` at a native JDK 17. On arm64 Linux the CLI runs under QEMU and loads an x64 JVM from
@@ -325,16 +325,16 @@ All trees follow the naming and matching rules. Use the Reseam section for its l
   editing. Use SDK targets, points and typed code blocks where they express the edit. Put in-app code in
   `apps/<app>/extensions/<name>/` and call it through generated bindings when needed.
 - Its README column is Reseam preview. `just reseam-check` runs the workspace’s JVM tests and checks the compiled
-  bundle against `catalog/` with `scripts/catalog/parity.py` and Python 3.11 or later. CI runs it on every pull
+  bundle against the repository catalog using `scripts/catalog/parity.py` from the repository root and Python 3.11 or later. CI runs it on every pull
   request and on `main`, and the release gates on it.
   Put JVM regression tests in the extension’s `src/test/`. `just reseam-build` writes
-  `ecosystems/reseam/build/reseam/unsigned/edbfi-patches.reseam`. `just reseam-patch <apk>` uses temporary EC signing for the
+  `build/reseam/unsigned/edbfi-patches.reseam`. `just reseam-patch <apk>` uses temporary EC signing for the
   CLI output, then re-signs it with the shared test certificate using `apksigner` from Build Tools in `ANDROID_HOME`.
 - Run the on-demand Redroid check after changing rif’s Settings Search or the rows Enable golden platinum hides. It runs
   rif’s own search over its settings screens and checks the hidden rows are left out. Install SDK Platform 36 and Build
-  Tools 36.0.0 under `ANDROID_HOME`, patch rif 5.6.22 with either edition’s built bundle, set `ANDROID_SERIAL` and run
+  Tools 36.0.0 under `ANDROID_HOME`, patch rif 5.6.22 with either edition’s built bundle, set `ANDROID_SERIAL` and run from the repository root
   `bash ecosystems/reseam/tests/android-framework/run.sh <patched rif APK>`.
 - Reseam's release job signs the bundle with its own key and attaches `edbfi-patches.reseam` and the Reseam source
   index `patches.json` to the GitHub release. For each release, check the authorized publisher public key in
-  `keys/reseam-signing.pub` at the release tag. Before signing, the job verifies that the repository Actions secret
+  the repository’s `keys/reseam-signing.pub` at the release tag. Before signing, the job verifies that the repository Actions secret
   `RESEAM_SIGNING_KEY_B64` holds the matching signing key. Local checks use a temporary key.
