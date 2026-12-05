@@ -29,9 +29,10 @@ aosp_test_cert_sha256 := "a4384ba815b9499a5ce349b4e33c1755278873fe2eac150a068823
 default:
     @just --list
 
-# Run what CI runs: the prek hooks, then lint, test and build each bundle
+# Run the local checks that CI runs, including the offline release-feed fixture
 check: && morphe-check reseam-check
     prek run --all-files --hook-stage manual
+    bash scripts/tests/release-feeds.sh
 
 # Build every bundle
 build: morphe-build reseam-build
@@ -192,6 +193,7 @@ _reseam-cli:
     echo "$cli"
 
 # Start the test device (Android 15 in Docker) and connect adb to it on loopback
+# Keep the container name and data path so the owner's existing login survives.
 device:
     #!/usr/bin/env bash
     set -euo pipefail

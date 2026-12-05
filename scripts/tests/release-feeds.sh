@@ -13,11 +13,13 @@ jq -e --arg url "$url" '
 ' .github/release/patches-bundle.json >/dev/null
 
 # Morphe reads main. Its version advances independently and carries no leading v.
-jq -e '
+jq -e --arg key "$(tr -d '[:space:]' < morphe/morphe-signing.pub)" '
     keys == ["created_at", "description", "download_url", "public_key", "version"] and
     (.version | test("^[0-9]+\\.[0-9]+\\.[0-9]+$")) and
     .download_url == "https://github.com/edbfi/apk-patches/releases/download/v\(.version)/patches-\(.version).mpp" and
-    (.public_key | test("^[A-Za-z0-9+/]{43}=$"))
+    (.description | type == "string") and
+    (.created_at | test("^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}$")) and
+    .public_key == $key and (.public_key | test("^[A-Za-z0-9+/]{43}=$"))
 ' patches-bundle.json >/dev/null
 
 # With a downloaded v0.4.0 release, check its original bytes and signature offline.

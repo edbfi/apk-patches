@@ -48,8 +48,8 @@ All trees follow the naming and matching rules. Use the Reseam section for its l
   Put resources in `patches/src/main/resources/edbfi/<app>/<feature>/` and shared code in `patches/…/patches/shared/`.
 - In Morphe, Java that runs inside an app goes in `extensions/<app>/`, package
   `app.edbfi.extension.<app>`, with compile-only stubs of the app's classes in its `stub/` subproject. Add it with
-  the first patch that needs it, name its file with the plugin's `extension { name }` as described below, and keep kotlin-stdlib
-  out of its runtime classpath. The extension modules share `extensions/proguard-rules.pro`
+  the first patch that needs it, name its file with the plugin's `extension { name }` as described below, and keep
+  kotlin-stdlib out of its runtime classpath. The extension modules share `extensions/proguard-rules.pro`
   and `build.gradle.kts`'s `android.library apply false`; building them needs an Android SDK (`ANDROID_HOME`).
 
 ## Commands

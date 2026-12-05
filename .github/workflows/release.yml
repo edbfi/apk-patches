@@ -240,6 +240,26 @@ jobs:
           retention-days: 7
           if-no-files-found: error
 
+  legacy-feed:
+    needs: [verify, ci]
+    if: startsWith(needs.verify.outputs.version, '0.')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: { contents: write }
+    steps:
+      - name: Attach the final ReVanced Manager feed until v1.0.0
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          set -euo pipefail
+          tagged="$(gh api "repos/$GH_REPO/commits/refs/tags/$TAG" --jq .sha)"
+          [[ "$tagged" == "$GITHUB_SHA" ]] || { echo "::error::Release tag moved"; exit 1; }
+          gh api -H 'Accept: application/vnd.github.raw' \
+            "repos/$GH_REPO/contents/.github/release/patches-bundle.json?ref=$GITHUB_SHA" > "$RUNNER_TEMP/patches-bundle.json"
+          gh release upload "$TAG" "$RUNNER_TEMP/patches-bundle.json" --clobber
+
   publish:
     needs: [verify, ci, morphe-assemble, attest]
     runs-on: ubuntu-latest
@@ -324,15 +344,6 @@ jobs:
           gh release view "$TAG" --json body > "$RUNNER_TEMP/release.json"
           bash "$RUNNER_TEMP/release-virustotal.sh" notes "$RUNNER_TEMP/release.json" "$RUNNER_TEMP/virustotal.md" "$RUNNER_TEMP/notes.md"
           gh release edit "$TAG" --notes-file "$RUNNER_TEMP/notes.md"
-      - name: Attach the final ReVanced Manager feed until v1.0.0
-        if: startsWith(needs.verify.outputs.version, '0.')
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          gh api -H 'Accept: application/vnd.github.raw' \
-            "repos/$GH_REPO/contents/.github/release/patches-bundle.json?ref=$GITHUB_SHA" > "$RUNNER_TEMP/patches-bundle.json"
-          gh release upload "$TAG" "$RUNNER_TEMP/patches-bundle.json" --clobber
       - id: feed
         name: Generate the Morphe feed for main
         env:
