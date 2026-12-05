@@ -145,7 +145,7 @@ jobs:
         name: Sign the bundle's SHA-256
         env:
           SHA256: ${{ needs.morphe-build.outputs.sha256 }}
-          MORPHE_SIGNING_KEY: ${{ secrets.MORPHE_SIGNING_KEY }}
+          MORPHE_SIGNING_KEY: ${{ secrets.APK_PATCHES_PUBLISHER_KEY_B64 }}
         run: |
           set -euo pipefail
           [[ "$SHA256" =~ ^[0-9a-f]{64}$ ]] || { echo "::error::Malformed SHA-256"; exit 1; }
@@ -511,7 +511,7 @@ jobs:
           jq -r '.release.body // ""' "$GITHUB_EVENT_PATH" > "$RUNNER_TEMP/notes.md"
       - name: Sign with the Reseam key
         env:
-          RESEAM_SIGNING_KEY_B64: ${{ secrets.RESEAM_SIGNING_KEY_B64 }}
+          RESEAM_SIGNING_KEY_B64: ${{ secrets.APK_PATCHES_PUBLISHER_KEY_B64 }}
         run: |
           set -euo pipefail
           mkdir "$RUNNER_TEMP/signed"
