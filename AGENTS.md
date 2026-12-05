@@ -70,7 +70,12 @@ All trees follow the naming and matching rules. Use the Reseam section for its l
   Use `ANDROID_SERIAL=127.0.0.1:5600`. Agents share it and take turns.
   `just device-reset` deletes it and its data, the owner's login included: run it only when the owner asks.
 - Test a bundle on it with the device-test skill for its ecosystem: `revanced-device-test` or `morphe-device-test`.
-  All three patch recipes call `just test-keystore` to create or reuse the main checkout’s `tmp/test-signing.keystore`.
+  All three patch recipes call `just test-keystore` to create or reuse the main checkout’s `tmp/test-signing.p12`.
+  On upgrade it imports the key from `tmp/test-signing.keystore` (BKS), compares certificates and keeps the original.
+  The PKCS#12 alias is `edbfi-test`, with store and entry password `edbfi-local-test`. ReVanced CLI needs a BKS
+  copy, which its recipe creates temporarily with the same credentials. For ReVanced Manager, source
+  `scripts/test-signing.sh` in Bash and run `export_revanced_keystore "$(just test-keystore)" "$scratch/test.bks"`
+  in a private scratch directory. Import the BKS with the same alias and password, then delete the copy.
   Verify the APK certificate against the installed copy before updating with `adb install -r`.
 - The host kernel needs binderfs and PSI; where PSI is off by default, boot with `psi=1`. On arm64 Linux, use a
   native `adb` on `PATH`, not the SDK's x86_64 one.
@@ -308,7 +313,7 @@ All trees follow the naming and matching rules. Use the Reseam section for its l
   `catalog/`. It needs Python 3.11 or later as `python3`.
 - `just morphe-check` lints, tests and builds the bundle; `just morphe-build` builds
   `morphe/patches/build/libs/patches-<version>.mpp`, unsigned. `just morphe-patch <apk>` applies it with the pinned
-  Morphe CLI into `tmp/out/`, signed with the shared `tmp/test-signing.keystore`.
+  Morphe CLI into `tmp/out/`, signed with the shared `tmp/test-signing.p12`.
 - The release writes an Ed25519 signature into the `.mpp`'s zip comment. Morphe Manager and the Morphe CLI check it
   when they download the bundle and pin the key; its public half is `morphe-signing.pub`.
 
