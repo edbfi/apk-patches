@@ -9,7 +9,7 @@ junit = "4.13.2"
 junit-vintage = "5.10.1"
 org-json = "20260814"
 # Sync 23033 ships this OkHttp; its extension tests drive a network interceptor with it.
-okhttp = "5.0.0-alpha.8"
+okhttp = "5.5.1"
 
 [libraries]
 junit = { module = "junit:junit", version.ref = "junit" }
