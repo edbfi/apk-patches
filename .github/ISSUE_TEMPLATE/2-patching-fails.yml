@@ -12,7 +12,7 @@ body:
           required: true
         - label: I used the app version listed for my edition in [Supported apps](https://github.com/edbfi/apk-patches#supported-apps), with the latest release or a Reseam preview build.
           required: true
-        - label: I patched with only this bundle. In ReVanced Manager, that means unticking ReVanced Patches.
+        - label: I patched with only this bundle. If using ReVanced Manager, that means unticking ReVanced Patches.
           required: true
   - type: dropdown
     id: ecosystem

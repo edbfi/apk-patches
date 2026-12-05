@@ -426,7 +426,7 @@ jobs:
           set -euo pipefail
           gh release upload "$TAG" "$RVP" "$RVP.asc" "$RVP_SIGSTORE" "$MPP" "$MPP.asc" "$MPP_SIGSTORE" --clobber
           gh release view "$TAG" --json body | jq --arg notice "$REVANCED_NOTICE" '
-            .body |= ((. // "") | if contains($notice) then . else $notice + "\n\n" + . end)
+            .body |= ((. // "") | if contains($notice) then . elif test("\\S") then $notice + "\n\n" + . else $notice end)
           ' > "$RUNNER_TEMP/release.json"
           bash "$RUNNER_TEMP/release-virustotal.sh" notes "$RUNNER_TEMP/release.json" "$RUNNER_TEMP/virustotal.md" "$RUNNER_TEMP/notes.md"
           gh release edit "$TAG" --notes-file "$RUNNER_TEMP/notes.md"
@@ -604,7 +604,7 @@ jobs:
           [[ ${#entries[@]} -eq 1 && -f "$bundle" && ! -L "$bundle" ]]
           printf '%s  %s\n' "$SHA256" "$bundle" | sha256sum -c --quiet -
           jq -r --arg notice "$REVANCED_NOTICE" '
-            (.release.body // "") | if contains($notice) then . else $notice + "\n\n" + . end
+            (.release.body // "") | if contains($notice) then . elif test("\\S") then $notice + "\n\n" + . else $notice end
           ' "$GITHUB_EVENT_PATH" > "$RUNNER_TEMP/notes.md"
       - name: Sign with the Reseam key
         env:

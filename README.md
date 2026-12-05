@@ -77,8 +77,8 @@ To migrate from ReVanced Manager:
 2. In Morphe Manager, open **Settings → Signing key**, tap **Import**, pick the exported file and enter the alias and
    password if prompted. Keep the original export as a backup.
 
-If another tool patched it, import that tool's key in Morphe Manager. For custom **Spoof client** options, open
-**Settings → Patch options** in Simple mode, or configure the patch on the selection screen in Expert mode.
+If another tool patched it, import that tool's key in Morphe Manager. To set custom **Spoof client** options, enable
+**Settings → Expert mode** and configure **Spoof client** on the patch selection screen before patching.
 
 ### Morphe CLI
 
@@ -133,7 +133,7 @@ Reseam Manager for Android, and the Sync and rif APKs it and the CLI produce, re
 builds the code it adds to those APKs for Android 7.0 and signs them with APK Signature Scheme v2 only.
 
 Reseam adds crash reporting to patched apps. On the device, Reseam Manager receives reports from the apps it patched.
-Open the app's page in Manager and select **Crash reports** to copy or share a report.
+Open the app's page in Manager, select **Crash reports**, then tap **Copy report** or **Share report**.
 
 To update an existing ECDSA P-256 installation, put its original key and certificate in a
 password-protected PKCS#12 (`.p12`) file with a single private-key entry.
@@ -141,19 +141,23 @@ In Manager, use **Settings → Signing key → Import**. With the CLI, add
 `--keystore signing.p12` to the command above and set `RESEAM_KEYSTORE_PASSWORD` to the
 file's password.
 
-For an RSA-signed installation, use Android SDK Build Tools to re-sign the output with its original key and
-certificate. For example, with the original signer in `original.p12`:
+If your app was signed by ReVanced Manager, use the [Morphe Manager migration steps](#already-have-a-patched-version)
+to keep its data. Morphe Manager imports the exported BKS key directly. Reseam Manager accepts ECDSA P-256 keys.
+
+If you already have the original RSA key and certificate in a PKCS#12 file, you can use Android SDK Build Tools
+to sign Reseam's output. Replace `original-alias` with that key's alias.
 
 ```sh
-apksigner sign --ks original.p12 --out update.apk patched.apk
+apksigner sign --ks original.p12 --ks-key-alias original-alias --out update.apk patched.apk
 ```
 
-For either signing key type, run the following command on the update and on a copy of the
-installed APK. Use the final filename (`update.apk` after re-signing) and verify that the signer certificate SHA-256
-digests match before updating.
+Compare the signer certificate SHA-256 digest of the final APK with that of a copy of the installed APK before
+updating. For the RSA example above, run these two commands. For the ECDSA CLI example, use `patched.apk` in the
+first command.
 
 ```sh
-apksigner verify --min-sdk-version 24 --verbose --print-certs patched.apk
+apksigner verify --min-sdk-version 24 --verbose --print-certs update.apk
+apksigner verify --min-sdk-version 24 --verbose --print-certs installed.apk
 ```
 
 ## Verify a download

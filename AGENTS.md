@@ -165,8 +165,8 @@ All trees follow the naming and matching rules. Use the Reseam section for its l
 - Docs hold only what the code can't say: this file, `README.md` and `docs/` for users, and short comments next to
   the code they explain. No reports, plans or notes in the repo: evidence goes in the PR body.
 - When a fact changes, fix or delete every other statement of it; never append history.
-- `README.md` lists each app in Supported apps: its name, its package, and a column each for Morphe and Reseam that links the
-  app's page, named by its number of patches, or holds `—` where the bundle has none. It also holds what all apps
+- `README.md` lists each app in Supported apps: its name, its package, and a column each for Morphe and Reseam that links
+  the app's page, named by its number of patches, or holds `—` where the bundle has none. It also holds what all apps
   share, such as Install for each manager and CLI.
 - Morphe and Reseam share one page per app, `docs/<app>.md` (`<app>` as in its package dir), which
   `python3 scripts/catalog/render.py` writes from `catalog/<app>.toml`; never edit it by hand. Its top holds what both
