@@ -1,69 +1,48 @@
 # Install with Morphe
 
-Start with the original APK for the version on the [app’s page](../../README.md#supported-apps).
-If you are updating, follow the [instructions for keeping your data and Reddit login](../../README.md#install).
+Start with the original APK for the [supported app version](../../README.md#supported-apps).
+For an update, keep the installed app and follow the [signing-key steps](#already-have-a-patched-version). Reuse its
+**Spoof client** settings.
 
 ## Morphe Manager
 
-1. Open **Sources**, tap **+**, paste this URL and tap **Add**:
+1. Open **Sources → +**, enter `https://github.com/edbfi/apk-patches` and tap **Add**.
+2. To customize your patch selection, enable **Settings → Expert mode** before selecting the APK.
+3. Select the original APK. Simple mode starts automatically. In Expert mode, choose your patches and options, then tap **Patch**.
+4. Tap **Install** when patching finishes.
 
-   ```text
-   https://github.com/edbfi/apk-patches
-   ```
+<a name="already-have-a-patched-version"></a>
 
-2. If another tool patched the app on your phone, [give Morphe Manager that tool's key](#already-have-a-patched-version)
-   first.
-3. Pick the app's APK and patch. Morphe Manager's own **Morphe Patches** has no patches for these apps, so there is
-   nothing to untick.
+<details>
+<summary>Updating an app patched by another tool</summary>
 
-### Already have a patched version?
+Import the original APK signing key in **Settings → Signing key → Import** before patching.
+In ReVanced Manager, open **Settings → Import & export → Keystore**, note the alias and password, and tap **Export**.
+Select that file in Morphe Manager and enter the alias and password if prompted. Keep the export as a backup.
 
-Android installs an update only if it is signed with the same key as the app on your phone. Otherwise you must
-uninstall the app first, which erases its data. Morphe Manager signs with its own key, so give it the key of the tool
-that patched your app before you patch.
+For custom **Spoof client** settings, enable **Settings → Expert mode** and enter the same values on the patch selection
+screen. If you change clients, remove and re-add your accounts as described for [rif](../rifisfun.md#spoof-client)
+or [Sync](../syncforreddit.md#spoof-client).
 
-To migrate from ReVanced Manager:
-
-1. In ReVanced Manager, open **Settings → Import & export**. Under **Keystore**, note the alias and password, then tap
-   **Export**.
-2. In Morphe Manager, open **Settings → Signing key**, tap **Import**, pick the exported file and enter the alias and
-   password if prompted. Keep the original export as a backup.
-
-If another tool patched it, import that tool's key in Morphe Manager. To set custom **Spoof client** options, enable
-**Settings → Expert mode** and configure **Spoof client** on the patch selection screen before patching.
+</details>
 
 ## Morphe CLI
 
-Download `morphe-desktop-<version>-all.jar` from
-[Morphe desktop's releases](https://github.com/MorpheApp/morphe-desktop/releases) and replace `VERSION` with the
-version in the downloaded filename.
+Use Java 21 or newer. Download the [Morphe desktop JAR](https://github.com/MorpheApp/morphe-desktop/releases) and use
+its version in the command:
 
 ```sh
 java -jar morphe-desktop-VERSION-all.jar patch -p https://github.com/edbfi/apk-patches app.apk
 ```
 
-- For an update, pass the original APK keystore with `--keystore`, `--keystore-entry-alias` and its matching
-  password options. Run `patch --help` for option syntax.
-- It downloads the latest bundle and checks its signature, as Morphe Manager does.
-- It also takes a downloaded file, `-p patches-X.Y.Z.mpp`, but doesn't check a file's signature.
-  [Verify it](#verify-a-download) first.
-- It signs patched APKs with signature scheme v2 only, so they install on Android 7.0 or later.
+Install the output APK on Android 7.0 or later. For updates, supply the original keystore with `--keystore`,
+`--keystore-entry-alias` and the matching password options (see `patch --help`).
 
 ## Verify a download
 
-The Morphe bundle is signed with the [public key](../../keys/release-signing.asc), fingerprint
-`7B40 A51F C15C 376F 09D1  6979 893C 92F2 3E64 7FC8`.
-
-Morphe Manager and the CLI remember the signer of downloaded bundles. For v0.4.0, Manager's **Signed by** reads
-`bb0f 2749 5a09 70ea`. When upgrading to v0.5.0, re-add the source in Manager and verify the new signer
-`655a fbc8 7122 68b2`.
-
-Morphe CLI 2.2.0 refuses the changed signer. To update its pin, locate `patches/edbfi-apk-patches/` under the
-data root printed by the CLI. Replace its `signing.key` with a copy of `keys/morphe-signing.pub` from the v0.5.0
-tag. Retry the original command. The CLI will verify the downloaded bundle against the new key.
-
-To check a downloaded bundle yourself, download it and its `.asc` from a
-[release](https://github.com/edbfi/apk-patches/releases), and the [public key](../../keys/release-signing.asc), then:
+Manager and CLI verify remote bundles. Before passing a local bundle with `-p patches-X.Y.Z.mpp`, download its
+[`.asc` signature](https://github.com/edbfi/apk-patches/releases) and the [GPG public key](../../keys/release-signing.asc).
+Key fingerprint: `7B40 A51F C15C 376F 09D1 6979 893C 92F2 3E64 7FC8`.
 
 ```sh
 gpg --import release-signing.asc
@@ -71,4 +50,11 @@ gpg --verify patches-X.Y.Z.mpp.asc patches-X.Y.Z.mpp
 gh attestation verify patches-X.Y.Z.mpp --repo edbfi/apk-patches
 ```
 
-The last command needs the [GitHub CLI](https://cli.github.com).
+<details>
+<summary>Updating the bundle signer from v0.4.0 to v0.5.0</summary>
+
+Re-add the source in Manager and check that **Signed by** changes from `bb0f 2749 5a09 70ea` to `655a fbc8 7122 68b2`.
+For CLI 2.2.0, open `patches/edbfi-apk-patches/` under the data root printed by the CLI. Replace `signing.key` with
+[the v0.5.0 public key](https://github.com/edbfi/apk-patches/blob/v0.5.0/keys/morphe-signing.pub) and retry.
+
+</details>
