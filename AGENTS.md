@@ -176,6 +176,7 @@ runs cloakbrowser for Cloudflare's check, from APKMirror, APKPure or a similar s
   [Redroid](https://github.com/remote-android/redroid-doc) (no VM or KVM) and connects adb on loopback.
   Use `ANDROID_SERIAL=127.0.0.1:5600`. Agents share it and take turns.
   `just device-reset` deletes it and its data, the owner's login included: run it only when the owner asks.
+- Test the Morphe bundle on the device with `morphe-device-test`.
 - Both patch recipes call `just test-keystore` to create or reuse the main checkout’s `tmp/test-signing.p12`.
   When migrating from `tmp/test-signing.keystore` (BKS), it imports the key, compares certificate SHA-256 digests
   and keeps the original BKS file.
