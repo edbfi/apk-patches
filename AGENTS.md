@@ -351,6 +351,6 @@ All trees follow the naming and matching rules. Use the Reseam section for its l
   Tools 36.0.0 under `ANDROID_HOME`, patch rif 5.6.22 with either edition’s built bundle, set `ANDROID_SERIAL` and run
   `bash reseam/tests/android-framework/run.sh <patched rif APK>`.
 - Reseam's release job signs the bundle with its own key and attaches `edbfi-patches.reseam` and the Reseam source
-  index `patches.json` to the GitHub release. Before the first Reseam release, review and commit the authorized
-  publisher public key at `keys/reseam-signing.pub` for the release tag and provision the matching
-  `RESEAM_SIGNING_KEY_B64` secret. Local checks use a temporary key.
+  index `patches.json` to the GitHub release. For each release, check the authorized publisher public key in
+  `keys/reseam-signing.pub` at the release tag. Before signing, the job verifies that the repository Actions secret
+  `RESEAM_SIGNING_KEY_B64` holds the matching signing key. Local checks use a temporary key.
