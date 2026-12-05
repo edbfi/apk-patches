@@ -143,9 +143,8 @@ def single_line(value: object) -> bool:
 
 
 def heading_slug(value: str) -> str:
-    """Approximate GitHub's heading slug after ATX closing hashes are removed."""
+    """Approximate GitHub's slug for the literal text shown in a heading."""
     value = " ".join(value.split())
-    value = re.sub(r"(?:^| )#+$", "", value)
     return re.sub(r"[^\w -]", "", value.lower()).replace(" ", "-")
 
 

@@ -50,7 +50,7 @@ class CatalogTests(unittest.TestCase):
             with self.subTest(entry=entry), self.assertRaisesRegex(CatalogError, "note #1"):
                 self.app.data["note"] = [entry]
                 check(self.app)
-        for title in ("Patches", "set layout", "Patches ##", "Patches.", "App\tversions"):
+        for title in ("Patches", "set layout", "Patches.", "App\tversions"):
             with self.subTest(title=title), self.assertRaisesRegex(CatalogError, "repeats a page heading"):
                 self.app.data["note"] = [dict(note, title=title)]
                 check(self.app)
@@ -80,15 +80,26 @@ class CatalogTests(unittest.TestCase):
         self.app.data["note"] = [note]
         check(self.app)
         self.assertIn("### &#91;Patches&#93;(&#35;patches)", render(self.app))
-        note["title"] = "Setup #"
-        check(self.app)
-        self.assertIn("## Setup &#35;", render(self.app))
-        note["title"] = "###"
-        with self.assertRaisesRegex(CatalogError, "empty anchor"):
-            check(self.app)
         del self.app.data["note"]
         self.app.data["known_issue"] = [{"ecosystems": ["reseam"], "symptom": "Oops\n## Patches", "cause": "Why."}]
         with self.assertRaisesRegex(CatalogError, "symptom must be single-line"):
+            check(self.app)
+
+    def test_literal_hash_heading_anchors(self):
+        note = {"ecosystems": ["morphe"], "title": "Setup #", "text": "Steps."}
+        self.app.data["note"] = [note, dict(note, title="Setup"), dict(note, title="Patches ##")]
+        check(self.app)
+        lines = render(self.app).splitlines()
+        self.assertIn("### Setup &#35;", lines)
+        self.assertIn("### Patches &#35;&#35;", lines)
+
+        for title in ("Setup-", "Setup !"):
+            with self.subTest(title=title), self.assertRaisesRegex(CatalogError, "repeats a page heading"):
+                self.app.data["note"] = [note, dict(note, title=title)]
+                check(self.app)
+
+        self.app.data["note"] = [dict(note, title="###")]
+        with self.assertRaisesRegex(CatalogError, "empty anchor"):
             check(self.app)
 
     def test_shared_and_edition_options_text(self):
