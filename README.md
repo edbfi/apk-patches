@@ -133,7 +133,7 @@ Reseam Manager for Android, and the Sync and rif APKs it and the CLI produce, re
 builds the code it adds to those APKs for Android 7.0 and signs them with APK Signature Scheme v2 only.
 
 Reseam adds crash reporting to patched apps. On the device, Reseam Manager receives reports from the apps it patched.
-Open the app's page in Manager, select **Crash reports**, then tap **Copy report** or **Share report**.
+Open the app's page in Manager, open **Crash reports**, select a crash, and use the copy icon or **Share report**.
 
 To update an existing ECDSA P-256 installation, put its original key and certificate in a
 password-protected PKCS#12 (`.p12`) file with a single private-key entry.
@@ -142,7 +142,7 @@ In Manager, use **Settings → Signing key → Import**. With the CLI, add
 file's password.
 
 If your app was signed by ReVanced Manager, use the [Morphe Manager migration steps](#already-have-a-patched-version)
-to keep its data. Morphe Manager imports the exported BKS key directly. Reseam Manager accepts ECDSA P-256 keys.
+to keep its data. Morphe Manager imports the exported BKS key directly. Reseam accepts only ECDSA P-256 keys.
 
 If you already have the original RSA key and certificate in a PKCS#12 file, you can use Android SDK Build Tools
 to sign Reseam's output. Replace `original-alias` with that key's alias.
@@ -151,9 +151,9 @@ to sign Reseam's output. Replace `original-alias` with that key's alias.
 apksigner sign --ks original.p12 --ks-key-alias original-alias --out update.apk patched.apk
 ```
 
-Compare the signer certificate SHA-256 digest of the final APK with that of a copy of the installed APK before
-updating. For the RSA example above, run these two commands. For the ECDSA CLI example, use `patched.apk` in the
-first command.
+To get the installed APK, run `adb shell pm path PACKAGE` with the app's package from **Supported apps**. Copy the
+path ending in `base.apk`, omit the `package:` prefix, and run `adb pull PATH installed.apk`. Compare the signer
+certificate SHA-256 digests before updating. For the ECDSA CLI example, use `patched.apk` in the first command.
 
 ```sh
 apksigner verify --min-sdk-version 24 --verbose --print-certs update.apk
