@@ -13,21 +13,25 @@ fi
 
 # MCP clients may start this without a login shell, so find Homebrew by path.
 brew_path=
+selected_jdk=
 for prefix in /home/linuxbrew/.linuxbrew /opt/homebrew /usr/local; do
     if [ -x "$prefix/bin/brew" ]; then
         brew_path=${brew_path:+$brew_path:}$prefix/bin
         # Ghidra and JADX need a full JDK. Keep openjdk@25 usable on hosts with only that formula.
         # The JDK home is libexec on Linux and libexec/openjdk.jdk/Contents/Home on macOS.
-        for jdk in "$prefix/opt/openjdk/libexec" "$prefix/opt/openjdk@25/libexec"; do
-            if [ -d "$jdk/openjdk.jdk/Contents/Home" ]; then jdk=$jdk/openjdk.jdk/Contents/Home; fi
-            if [ -x "$jdk/bin/javac" ]; then
-                JAVA_HOME=$jdk
-                break 2
-            fi
-        done
+        if [ -z "$selected_jdk" ]; then
+            for jdk in "$prefix/opt/openjdk/libexec" "$prefix/opt/openjdk@25/libexec"; do
+                if [ -d "$jdk/openjdk.jdk/Contents/Home" ]; then jdk=$jdk/openjdk.jdk/Contents/Home; fi
+                if [ -x "$jdk/bin/javac" ]; then
+                    selected_jdk=$jdk
+                    break
+                fi
+            done
+        fi
     fi
 done
 [ -z "$brew_path" ] || PATH=$brew_path:$PATH
+[ -z "$selected_jdk" ] || JAVA_HOME=$selected_jdk
 
 # Prefer a Homebrew Ghidra release, which follows the supported 12.x line.
 if [ -z "${GHIDRA_INSTALL_DIR-}" ]; then
