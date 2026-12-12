@@ -1,5 +1,12 @@
 {
   "skills": {
+    "revanced-device-test": {
+      "commit": "1a1828921b282f0223bdae38c5c9bb2a67feaaec",
+      "computedHash": "18ac3fb1573720645872b5068fc8d6930a0825bd7c1230ebad5a52ca7fffe172",
+      "skillPath": "revanced/revanced-device-test/SKILL.md",
+      "source": "edbfi/skills",
+      "sourceType": "github"
+    },
     "reverse-engineer-anything": {
       "computedHash": "41abf59988463c085f534ecea11e9b42fbe611a094ecb541d59152a50db3b29e",
       "skillPath": "skills/reverse-engineer-anything/SKILL.md",

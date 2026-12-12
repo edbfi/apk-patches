@@ -171,6 +171,18 @@ Keep APKs, bundles, keystores and app code out of Git. Under the main checkout's
 Both patch recipes write to the current checkout's `tmp/out/`. Fetch an APK yourself with `agent-browser`, which
 runs cloakbrowser for Cloudflare's check, from APKMirror, APKPure or a similar site.
 
+## Project skills
+
+Run `just skills-install` with Bun in each new checkout or worktree. It restores `revanced-device-test`
+and `reverse-engineer-anything` from `skills-lock.json`. Git ignores the skill folders under `.agents/skills/`
+and their Claude Code links.
+
+ReVanced is retired. Use `revanced-device-test` only when asked to check the archived `v0.4.0` bundle.
+Use this checkout's skill, `just device` and device rules below. Use a linked Git worktree at `v0.4.0`
+for the ReVanced build and patch recipes and `docs/revanced/`. Before patching for an in-place update,
+check that the main checkout's `tmp/test-signing.keystore` exists and run `just test-keystore` here to
+verify its certificate matches `tmp/test-signing.p12`. Stop if the legacy key is missing or verification fails.
+
 ## Test device
 
 - `just device` starts Android 15 in Docker with a two-CPU limit using
@@ -315,11 +327,9 @@ guest installation for the cases below except where the owner checks logged-in b
 
 ## rea
 
-- Run `just skills-install` with Bun in each new checkout or worktree. It restores
-  `.agents/skills/reverse-engineer-anything` and the Claude Code link from `skills-lock.json`. Both are ignored.
 - `.mcp.json`, `.codex/config.toml` and `opencode.json` start `scripts/dev/rea.sh`, which runs rea from the main
   checkout's ignored `.rea/install/`, shared by every worktree. `just setup-rea` checks the archive pins
-  and restores the local skill before installing the current checkout's pin (`.rea/package.json`) there.
+  and restores the project skills before installing the current checkout's pin (`.rea/package.json`) there.
   It fetches the JADX bridge, compares the skill with the installed package and checks Ghidra and JADX.
 - Machine tools: Homebrew `openjdk` (or `openjdk@25`), Ghidra 12.x starting at 12.2, `apktool`, and native `adb`.
   `scripts/dev/rea.sh` prefers Homebrew Ghidra and accepts an official release extracted under `~/.local/opt` through
