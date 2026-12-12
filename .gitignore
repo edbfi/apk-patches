@@ -50,6 +50,9 @@ replay_pid*
 /.claude/*
 !/.claude/settings.json
 !/.claude/skills/
+# Project-local skill and Claude link restored by just skills-install.
+/.agents/skills/reverse-engineer-anything/
+/.claude/skills/reverse-engineer-anything
 !/.codex/
 /.codex/*
 !/.codex/config.toml

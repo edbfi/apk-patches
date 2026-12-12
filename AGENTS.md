@@ -314,16 +314,28 @@ guest installation for the cases below except where the owner checks logged-in b
 
 ## rea
 
+- Run `just skills-install` with Bun in each new checkout or worktree. It restores
+  `.agents/skills/reverse-engineer-anything` and the Claude Code link from `skills-lock.json`. Both are ignored.
 - `.mcp.json`, `.codex/config.toml` and `opencode.json` start `scripts/dev/rea.sh`, which runs rea from the main
-  checkout's ignored `.rea/install/`, shared by every worktree. `just setup-rea` installs the current checkout's
-  pin (`.rea/package.json`) there, fetches its JADX bridge, re-syncs `.agents/skills/reverse-engineer-anything`
-  from the installed package, and checks Ghidra and JADX.
+  checkout's ignored `.rea/install/`, shared by every worktree. `just setup-rea` checks the archive pins
+  and restores the local skill before installing the current checkout's pin (`.rea/package.json`) there.
+  It fetches the JADX bridge, compares the skill with the installed package and checks Ghidra and JADX.
 - Machine tools: Homebrew `openjdk` (or `openjdk@25`), Ghidra 12.x starting at 12.2, `apktool`, and native `adb`.
   `scripts/dev/rea.sh` prefers Homebrew Ghidra and accepts an official release extracted under `~/.local/opt` through
   `GHIDRA_INSTALL_DIR`; on arm64, build its decompiler with `support/gradle/gradlew buildNatives`.
 - On arm64 Linux, x86_64 Android tools such as aapt2 run through `qemu-user-binfmt` with `libc6-amd64-cross`.
-- Bump rea by hand: change `.rea/package.json`, refresh the lock with
-  `npm install --package-lock-only --prefix .rea`, run `just setup-rea`, and commit the skill changes with it.
+- To bump rea, change `.rea/package.json`, run `npm install --package-lock-only --prefix .rea`, then use the
+  published tarball from the refreshed npm lock to update the skill. The Git tag lacks release metadata.
+
+  ```sh
+  archive=$(jq -r '.packages["node_modules/rea-agents"].resolved' .rea/package-lock.json)
+  DO_NOT_TRACK=1 SKILLS_DOWNLOAD_MAX_BYTES=51000000 SKILLS_EXTRACT_MAX_BYTES=210000000 \
+    SKILLS_EXTRACT_MAX_FILES=11500 bunx --bun skills@1.10.1 add "$archive" -s reverse-engineer-anything -a codex claude-code -y
+  just setup-rea
+  ```
+
+  Check the package license against `.rea/reverse-engineer-anything.LICENSE`. Commit any notice update,
+  `.rea/package.json`, `.rea/package-lock.json` and `skills-lock.json` together.
 
 ## Commits and releases
 
