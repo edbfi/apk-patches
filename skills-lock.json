@@ -1,9 +1,9 @@
 {
   "skills": {
-    "revanced-device-test": {
+    "morphe-device-test": {
       "commit": "1a1828921b282f0223bdae38c5c9bb2a67feaaec",
-      "computedHash": "18ac3fb1573720645872b5068fc8d6930a0825bd7c1230ebad5a52ca7fffe172",
-      "skillPath": "revanced/revanced-device-test/SKILL.md",
+      "computedHash": "d85416032a5bd7790cf19ff07c7f87d94cd82adb8076b0cd1cb7bc50c88286ff",
+      "skillPath": "morphe/morphe-device-test/SKILL.md",
       "source": "edbfi/skills",
       "sourceType": "github"
     },
