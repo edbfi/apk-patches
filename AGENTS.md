@@ -179,6 +179,12 @@ and their Claude Code links. A frozen restore leaves old skills in place. If you
 `revanced-device-test`, remove its generated folder under `.agents/skills/` and its link under
 `.claude/skills/` after checking for local edits.
 
+To preview a Morphe skill update, run `just skills-update --check` (0 unchanged, 1 available, 2 error).
+Run `just skills-update` in a terminal to review the diff and confirm. Check both app checklists against
+the pages in `docs/` before committing `skills-lock.json`. REA upgrades stay with the runtime.
+The prek hook checks pins and ignore rules offline. Pull and run `just skills-install` elsewhere.
+Save local skill edits first because a frozen install can replace them.
+
 ## Test device
 
 The device and signing rules below apply to both editions.

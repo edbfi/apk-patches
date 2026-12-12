@@ -144,6 +144,12 @@ device-reset:
             rm -rf "/parent/$(basename "$data")"
     fi
 
+# Preview morphe-device-test updates with --check or review and apply interactively
+[no-exit-message]
+[positional-arguments]
+skills-update *args:
+    @python3 scripts/dev/skills_update.py "$@"
+
 # Restore this worktree's skills and Claude links without installing the shared rea server
 skills-install:
     # The published rea-agents tarball exceeds the default download, extraction and file limits.
