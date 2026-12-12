@@ -182,7 +182,7 @@ def update(tmp: Path, current: dict[str, object], check: bool) -> int:
     installed = guard(old)
     lock = read(LOCK)
     table(table(lock["skills"])[NAME]).update(pin)
-    _ = (new / LOCK).write_text(json.dumps(lock, indent=2, ensure_ascii=False) + "\n")
+    _ = (new / LOCK).write_text(json.dumps(lock, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     print(f"{NAME} update available https://github.com/{SOURCE}/compare/{current['commit']}...{pin['commit']}", flush=True)
     _ = (old / LOCK).write_bytes(original)
     for path in (LOCK, SKILL):

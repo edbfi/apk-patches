@@ -18,7 +18,7 @@ ecosystems/reseam/    Reseam workspace, app patches, extensions and Android fram
 docs/                 Generated app pages and the install guides in install/
 scripts/catalog/      Catalog validation, bundle parity and page generation
 scripts/release/      Feed tests
-scripts/dev/          REA launcher and test-keystore tools
+scripts/dev/          Project skill updater, REA launcher and test-keystore tools
 keys/                 Public signing keys
 assets/               README artwork
 .github/              CI, release workflows and issue forms
