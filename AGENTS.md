@@ -18,7 +18,7 @@ ecosystems/reseam/    Reseam workspace, app patches, extensions and Android fram
 docs/                 Generated app pages and the install guides in install/
 scripts/catalog/      Catalog validation, bundle parity and page generation
 scripts/release/      Feed tests
-scripts/dev/          REA launcher and test-keystore tools
+scripts/dev/          Project skill updater, REA launcher and test-keystore tools
 keys/                 Public signing keys
 assets/               README artwork
 .github/              CI, release workflows and issue forms
@@ -178,6 +178,12 @@ and `reverse-engineer-anything` from `skills-lock.json`. Git ignores the skill f
 and their Claude Code links. A frozen restore leaves old skills in place. If you restored the retired
 `revanced-device-test`, remove its generated folder under `.agents/skills/` and its link under
 `.claude/skills/` after checking for local edits.
+
+To preview a Morphe skill update, run `just skills-update --check` (0 unchanged, 1 available, 2 error).
+Run `just skills-update` in a terminal to review the diff and confirm. Check both app checklists against
+the pages in `docs/` before committing `skills-lock.json`. REA upgrades stay with the runtime.
+The prek hook checks pins and ignore rules offline. Pull and run `just skills-install` elsewhere.
+Save local skill edits first because a frozen install can replace them.
 
 ## Test device
 
