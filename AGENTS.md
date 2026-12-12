@@ -173,23 +173,23 @@ runs cloakbrowser for Cloudflare's check, from APKMirror, APKPure or a similar s
 
 ## Project skills
 
-Run `just skills-install` with Bun in each new checkout or worktree. It restores `revanced-device-test`
+Run `just skills-install` with Bun in each new checkout or worktree. It restores `morphe-device-test`
 and `reverse-engineer-anything` from `skills-lock.json`. Git ignores the skill folders under `.agents/skills/`
-and their Claude Code links.
-
-ReVanced is retired. Use `revanced-device-test` only when asked to check the archived `v0.4.0` bundle.
-Use this checkout's skill, `just device` and device rules below. Use a linked Git worktree at `v0.4.0`
-for the ReVanced build and patch recipes and `docs/revanced/`. Before patching for an in-place update,
-check that the main checkout's `tmp/test-signing.keystore` exists and run `just test-keystore` here to
-verify its certificate matches `tmp/test-signing.p12`. Stop if the legacy key is missing or verification fails.
+and their Claude Code links. A frozen restore leaves old skills in place. If you restored the retired
+`revanced-device-test`, remove its generated folder under `.agents/skills/` and its link under
+`.claude/skills/` after checking for local edits.
 
 ## Test device
+
+The device and signing rules below apply to both editions.
 
 - `just device` starts Android 15 in Docker with a two-CPU limit using
   [Redroid](https://github.com/remote-android/redroid-doc) (no VM or KVM) and connects adb on loopback.
   Use `ANDROID_SERIAL=127.0.0.1:5600`. Agents share it and take turns.
   `just device-reset` deletes it and its data, the owner's login included: run it only when the owner asks.
-- Test the Morphe bundle on the device with `morphe-device-test`.
+- Use `morphe-device-test` only for the Morphe bundle. Its examples use an older layout. Here the project
+  is in `ecosystems/morphe/`, the install guide is `docs/install/morphe.md` and each app guide lives
+  at `docs/<app>.md`.
 - Both patch recipes call `just test-keystore` to create or reuse the main checkout’s `tmp/test-signing.p12`.
   When migrating from `tmp/test-signing.keystore` (BKS), it imports the key, compares certificate SHA-256 digests
   and keeps the original BKS file.
