@@ -29,9 +29,10 @@ patches-bundle.json   Morphe Manager feed on main
 Keep `.github`, `.agents`, `.rea`, `.claude` and `.codex` at the root where their tools expect them. edbfi-ci
 requires the VirusTotal script at `scripts/release-virustotal.sh`.
 
-Run `just` commands from the repository root and `./gradlew` from the ecosystem directory. `just check` runs the
-prek hooks, the release feed fixture and both bundle checks. `just build` builds both bundles. Coordinate use of
-the shared machine so only one build, patch run or test-device boot runs at a time.
+Run `just` commands from the repository root and `./gradlew` from the ecosystem directory.
+Use `just hooks-install` to install the Git hooks. `just check` runs the prek hooks, the release feed
+fixture and both bundle checks. `just build` builds both bundles. Coordinate use of the shared machine so only
+one build, patch run or test-device boot runs at a time.
 
 ## Catalog
 

@@ -35,6 +35,10 @@ aosp_test_cert_sha256 := "a4384ba815b9499a5ce349b4e33c1755278873fe2eac150a068823
 default:
     @just --list
 
+# Install this repository's Git hooks
+hooks-install:
+    prek install
+
 # Run the local checks that CI runs, including the offline release-feed fixture
 check: && morphe::check reseam::check
     prek run --all-files --hook-stage manual
