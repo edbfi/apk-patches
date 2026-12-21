@@ -163,32 +163,32 @@ public final class GuardTest {
 
         @Override
         public int connectTimeoutMillis() {
-            return 0;
+            throw new UnsupportedOperationException();
         }
 
         @Override
         public Interceptor.Chain withConnectTimeout(int timeout, TimeUnit unit) {
-            return this;
+            throw new UnsupportedOperationException();
         }
 
         @Override
         public int readTimeoutMillis() {
-            return 0;
+            throw new UnsupportedOperationException();
         }
 
         @Override
         public Interceptor.Chain withReadTimeout(int timeout, TimeUnit unit) {
-            return this;
+            throw new UnsupportedOperationException();
         }
 
         @Override
         public int writeTimeoutMillis() {
-            return 0;
+            throw new UnsupportedOperationException();
         }
 
         @Override
         public Interceptor.Chain withWriteTimeout(int timeout, TimeUnit unit) {
-            return this;
+            throw new UnsupportedOperationException();
         }
     }
 

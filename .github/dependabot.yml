@@ -41,7 +41,7 @@ updates:
     groups:
       patch-minor: { patterns: ["*"], update-types: [minor, patch] }
     ignore:
-      # Tracks the OkHttp Sync bundles: the extensions compile and test against it but don't ship it.
+      # Tracks the OkHttp Sync bundles: Sync's extensions compile and test against it but don't ship it.
       - dependency-name: com.squareup.okhttp3:okhttp
       # The workspace plugin and SDK move with the Reseam CLI pinned in recipes.just.
       - dependency-name: app.reseam*

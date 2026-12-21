@@ -12,12 +12,10 @@ extensions.configure<com.android.build.api.dsl.ApplicationExtension> {
     }
 }
 
-// Keep the Java extension's DEX free of Kotlin, as Sync's does: kotlin-stdlib stays on the compile, test and Android
-// lint classpaths only. Extension code must not use kotlin.*: rif ships no Kotlin.
-extensions.configure<com.android.build.api.variant.ApplicationAndroidComponentsExtension> {
-    onVariants { variant ->
-        variant.runtimeConfiguration.exclude(group = "org.jetbrains.kotlin", module = "kotlin-stdlib")
-    }
+// Keep the Java extension free of Kotlin on every classpath: rif ships no Kotlin, and unlike Sync's extension this one
+// compiles against nothing that needs kotlin-stdlib, so a stray kotlin.* reference fails the build, not the app.
+configurations.named("implementation") {
+    exclude(group = "org.jetbrains.kotlin", module = "kotlin-stdlib")
 }
 
 dependencies {
