@@ -153,8 +153,8 @@ skills-update *args:
 # Restore this worktree's skills and Claude links without installing the shared rea server
 skills-install:
     # The published rea-agents tarball exceeds the default download, extraction and file limits.
-    DO_NOT_TRACK=1 SKILLS_DOWNLOAD_MAX_BYTES=51000000 SKILLS_EXTRACT_MAX_BYTES=210000000 \
-        SKILLS_EXTRACT_MAX_FILES=11500 bunx --bun skills@1.10.1 install --frozen-lockfile -a codex claude-code
+    DO_NOT_TRACK=1 SKILLS_DOWNLOAD_MAX_BYTES=53000000 SKILLS_EXTRACT_MAX_BYTES=225000000 \
+        SKILLS_EXTRACT_MAX_FILES=12000 bunx --bun skills@1.12.1 install --frozen-lockfile -a codex claude-code
 
 # Install this checkout's rea pin where every worktree finds it, restore project skills and check Ghidra and JADX
 setup-rea:
