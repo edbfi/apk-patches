@@ -221,6 +221,7 @@ val spoofClient = patch(RifPatchStrings.spoofClient) {
         ) {
             "Expected the rif authorization code, guest and refresh forms."
         }
+        loginUserAgent.instruction
         userAgent.method
 
         authorizeHost.after { capture("url").assign(string(AUTHORIZE)) }

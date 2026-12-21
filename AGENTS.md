@@ -114,10 +114,9 @@ Paths here are relative to the Morphe tree. Use the pinned Morphe Patcher API.
 
 ## Reseam (`ecosystems/reseam/`)
 
-Paths here are relative to the Reseam tree. Pin the `app.reseam.workspace` plugin and CLI to the same latest stable
-release (currently 1.6.1). Update `settings.gradle.kts`,
-the CLI version and checksums in `recipes.just`, `scripts/reseam-release.sh`, the repository's
-`docs/install/reseam.md`, the arm64 example and the
+Paths here are relative to the Reseam tree. Keep the `app.reseam.workspace` plugin and CLI on the same stable
+release (currently 1.6.1). Update `settings.gradle.kts`, the CLI version and checksums in `recipes.just`,
+`scripts/reseam-release.sh`, the repository's `docs/install/reseam.md`, the arm64 example and the
 [pinned SDK guide](https://github.com/Reseam/reseam/tree/v1.6.1/docs).
 
 - Set `JAVA_HOME` to a native JDK 17 for Gradle. On arm64 Linux the CLI runs under QEMU with an x64 JVM in the main
