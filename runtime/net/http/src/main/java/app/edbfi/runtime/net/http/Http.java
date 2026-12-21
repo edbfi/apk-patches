@@ -66,7 +66,7 @@ public final class Http {
          * This as the server's answer, for callers that take IOException to mean there was none, such as a lost
          * connection, and so would try again.
          */
-        public IllegalStateException asAnswer() {
+        IllegalStateException asAnswer() {
             return new IllegalStateException(getMessage(), this);
         }
     }
@@ -148,6 +148,20 @@ public final class Http {
             return new Reply(status, in == null ? new byte[0] : read(in, maxBytes), first, fields);
         } finally {
             connection.disconnect();
+        }
+    }
+
+    /**
+     * Sends one request as {@link #send} does, for callers that take IOException to mean there was no answer, such as
+     * a lost connection, and so would try again: a body over {@code maxBytes} is the server's answer, an
+     * IllegalStateException caused by {@link TooLarge}.
+     */
+    public static Reply answer(String method, String url, Map<String, String> headers, byte[] body,
+            boolean followRedirects, int timeoutMs, int maxBytes) throws IOException {
+        try {
+            return send(method, url, headers, body, followRedirects, timeoutMs, maxBytes);
+        } catch (TooLarge tooLarge) {
+            throw tooLarge.asAnswer();
         }
     }
 

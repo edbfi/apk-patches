@@ -157,11 +157,7 @@ public final class Imgur {
         Map<String, String> headers = new LinkedHashMap<>();
         headers.put("Authorization", "Client-ID " + clientId);
         headers.put("Accept", "application/json");
-        try {
-            Http.Reply reply = Http.send("GET", url, headers, null, false, timeoutMs, ImgurAlbums.MAX_REPLY_BYTES);
-            return new ImgurAlbums.Reply(reply.status, reply.body);
-        } catch (Http.TooLarge tooLarge) {
-            throw tooLarge.asAnswer();
-        }
+        Http.Reply reply = Http.answer("GET", url, headers, null, false, timeoutMs, ImgurAlbums.MAX_REPLY_BYTES);
+        return new ImgurAlbums.Reply(reply.status, reply.body);
     }
 }

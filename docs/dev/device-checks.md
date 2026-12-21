@@ -101,8 +101,8 @@ Test a fresh install. Also update from a build without the patch after saving a 
 
 Changes under `runtime/` run the checks of what uses them, in both editions.
 
-- `net/http` (`Http`, `Redirects`): `GalleryRepair`, `MoreComments`, rif's `MediaLinks`, the Redgifs and Imgur checks,
-  and Morphe's Tenor.
+- `net/http` (`Http`, `Redirects`): `GalleryRepair`, `MoreComments`, rif's `MediaLinks`, and the Redgifs, Imgur and
+  Tenor checks.
 - `reddit/api` (`RedditApi`): `PostPage` and `MoreComments`.
 - `reddit/media` (`ImageProbe`): `GalleryRepair`. **Proxy** — answer one gallery's `i.redd.it` HEADs with 429.
   Its failed images stay missing, and appear when it is opened again without the 429 (in rif, from another post:
@@ -113,6 +113,9 @@ Changes under `runtime/` run the checks of what uses them, in both editions.
   without theirs, and open next time from the cache without another request. Held 10 s, the eleventh and twelfth
   set up at once, and the log says “Too many Reddit videos at once”.
 - `syncforreddit/mlkit` (`MlKitSheets`): Sync's Translate and Extract text checks.
+- `syncforreddit/imageserver`, `tenor` or `websitepreviews` (Sync's image client): **Website previews**, the Tenor
+  check and Sync's Imgur album preview. Patch with only Fix Tenor previews and with only Enable Sync Ultra too:
+  each answers its own previews, and every other image server link fails with no request.
 
 ## Shared behaviour checks
 
