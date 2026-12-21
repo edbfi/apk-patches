@@ -24,7 +24,8 @@ Coordinate with other agents. **Run only one build, patch run or device boot at 
 - Use `just device-guest` (`ANDROID_SERIAL=127.0.0.1:5601`) for fresh installs, comparisons and all checks except
   logged-in owner checks. It reuses a running guest. `just device-guest-remove` deletes only the guest and its data.
 - `just device` (`ANDROID_SERIAL=127.0.0.1:5600`) is shared and persistent. Take turns. **Never uninstall, clear
-  or log out of the owner's apps.** Enter credentials only when the owner supplies them through a private prompt, and
+  or log out of the owner's apps, or change anything on their accounts:** no posts, edits, votes, messages,
+  subscriptions or settings. Enter credentials only when the owner supplies them through a private prompt, and
   keep them out of commands, logs and evidence. Only run `just device-reset` at the owner's explicit request.
   On a shared device, verify the Android guest user's ID with `adb shell pm list users`. Clear only that user's data with
   `adb shell pm clear --user <guest-id> <package>`.
@@ -34,7 +35,8 @@ Coordinate with other agents. **Run only one build, patch run or device boot at 
 - Redroid needs binderfs and PSI. Use native `adb` on arm64.
 - Video plays on devices created with the GPU, the default on x86-64 hosts with an AMD one. Prove it with
   `just device-video-check` (needs `ffmpeg`). **On others, older devices included, it is black or crashes
-  SurfaceFlinger.** Disable autoplay and use downloads and logs there.
+  SurfaceFlinger.** Disable autoplay and use downloads and logs there. If a device doesn't boot with the GPU, create it
+  with `REDROID_GPU_MODE=guest`.
 - Use each edition's Manager for Manager checks. Use `morphe-device-test` only for Morphe. Its examples predate
   `ecosystems/morphe/`, `docs/install/morphe.md` and the shared `docs/<app>.md` pages.
 
@@ -161,7 +163,7 @@ and `skills-lock.json` together.
 
 - Use Conventional Commits through a PR with DCO sign-off (`git commit -s`). Scope app patches to
   `<ecosystem>-<app>`, whole editions to `morphe` or `reseam`, otherwise use `behaviour`, `runtime`, `catalog`, `ci`,
-  `rea` or `docs`.
+  `device`, `rea` or `docs`.
   Add `SPDX-License-Identifier: AGPL-3.0-or-later` to new source files. Never copy other patch repositories' source.
 - Use `!` for changes requiring user action, including removed or renamed patches or options and dropped app versions.
   Bump both bundles from all commits since the last tag. Breaking changes take a major bump (minor on `0.y.z`),

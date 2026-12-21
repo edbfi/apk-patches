@@ -87,7 +87,8 @@ if [[ -n $id ]]; then
         if [[ $action == guest ]]; then
             echo "Run just device-guest-remove first to change it." >&2
         else
-            echo "It holds the owner's logins. Recreate it only when the owner asks, after backing up $data." >&2
+            echo "It holds the owner's logins. Only when the owner asks: back up $data, then run docker stop $name," \
+                "docker rm $name and just device. Never just device-reset, which deletes the logins." >&2
         fi
     fi
     docker update "${limits[@]}" "$id" >/dev/null
@@ -103,16 +104,17 @@ else
         storage=(-v "$data:/data")
     fi
     if [[ $gpu == host ]]; then
-        # Next to the devices' data: the container needs it after this checkout is gone.
-        gralloc=$root/apk-patches/devices/gralloc.gbm-yv12.so
         work=$(mktemp -d) source=
         trap 'if [[ -n $source ]]; then docker rm -v "$source" >/dev/null || true; fi; rm -rf "$work"' EXIT
         source=$(docker create "$image")
         docker cp -q "$source:/vendor/lib64/hw/gralloc.gbm.so" "$work/original.so"
         python3 "$(dirname "$0")/patch_gralloc.py" "$work/original.so" "$work/fixed.so"
+        # Next to the devices' data, as the container needs it after this checkout is gone. Named by its hash, so that
+        # a device keeps the library of the image it was created from.
+        hash=$(sha256sum "$work/fixed.so")
+        gralloc=$root/apk-patches/devices/gralloc.gbm-${hash:0:12}.so
         mkdir -p "$(dirname "$gralloc")"
-        # Keep the inode a running device has mounted.
-        cmp -s "$work/fixed.so" "$gralloc" || install -m 644 "$work/fixed.so" "$gralloc"
+        [[ -e $gralloc ]] || install -m 644 "$work/fixed.so" "$gralloc"
         gpu_mount=(-v "$gralloc:/vendor/lib64/hw/gralloc.gbm.so:ro")
     fi
     # Avoid a host resolver that filters ad requests during tests.
