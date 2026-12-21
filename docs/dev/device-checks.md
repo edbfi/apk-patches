@@ -1,8 +1,10 @@
 # Device checks
 
 Run matching checks in **both editions** on the guest. Follow the [device and signing rules](../../AGENTS.md#test-device).
-The owner performs **Owner** steps while logged in. For updates, install over the stated baseline with `adb install -r`.
-Where marked **proxy**, inspect traffic and inject or delay responses as directed. Keep autoplay off on Redroid.
+**Owner** steps need the shared device's logged-in apps. Agents may run them but never submit anything or log out.
+For updates, install over the stated baseline with `adb install -r`.
+Where marked **proxy**, inspect traffic and inject or delay responses as directed. Watch videos where
+`just device-video-check` passes. Elsewhere keep autoplay off and use downloads and logs.
 
 ## Patch checks
 
@@ -134,7 +136,7 @@ Load the front page logged out on a fresh install.
 
 ### `PostPage` · both apps
 
-Open a multi-image gallery. Verify rif's inline video stream loads through logs without playback.
+Open a multi-image gallery. Verify rif's inline video plays, or that its stream loads in the logs.
 
 ### `GalleryRepair` · both apps
 
@@ -149,7 +151,7 @@ Check rif's album thumbnail in a listing and Sync's titled album preview in a co
 ### `RedgifsTokens`, `RedgifsApi`, `RedgifsGifs`, `RedgifsRequests` or `RedgifsAutoplay` · both apps · proxy
 
 Open a mixed-case Redgifs watch link. Logs and proxy show the API resolving an MP4 with a temporary token.
-Save in rif, peek and download in Sync. Verify Enhanced autoplay resolves the video without playing it.
+Save in rif, peek and download in Sync. Verify Enhanced autoplay plays the video, or resolves it in the logs.
 
 ### `TenorLinks` or `TenorThumbnails` · Sync · proxy
 

@@ -60,12 +60,26 @@ fi
 command -v adb >/dev/null || { echo "Install adb first." >&2; exit 1; }
 grep -qw binder /proc/filesystems || { echo "Redroid needs binderfs. Try sudo modprobe binder_linux." >&2; exit 1; }
 [[ -e /proc/pressure/memory ]] || { echo "PSI is off: boot the kernel with psi=1." >&2; exit 1; }
+# Video needs the GPU: in software it plays black. Only AMD on x86-64 is tested, with a fixed gralloc.
+gpu=guest gpu_options=() gpu_mount=()
+if [[ $(uname -m) == x86_64 ]]; then
+    for node in /sys/class/drm/renderD*; do
+        [[ $(cat "$node/device/vendor" 2>/dev/null) == 0x1002 ]] || continue
+        gpu=host gpu_options=("androidboot.redroid_gpu_node=/dev/dri/${node##*/}")
+        break
+    done
+fi
+if [[ ${REDROID_GPU_MODE:-$gpu} != "$gpu" ]]; then gpu=$REDROID_GPU_MODE gpu_options=(); fi
 cpus=3 memory=4g
 if [[ $(uname -m) == aarch64 ]]; then cpus=2 memory=3g; fi
 if (( available < cpus )); then cpus=$available; fi
 limits=(--memory="$memory" --cpus="$cpus")
 
 if [[ -n $id ]]; then
+    if [[ $(docker inspect -f '{{json .Args}}' "$id") != *"redroid_gpu_mode=$gpu\""* ]]; then
+        echo "$name keeps the GPU mode it was created with, not $gpu. To change it, remove the container." >&2
+        [[ $action == guest ]] || echo "Its data stays in $data. Back it up first." >&2
+    fi
     docker update "${limits[@]}" "$id" >/dev/null
     docker start "$id" >/dev/null
     # Docker can restore an older explicit CpuQuota=-1 over NanoCPUs at startup.
@@ -78,9 +92,23 @@ else
         (umask 077; mkdir -p "$data")
         storage=(-v "$data:/data")
     fi
+    if [[ $gpu == host ]]; then
+        # Next to the devices' data: the container needs it after this checkout is gone.
+        gralloc=$root/apk-patches/devices/gralloc.gbm-yv12.so
+        work=$(mktemp -d)
+        source=$(docker create "$image")
+        docker cp -q "$source:/vendor/lib64/hw/gralloc.gbm.so" "$work/original.so"
+        docker rm -v "$source" >/dev/null
+        python3 scripts/dev/patch_gralloc.py "$work/original.so" "$work/fixed.so"
+        mkdir -p "$(dirname "$gralloc")"
+        # Keep the inode a running device has mounted.
+        cmp -s "$work/fixed.so" "$gralloc" || install -m 644 "$work/fixed.so" "$gralloc"
+        rm -r "$work"
+        gpu_mount=(-v "$gralloc:/vendor/lib64/hw/gralloc.gbm.so:ro")
+    fi
     # Avoid a host resolver that filters ad requests during tests.
-    docker run -d --name "$name" --privileged "${limits[@]}" "${storage[@]}" -p "$serial:5555" \
-        "$image" androidboot.use_memfd=true androidboot.redroid_gpu_mode=guest \
+    docker run -d --name "$name" --privileged "${limits[@]}" "${storage[@]}" "${gpu_mount[@]}" -p "$serial:5555" \
+        "$image" androidboot.use_memfd=true "androidboot.redroid_gpu_mode=$gpu" "${gpu_options[@]}" \
         androidboot.redroid_width=1080 androidboot.redroid_height=2400 androidboot.redroid_dpi=420 \
         androidboot.redroid_net_ndns=1 androidboot.redroid_net_dns1=1.1.1.1 >/dev/null
 fi

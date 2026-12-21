@@ -23,15 +23,17 @@ Coordinate with other agents. **Run only one build, patch run or device boot at 
 
 - Use `just device-guest` (`ANDROID_SERIAL=127.0.0.1:5601`) for fresh installs, comparisons and all checks except
   logged-in owner checks. It reuses a running guest. `just device-guest-remove` deletes only the guest and its data.
-- `just device` (`ANDROID_SERIAL=127.0.0.1:5600`) is shared and persistent. Take turns. **Never uninstall or clear
-  the owner's app, or enter account credentials.** Only run `just device-reset` at the owner's explicit request.
+- `just device` (`ANDROID_SERIAL=127.0.0.1:5600`) is shared and persistent. Take turns. **Never uninstall, clear
+  or log out of the owner's apps.** Enter credentials only when the owner supplies them through a private prompt, and
+  keep them out of commands, logs and evidence. Only run `just device-reset` at the owner's explicit request.
   On a shared device, verify the Android guest user's ID with `adb shell pm list users`. Clear only that user's data with
   `adb shell pm clear --user <guest-id> <package>`.
-- The owner logs in through scrcpy. Preserve **Spoof client** options and verify the APK signing certificate
+- The owner can also log in through scrcpy. Preserve **Spoof client** options and verify the APK signing certificate
   matches the installed app before `adb install -r`. Both editions use `just test-keystore`. Back up the file it
   prints privately and restore it before patching on a replacement host.
-- Redroid needs binderfs and PSI. Use native `adb` on arm64. **Video playback crashes SurfaceFlinger.**
-  Disable autoplay and verify videos via downloads and logs.
+- Redroid needs binderfs and PSI. Use native `adb` on arm64.
+- Video plays on x86-64 hosts with an AMD GPU. Prove it with `just device-video-check` (needs `ffmpeg`).
+  **Elsewhere playback is black or crashes SurfaceFlinger.** Disable autoplay and use downloads and logs there.
 - Use each edition's Manager for Manager checks. Use `morphe-device-test` only for Morphe. Its examples predate
   `ecosystems/morphe/`, `docs/install/morphe.md` and the shared `docs/<app>.md` pages.
 
