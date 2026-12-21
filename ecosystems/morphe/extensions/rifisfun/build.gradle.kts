@@ -12,7 +12,8 @@ extensions.configure<com.android.build.api.dsl.ApplicationExtension> {
     }
 }
 
-// Keep the Java extension free of Kotlin without removing it from Android lint's classpath.
+// Keep the Java extension free of Kotlin on every classpath: rif ships no Kotlin, and unlike Sync's extension this one
+// compiles against nothing that needs kotlin-stdlib, so a stray kotlin.* reference fails the build, not the app.
 configurations.named("implementation") {
     exclude(group = "org.jetbrains.kotlin", module = "kotlin-stdlib")
 }

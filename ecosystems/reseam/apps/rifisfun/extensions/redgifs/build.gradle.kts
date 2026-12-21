@@ -5,5 +5,5 @@ dependencies {
     compileOnly(project(":shared:redgifs"))
     testImplementation(project(":shared:behaviour-redgifs-api"))
     testImplementation(project(":shared:redgifs"))
-    testImplementation("org.json:json:20260814")
+    testImplementation(libs.org.json)
 }

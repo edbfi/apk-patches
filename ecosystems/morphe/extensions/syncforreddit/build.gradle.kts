@@ -12,31 +12,24 @@ extensions.configure<com.android.build.api.dsl.ApplicationExtension> {
     }
 }
 
-// Real OkHttp for the tests, which need it ahead of the stub's okhttp3 stand-ins. It needs kotlin-stdlib.
-val okhttp = configurations.create("okhttp") { isCanBeConsumed = false }
-
-// Keep the Java extension free of Kotlin without removing it from Android lint's classpath.
-configurations.named("implementation") {
-    exclude(group = "org.jetbrains.kotlin", module = "kotlin-stdlib")
-}
-
-// AGP sets the test tasks' classpaths when it creates them, after this script.
-afterEvaluate {
-    tasks.withType<JavaCompile>().matching { "UnitTest" in it.name }.configureEach {
-        classpath = okhttp + classpath
-    }
-    tasks.withType<Test>().configureEach {
-        classpath = okhttp + classpath
+// Keep the Java extension's DEX free of Kotlin. Excluding kotlin-stdlib only from the variants' runtime classpaths
+// leaves it on the compile, test and Android lint classpaths, where OkHttp's signatures need it. Extension code must
+// not use kotlin.* itself: Sync's own Kotlin is shrunk, so such a reference would fail at runtime.
+extensions.configure<com.android.build.api.variant.ApplicationAndroidComponentsExtension> {
+    onVariants { variant ->
+        variant.runtimeConfiguration.exclude(group = "org.jetbrains.kotlin", module = "kotlin-stdlib")
     }
 }
 
 dependencies {
     compileOnly(project(":extensions:syncforreddit:stub"))
+    // Sync bundles OkHttp, so the extension calls the app's copy.
+    compileOnly(libs.okhttp)
     // Lets tests load extension classes that implement the app's types; they never call the stubs.
     testImplementation(project(":extensions:syncforreddit:stub"))
     testImplementation(libs.junit)
     testImplementation(libs.org.json)
-    okhttp(libs.okhttp)
+    testImplementation(libs.okhttp)
 }
 
 extension {

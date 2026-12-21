@@ -17,11 +17,13 @@ import java.net.Socket;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.concurrent.TimeUnit;
 import javax.net.SocketFactory;
 import javax.net.ssl.HttpsURLConnection;
 import javax.net.ssl.SSLSocketFactory;
 import okhttp3.Address;
 import okhttp3.Authenticator;
+import okhttp3.Call;
 import okhttp3.CertificatePinner;
 import okhttp3.Connection;
 import okhttp3.ConnectionSpec;
@@ -99,7 +101,7 @@ public final class GuardTest {
     }
 
     /** The chain past the network interceptors: a connection on {@code route}, then a server that answers. */
-    private static final class Chain {
+    private static final class Chain implements Interceptor.Chain {
         private final Request request;
         private final Route route;
         private final int code;
@@ -114,11 +116,13 @@ public final class GuardTest {
             this.location = location;
         }
 
-        Request request() {
+        @Override
+        public Request request() {
             return request;
         }
 
-        private Response proceed(Request request) {
+        @Override
+        public Response proceed(Request request) {
             sent.add(request);
             Response.Builder response = new Response.Builder().request(request).protocol(Protocol.HTTP_1_1).code(code)
                     .message("").body(body);
@@ -126,7 +130,8 @@ public final class GuardTest {
             return response.build();
         }
 
-        private Connection connection() {
+        @Override
+        public Connection connection() {
             if (route == null) return null;
             return new Connection() {
                 @Override
@@ -151,22 +156,45 @@ public final class GuardTest {
             };
         }
 
-        Interceptor.Chain asInterceptorChain() {
-            // The guard uses only these methods. Fail if it starts relying on other chain behavior.
-            Class<Interceptor.Chain> type = Interceptor.Chain.class;
-            return type.cast(java.lang.reflect.Proxy.newProxyInstance(type.getClassLoader(), new Class<?>[] { type },
-                    (proxy, method, args) -> switch (method.getName()) {
-                        case "request" -> request();
-                        case "proceed" -> proceed((Request) args[0]);
-                        case "connection" -> connection();
-                        default -> throw new UnsupportedOperationException(method.getName());
-                    }));
+        @Override
+        public Call call() {
+            throw new UnsupportedOperationException();
+        }
+
+        @Override
+        public int connectTimeoutMillis() {
+            throw new UnsupportedOperationException();
+        }
+
+        @Override
+        public Interceptor.Chain withConnectTimeout(int timeout, TimeUnit unit) {
+            throw new UnsupportedOperationException();
+        }
+
+        @Override
+        public int readTimeoutMillis() {
+            throw new UnsupportedOperationException();
+        }
+
+        @Override
+        public Interceptor.Chain withReadTimeout(int timeout, TimeUnit unit) {
+            throw new UnsupportedOperationException();
+        }
+
+        @Override
+        public int writeTimeoutMillis() {
+            throw new UnsupportedOperationException();
+        }
+
+        @Override
+        public Interceptor.Chain withWriteTimeout(int timeout, TimeUnit unit) {
+            throw new UnsupportedOperationException();
         }
     }
 
     private static IOException refused(Chain chain) {
         try {
-            new ImageServer.Guard().intercept(chain.asInterceptorChain());
+            new ImageServer.Guard().intercept(chain);
         } catch (IOException expected) {
             return expected;
         }
@@ -178,7 +206,7 @@ public final class GuardTest {
     public void leavesOtherRequestsAlone() throws IOException {
         // Not a website preview: http, no connection and a private address all pass, as Sync's own requests do.
         Chain chain = new Chain(request("http://10.0.0.1/", false), null, 200, null);
-        try (Response response = new ImageServer.Guard().intercept(chain.asInterceptorChain())) {
+        try (Response response = new ImageServer.Guard().intercept(chain)) {
             assertEquals(200, response.code());
         }
         assertEquals(1, chain.sent.size());
@@ -273,7 +301,7 @@ public final class GuardTest {
         withSelector(selector(Proxy.NO_PROXY), () -> {
             for (String location : List.of("https://images.example.net/cover", "/next")) {
                 Chain chain = new Chain(request(PAGE, true), direct(PUBLIC), 302, location);
-                try (Response response = new ImageServer.Guard().intercept(chain.asInterceptorChain())) {
+                try (Response response = new ImageServer.Guard().intercept(chain)) {
                     assertEquals(location, 302, response.code());
                     assertFalse(location, chain.body.closed);
                 }
