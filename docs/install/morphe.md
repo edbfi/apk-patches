@@ -35,7 +35,7 @@ and use its version in the command:
 java -jar morphe-desktop-VERSION-all.jar patch -p https://github.com/edbfi/apk-patches app.apk
 ```
 
-Install the output APK on Android 7.0 or later. For updates, supply the original keystore with `--keystore`,
+Install the output APK. For updates, supply the original keystore with `--keystore`,
 `--keystore-entry-alias`, `--keystore-password` and `--keystore-entry-password`.
 
 ## Verify a download
