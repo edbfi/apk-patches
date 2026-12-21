@@ -17,7 +17,6 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.TreeMap;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.RejectedExecutionException;
@@ -179,27 +178,18 @@ public final class RedditVideoCacheTest {
 
     @Test
     public void readsThePlaylistWithItsLimits() throws IOException {
-        Http.Transport network = new Http.Transport() {
-            @Override
-            public Http.Reply send(String method, String url, Map<String, String> headers, byte[] body,
-                    boolean followRedirects, int timeoutMs, int maxBytes) {
-                throw new AssertionError("Read the body of any answer");
-            }
-
-            @Override
-            public Http.Reply send(String method, String url, Map<String, String> headers, byte[] body,
-                    boolean followRedirects, int timeoutMs, int maxBytes, boolean okBodyOnly) throws IOException {
-                assertEquals("GET", method);
-                assertTrue(headers.isEmpty());
-                assertNull(body);
-                assertTrue(followRedirects);
-                assertEquals(4_000, timeoutMs);
-                assertEquals(256 * 1024, maxBytes);
-                assertTrue("Reads only a 200's body", okBodyOnly);
-                boolean missing = url.endsWith("404");
-                return new Http.Reply(missing ? 404 : 200, missing ? new byte[0] : PLAYLIST.getBytes("UTF-8"),
-                        new TreeMap<>(String.CASE_INSENSITIVE_ORDER));
-            }
+        RedditVideoCache.Fetch network = (method, url, headers, body, followRedirects, timeoutMs, maxBytes,
+                okBodyOnly) -> {
+            assertEquals("GET", method);
+            assertTrue(headers.isEmpty());
+            assertNull(body);
+            assertTrue(followRedirects);
+            assertEquals(4_000, timeoutMs);
+            assertEquals(256 * 1024, maxBytes);
+            assertTrue("Reads only a 200's body", okBodyOnly);
+            boolean missing = url.endsWith("404");
+            return new Http.Reply(missing ? 404 : 200, missing ? new byte[0] : PLAYLIST.getBytes("UTF-8"),
+                    new TreeMap<>(String.CASE_INSENSITIVE_ORDER));
         };
         assertEquals(PLAYLIST, RedditVideoCache.get(network, "https://v.redd.it/a/DASHPlaylist.mpd"));
         try {

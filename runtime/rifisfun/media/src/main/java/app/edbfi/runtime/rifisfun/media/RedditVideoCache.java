@@ -57,6 +57,12 @@ public final class RedditVideoCache {
         ThreadMediaRedditVideo parse(String metadata) throws IOException;
     }
 
+    /** Sends a request as {@link Http#send} with {@code okBodyOnly}: the network on the phone, a fake in tests. */
+    interface Fetch {
+        Http.Reply send(String method, String url, Map<String, String> headers, byte[] body, boolean followRedirects,
+                int timeoutMs, int maxBytes, boolean okBodyOnly) throws IOException;
+    }
+
     private static final String TAG = "edbfi";
     // Each of connecting and reading; the player waits for the playlist.
     private static final int TIMEOUT_MS = 4_000;
@@ -254,8 +260,8 @@ public final class RedditVideoCache {
      * The playlist's text: one GET through the system's proxy, without the HTTP cache. Any answer but 200 fails at its
      * status, unread, so a slow error page can't hold a reader.
      */
-    static String get(Http.Transport transport, String url) throws IOException {
-        Http.Reply reply = transport.send("GET", url, Collections.<String, String>emptyMap(), null, true, TIMEOUT_MS,
+    static String get(Fetch fetch, String url) throws IOException {
+        Http.Reply reply = fetch.send("GET", url, Collections.<String, String>emptyMap(), null, true, TIMEOUT_MS,
                 MAX_PLAYLIST_BYTES, true);
         if (reply.status != 200) throw new IOException("HTTP " + reply.status);
         return new String(reply.body, "UTF-8");
@@ -283,7 +289,7 @@ public final class RedditVideoCache {
         }, new Videos() {
             @Override
             public String get(String url) throws IOException {
-                return RedditVideoCache.get(Http.NETWORK, url);
+                return RedditVideoCache.get(Http::send, url);
             }
 
             @Override

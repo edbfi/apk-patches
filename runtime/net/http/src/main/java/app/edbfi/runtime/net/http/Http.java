@@ -80,15 +80,6 @@ public final class Http {
          */
         Reply send(String method, String url, Map<String, String> headers, byte[] body, boolean followRedirects,
                 int timeoutMs, int maxBytes) throws IOException;
-
-        /**
-         * As above; with {@code okBodyOnly}, a reply whose status isn't 200 comes back without its body, which is never
-         * read. A transport that doesn't override this reads every body.
-         */
-        default Reply send(String method, String url, Map<String, String> headers, byte[] body,
-                boolean followRedirects, int timeoutMs, int maxBytes, boolean okBodyOnly) throws IOException {
-            return send(method, url, headers, body, followRedirects, timeoutMs, maxBytes);
-        }
     }
 
     /** The network, through {@link HttpURLConnection} and the system's proxy. */
@@ -97,12 +88,6 @@ public final class Http {
         public Reply send(String method, String url, Map<String, String> headers, byte[] body,
                 boolean followRedirects, int timeoutMs, int maxBytes) throws IOException {
             return Http.send(method, url, headers, body, followRedirects, timeoutMs, maxBytes);
-        }
-
-        @Override
-        public Reply send(String method, String url, Map<String, String> headers, byte[] body,
-                boolean followRedirects, int timeoutMs, int maxBytes, boolean okBodyOnly) throws IOException {
-            return Http.send(method, url, headers, body, followRedirects, timeoutMs, maxBytes, okBodyOnly);
         }
     };
 
@@ -156,7 +141,7 @@ public final class Http {
             if ((okBodyOnly && status != HttpURLConnection.HTTP_OK)
                     || (!followRedirects && Redirects.isRedirect(status) && first.containsKey("Location"))) {
                 // Its body is never used: closed unread, so a gzip stream's inflater goes with it.
-                closeUnread(connection);
+                closeUnread(connection, status);
                 return new Reply(status, new byte[0], first, fields);
             }
             InputStream in = status >= 400 ? connection.getErrorStream() : connection.getInputStream();
@@ -166,9 +151,10 @@ public final class Http {
         }
     }
 
-    private static void closeUnread(HttpURLConnection connection) {
+    private static void closeUnread(HttpURLConnection connection, int status) {
         try {
-            InputStream in = connection.getInputStream();
+            // An error's body is only in the error stream: the other throws.
+            InputStream in = status >= 400 ? connection.getErrorStream() : connection.getInputStream();
             if (in != null) in.close();
         } catch (IOException ignored) {
             // Nothing to close: disconnect() drops the connection.
