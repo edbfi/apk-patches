@@ -346,8 +346,8 @@ guest installation for the cases below except where the owner checks logged-in b
 
   ```sh
   archive=$(jq -r '.packages["node_modules/rea-agents"].resolved' .rea/package-lock.json)
-  DO_NOT_TRACK=1 SKILLS_DOWNLOAD_MAX_BYTES=51000000 SKILLS_EXTRACT_MAX_BYTES=210000000 \
-    SKILLS_EXTRACT_MAX_FILES=11500 bunx --bun skills@1.10.1 add "$archive" -s reverse-engineer-anything -a codex claude-code -y
+  DO_NOT_TRACK=1 SKILLS_DOWNLOAD_MAX_BYTES=53000000 SKILLS_EXTRACT_MAX_BYTES=225000000 \
+    SKILLS_EXTRACT_MAX_FILES=12000 bunx --bun skills@1.12.1 add "$archive" -s reverse-engineer-anything -a codex claude-code -y
   just setup-rea
   ```
 
