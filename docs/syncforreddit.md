@@ -28,7 +28,6 @@ Patches for Sync for Reddit, package `com.laurencedawson.reddit_sync`, for use w
 | Fix View more comments | Fixes "View more" not loading further comments. | On |
 | Hide Gfycat link previews | Hides the blank previews of Gfycat links in comments and posts. Gfycat shut down in 2023. | On |
 | Spoof client | Restores login and browsing by using another app's Reddit OAuth client. | On |
-| Use /user/ endpoint | Requests user profiles from /user/ instead of /u/. Not needed today: Reddit redirects /u/ to /user/, and the app follows the redirect. | Off |
 
 ## Options
 
