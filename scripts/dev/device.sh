@@ -106,7 +106,7 @@ else
         # Next to the devices' data: the container needs it after this checkout is gone.
         gralloc=$root/apk-patches/devices/gralloc.gbm-yv12.so
         work=$(mktemp -d) source=
-        trap 'if [[ -n $source ]]; then docker rm -v "$source" >/dev/null; fi; rm -rf "$work"' EXIT
+        trap 'if [[ -n $source ]]; then docker rm -v "$source" >/dev/null || true; fi; rm -rf "$work"' EXIT
         source=$(docker create "$image")
         docker cp -q "$source:/vendor/lib64/hw/gralloc.gbm.so" "$work/original.so"
         python3 "$(dirname "$0")/patch_gralloc.py" "$work/original.so" "$work/fixed.so"

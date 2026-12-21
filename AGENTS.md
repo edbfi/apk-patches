@@ -32,8 +32,9 @@ Coordinate with other agents. **Run only one build, patch run or device boot at 
   matches the installed app before `adb install -r`. Both editions use `just test-keystore`. Back up the file it
   prints privately and restore it before patching on a replacement host.
 - Redroid needs binderfs and PSI. Use native `adb` on arm64.
-- Video plays on devices created on x86-64 hosts with an AMD GPU. Prove it with `just device-video-check` (needs `ffmpeg`).
-  **Elsewhere playback is black or crashes SurfaceFlinger.** Disable autoplay and use downloads and logs there.
+- Video plays on devices created with the GPU, the default on x86-64 hosts with an AMD one. Prove it with
+  `just device-video-check` (needs `ffmpeg`). **On others, older devices included, it is black or crashes
+  SurfaceFlinger.** Disable autoplay and use downloads and logs there.
 - Use each edition's Manager for Manager checks. Use `morphe-device-test` only for Morphe. Its examples predate
   `ecosystems/morphe/`, `docs/install/morphe.md` and the shared `docs/<app>.md` pages.
 
