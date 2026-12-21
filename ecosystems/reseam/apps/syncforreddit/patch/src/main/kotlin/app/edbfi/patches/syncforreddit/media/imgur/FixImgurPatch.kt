@@ -2,10 +2,12 @@
 
 package app.edbfi.patches.syncforreddit.media.imgur
 
+import app.edbfi.behaviour.imgur.options.ImgurOptions
 import app.edbfi.extension.shared.imgur.bindings.Imgur
 import app.edbfi.extension.syncforreddit.imgur.bindings.AlbumRequests
 import app.edbfi.patches.syncforreddit.SyncPatchStrings
 import app.edbfi.patches.syncforreddit.VOLLEY_REQUEST
+import app.edbfi.patches.syncforreddit.imageClient
 import app.edbfi.patches.syncforreddit.layout.glideImageRequestUrl
 import app.edbfi.patches.syncforreddit.media.thumbnails.postThumbnail
 import app.edbfi.patches.syncforreddit.performRequest
@@ -100,6 +102,7 @@ private val imgurId = method("Stock Imgur ID cleanup") {
 val fixImgur = patch(SyncPatchStrings.fixImgur) {
     description(SyncPatchStrings.fixImgurDescription)
     compatibleWith(syncForReddit)
+    dependsOn(imageClient)
     val clientId = stringOption(
         "imgurClientId",
         SyncPatchStrings.imgurClientId,
@@ -110,8 +113,7 @@ val fixImgur = patch(SyncPatchStrings.fixImgur) {
     )
 
     execute {
-        val id = options[clientId].trim()
-        require(id.matches(Regex("[A-Za-z0-9]{1,64}"))) { "Enter an authorized Imgur client ID." }
+        val id = ImgurOptions.clientId(options[clientId])
 
         val headers = listOf(album, image, upload).map { owner ->
             owner.method("getHeaders") {
@@ -164,7 +166,8 @@ val fixImgur = patch(SyncPatchStrings.fixImgur) {
             staticField(uploadQueue).call(enqueue, attachment)
             returnVoid()
         }
-        // The comment preview of an album, https://imgur.com/a/<id>, becomes its cover's thumbnail as Glide loads it.
+        // The comment preview of an album, https://imgur.com/a/<id>, becomes its cover's thumbnail as Glide loads it,
+        // or without one Sync's own image server link, which the image client fails on the phone.
         commentMethod.replaceAllStrings(COVER_PROXY, "https://imgur.com/a/")
         postThumbnail.after { result.assign(Imgur.postCoverModel(param(0), result)) }
         glideImageRequestUrl.before {

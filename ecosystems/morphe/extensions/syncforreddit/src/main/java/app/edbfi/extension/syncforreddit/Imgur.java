@@ -3,6 +3,7 @@ package app.edbfi.extension.syncforreddit;
 
 import android.util.Log;
 import app.edbfi.behaviour.imgur.api.ImgurAlbums;
+import app.edbfi.behaviour.imgur.api.ImgurCache;
 import app.edbfi.behaviour.imgur.api.ImgurLinks;
 import com.android.volley.NetworkResponse;
 import com.android.volley.Request;
@@ -32,9 +33,8 @@ public final class Imgur {
     private static final String API = "https://api.imgur.com/3/";
     // An upload sends the whole image, base64-encoded.
     private static final int UPLOAD_TIMEOUT_MS = 60_000;
-    // Imgur sends no cache headers, so the app would store its answers already expired: it would ask again on every
-    // open and forget the album page it was on. An hour, as the app caches its own gallery answers.
-    static final String CACHE_CONTROL = "max-age=3600";
+    // What an image's answer says about caching, which its answer as an album of one keeps.
+    private static final String[] CACHE_HEADERS = {"Cache-Control", "Expires", "Pragma"};
 
     /** Imgur's API, sent the client ID and the system's own User-Agent; a fake in tests. */
     interface Api {
@@ -102,7 +102,11 @@ public final class Imgur {
         // Links to a single image posted to Imgur's gallery look like album links.
         Http.Reply image = api.send("GET", "image/" + id, null, null);
         if (image.status != 200) return album;
-        return cached(new Http.Reply(200, ImgurAlbums.albumOf(image.body), VolleyHook.jsonHeaders()));
+        Map<String, String> headers = VolleyHook.jsonHeaders();
+        for (String name : CACHE_HEADERS) {
+            if (image.header(name) != null) headers.put(name, image.header(name));
+        }
+        return cached(new Http.Reply(200, ImgurAlbums.albumOf(image.body), headers), image);
     }
 
     /**
@@ -120,9 +124,16 @@ public final class Imgur {
         }), "m");
     }
 
-    /** A successful answer, made cacheable; others as they were. */
+    /** Imgur's answer with the one Cache-Control the app's cache reads as Imgur meant ({@link ImgurCache}). */
     private static Http.Reply cached(Http.Reply reply) {
-        return reply.status == 200 ? withCacheControl(reply, CACHE_CONTROL) : reply;
+        return cached(reply, reply);
+    }
+
+    /** The reply with the caching that Imgur's answer, {@code from}, asked for. */
+    private static Http.Reply cached(Http.Reply reply, Http.Reply from) {
+        String policy = ImgurCache.cacheControl(from.status, from.headers("Cache-Control"), from.headers("Pragma"),
+                from.header("Expires") != null);
+        return policy == null ? reply : withCacheControl(reply, policy);
     }
 
     private static Http.Reply withCacheControl(Http.Reply reply, String cacheControl) {

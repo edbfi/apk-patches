@@ -3,13 +3,12 @@
 package app.edbfi.extension.syncforreddit.imgur;
 
 import app.edbfi.behaviour.imgur.api.ImgurAlbums;
+import app.edbfi.behaviour.imgur.api.ImgurCache;
 import app.edbfi.behaviour.imgur.api.ImgurLinks;
 import app.reseam.runtime.Export;
 import java.io.IOException;
-import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import okhttp3.CacheControl;
 import okhttp3.HttpUrl;
 import okhttp3.Interceptor;
 import okhttp3.OkHttpClient;
@@ -83,23 +82,9 @@ public final class AlbumRequests {
                 throw new IOException("Invalid Imgur image metadata", invalidImage);
             }
         }
-        // Sync's Volley transport keeps only the last field with a given name.
-        CacheControl policy = response.cacheControl();
-        // Volley also compares these directives case-sensitively. Use OkHttp's parsed
-        // policy so even a mixed-case directive prevents reuse of the response.
-        if (policy.noStore() || policy.noCache()) {
-            return response.newBuilder().header("Cache-Control", policy.noStore() ? "no-store" : "no-cache").build();
-        }
-        List<String> policies = response.headers("Cache-Control");
-        if (policies.size() > 1) {
-            StringBuilder combined = new StringBuilder(policies.get(0));
-            for (int i = 1; i < policies.size(); i++) combined.append(", ").append(policies.get(i));
-            return response.newBuilder().header("Cache-Control", combined.toString()).build();
-        }
-        if (response.code() == 200 && response.header("Cache-Control") == null
-                && response.header("Expires") == null && response.header("Pragma") == null) {
-            return response.newBuilder().header("Cache-Control", "max-age=3600").build();
-        }
-        return response;
+        // One Cache-Control field, which Sync's Volley cache reads as all of Imgur's meant.
+        String policy = ImgurCache.cacheControl(response.code(), response.headers("Cache-Control"),
+                response.headers("Pragma"), response.header("Expires") != null);
+        return policy == null ? response : response.newBuilder().header("Cache-Control", policy).build();
     }
 }

@@ -8,6 +8,7 @@ import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
+import app.edbfi.behaviour.imgur.api.ImgurCache;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -38,6 +39,14 @@ public class ImgurTest {
 
         FakeApi answer(String path, int status, String body) {
             replies.put(path, new Http.Reply(status, body.getBytes(StandardCharsets.UTF_8), new HashMap<>()));
+            return this;
+        }
+
+        /** An answer with these header fields, each name's values in order, as {@link Http#send} keeps them. */
+        FakeApi answer(String path, int status, String body, Map<String, List<String>> fields) {
+            Map<String, String> first = new HashMap<>();
+            fields.forEach((name, values) -> first.put(name, values.get(0)));
+            replies.put(path, new Http.Reply(status, body.getBytes(StandardCharsets.UTF_8), first, fields));
             return this;
         }
 
@@ -79,7 +88,7 @@ public class ImgurTest {
         Http.Reply reply = Imgur.reply(ALBUM + "AbC1234", null, null, api);
         assertEquals(200, reply.status);
         assertArrayEquals(api.replies.get("album/AbC1234").body, reply.body);
-        assertEquals(Imgur.CACHE_CONTROL, reply.header("cache-control"));
+        assertEquals(ImgurCache.DEFAULT, reply.header("cache-control"));
         assertEquals(Arrays.asList("GET album/AbC1234"), api.asked);
     }
 
@@ -98,7 +107,27 @@ public class ImgurTest {
         assertEquals(640, images.getJSONObject(0).getInt("width"));
         assertEquals(480, images.getJSONObject(0).getInt("height"));
         assertEquals("application/json", reply.header("content-type"));
-        assertEquals(Imgur.CACHE_CONTROL, reply.header("cache-control"));
+        assertEquals(ImgurCache.DEFAULT, reply.header("cache-control"));
+    }
+
+    @Test
+    public void combinesRepeatedCachePoliciesIntoTheOneTheAppReads() throws Exception {
+        Map<String, List<String>> fields = new HashMap<>();
+        fields.put("Cache-Control", Arrays.asList("public", "max-age=60"));
+        FakeApi api = new FakeApi().answer("album/AbC1234", 200, "{\"data\":{\"images\":[]}}", fields);
+        assertEquals("public, max-age=60", Imgur.reply(ALBUM + "AbC1234", null, null, api).header("Cache-Control"));
+    }
+
+    @Test
+    public void keepsAnImagesCacheRestrictionsInItsAlbumOfOne() throws Exception {
+        Map<String, List<String>> fields = new HashMap<>();
+        fields.put("Cache-Control", Arrays.asList("max-age=3600", "No-Cache"));
+        fields.put("Expires", Arrays.asList("Thu, 01 Jan 1970 00:00:00 GMT"));
+        FakeApi api = new FakeApi().answer("album/AbC1234", 404, "{}").answer("image/AbC1234", 200, IMAGE_JSON, fields);
+        Http.Reply reply = Imgur.reply(ALBUM + "AbC1234", null, null, api);
+        assertEquals("no-cache", reply.header("Cache-Control"));
+        assertEquals("Thu, 01 Jan 1970 00:00:00 GMT", reply.header("Expires"));
+        assertEquals("application/json", reply.header("Content-Type"));
     }
 
     @Test
@@ -123,7 +152,7 @@ public class ImgurTest {
         FakeApi api = new FakeApi().answer("image/AbC1234", 200, IMAGE_JSON);
         Http.Reply reply = Imgur.reply(IMAGE + "AbC1234", null, null, api);
         assertArrayEquals(api.replies.get("image/AbC1234").body, reply.body);
-        assertEquals(Imgur.CACHE_CONTROL, reply.header("cache-control"));
+        assertEquals(ImgurCache.DEFAULT, reply.header("cache-control"));
         assertEquals(Arrays.asList("GET image/AbC1234"), api.asked);
     }
 

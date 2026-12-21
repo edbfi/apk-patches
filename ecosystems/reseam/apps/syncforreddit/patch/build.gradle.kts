@@ -17,5 +17,7 @@ dependencies {
     add("reseamExtensions", project(":shared:behaviour-mlkit-messages"))
 }
 
-// Patch-time Java from behaviour/patch/reddit/oauth, which Morphe's patches compile too. The rif module runs its tests.
-the<SourceSetContainer>().named("main") { java.srcDir(rootDir.resolve("../../behaviour/patch/reddit/oauth/src/main/java")) }
+// Patch-time Java from behaviour/patch/, which Morphe's patches compile too. The rif module runs its tests.
+for (leaf in listOf("reddit/oauth", "imgur/options")) {
+    the<SourceSetContainer>().named("main") { java.srcDir(rootDir.resolve("../../behaviour/patch/$leaf/src/main/java")) }
+}

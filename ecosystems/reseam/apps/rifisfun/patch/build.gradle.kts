@@ -21,8 +21,10 @@ dependencies {
     add("testImplementation", libs.junit)
 }
 
-// Patch-time Java from behaviour/patch/reddit/oauth, which Morphe's patches and the Sync module compile too. Its JUnit 4
-// tests run here.
-val oauth = rootDir.resolve("../../behaviour/patch/reddit/oauth")
-the<SourceSetContainer>().named("main") { java.srcDir(oauth.resolve("src/main/java")) }
-the<SourceSetContainer>().named("test") { java.srcDir(oauth.resolve("src/test/java")) }
+// Patch-time Java from behaviour/patch/, which Morphe's patches and the Sync module compile too. Its JUnit 4 tests run
+// here.
+for (leaf in listOf("reddit/oauth", "imgur/options")) {
+    val behaviour = rootDir.resolve("../../behaviour/patch/$leaf")
+    the<SourceSetContainer>().named("main") { java.srcDir(behaviour.resolve("src/main/java")) }
+    the<SourceSetContainer>().named("test") { java.srcDir(behaviour.resolve("src/test/java")) }
+}

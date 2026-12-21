@@ -33,11 +33,13 @@ ktlint {
     version = libs.versions.ktlint
 }
 
-// Patch-time Java from behaviour/patch/reddit/oauth, which Reseam's patch modules compile too, with its JUnit 4 tests.
-val oauth = rootDir.resolve("../../behaviour/patch/reddit/oauth")
-sourceSets {
-    main { java.srcDir(oauth.resolve("src/main/java")) }
-    test { java.srcDir(oauth.resolve("src/test/java")) }
+// Patch-time Java from behaviour/patch/, which Reseam's patch modules compile too, with its JUnit 4 tests.
+for (leaf in listOf("reddit/oauth", "imgur/options")) {
+    val behaviour = rootDir.resolve("../../behaviour/patch/$leaf")
+    sourceSets {
+        main { java.srcDir(behaviour.resolve("src/main/java")) }
+        test { java.srcDir(behaviour.resolve("src/test/java")) }
+    }
 }
 
 dependencies {
