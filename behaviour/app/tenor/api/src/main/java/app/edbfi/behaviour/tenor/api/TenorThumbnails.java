@@ -14,7 +14,7 @@ import org.json.JSONObject;
 
 /**
  * The still to show for a Tenor link, which Sync loaded from its developer's image server. Tenor's oEmbed answers a
- * GIF page's link with a small still of it. Each edition supplies the HTTP transport.
+ * GIF page's link with a small still of it. The caller supplies the HTTP transport.
  */
 public final class TenorThumbnails {
     public static final String OEMBED = "https://tenor.com/oembed?url=";
@@ -75,7 +75,8 @@ public final class TenorThumbnails {
             page = TenorLinks.page(redirect(share, transport));
             if (page == null) throw new IllegalStateException("No Tenor GIF behind " + link);
         }
-        Reply reply = transport.send("GET", OEMBED + encode(page), true);
+        // Not followed: a redirect is Tenor's answer, and the transport checks only the host it is given.
+        Reply reply = transport.send("GET", OEMBED + encode(page), false);
         if (reply.status != 200) throw new IllegalStateException("Tenor answered " + reply.status + " for " + page);
         String image;
         try {

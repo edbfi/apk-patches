@@ -21,7 +21,7 @@ extensions.configure<com.android.build.api.dsl.ApplicationExtension> {
         "syncforreddit/imageserver",
         "syncforreddit/tenor",
         "syncforreddit/websitepreviews",
-        // Tests only: the image client as both editions' hooks build it.
+        // Tests only (no main sources): ImageClientTest, the image client as both editions' hooks build it.
         "syncforreddit/imageclient",
     )
     for (leaf in runtimeLeaves) {

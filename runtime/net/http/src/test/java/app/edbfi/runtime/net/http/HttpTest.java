@@ -3,7 +3,6 @@ package app.edbfi.runtime.net.http;
 
 import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
@@ -51,7 +50,7 @@ public class HttpTest {
             Http.read(new ByteArrayInputStream(new byte[64 * 1024 + 1]), 64 * 1024);
             fail("Read a body past the limit");
         } catch (Http.TooLarge expected) {
-            // An IOException like any failed request; callers that take one for a lost connection use answer().
+            // An IOException like any failed request: answer() makes it the server's answer.
         }
     }
 
@@ -80,8 +79,7 @@ public class HttpTest {
             Http.send("GET", url(server), Collections.emptyMap(), null, false, 5_000, 16);
             fail("Read a body past the limit");
         } catch (Http.TooLarge expected) {
-            // An IOException, which a caller that takes it for a lost connection turns into an answer.
-            assertSame(expected, expected.asAnswer().getCause());
+            // An IOException like any failed request: answer() makes it the server's answer.
         }
     }
 

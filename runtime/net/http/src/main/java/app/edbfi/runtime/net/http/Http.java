@@ -66,7 +66,7 @@ public final class Http {
          * This as the server's answer, for callers that take IOException to mean there was none, such as a lost
          * connection, and so would try again.
          */
-        public IllegalStateException asAnswer() {
+        IllegalStateException asAnswer() {
             return new IllegalStateException(getMessage(), this);
         }
     }

@@ -23,7 +23,11 @@ public final class RecentFailures {
     /** Whether the link's preview failed less than {@link #RETRY_AFTER_MS} ago. */
     public synchronized boolean has(String url) {
         Long at = failed.get(url);
-        return at != null && System.currentTimeMillis() - at < RETRY_AFTER_MS;
+        if (at == null) return false;
+        if (System.currentTimeMillis() - at < RETRY_AFTER_MS) return true;
+        // Reading moved it to the young end of the access order: drop it, so stale links age out first.
+        failed.remove(url);
+        return false;
     }
 
     /** Remembers that the link's preview failed now. */

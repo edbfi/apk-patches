@@ -12,6 +12,7 @@ import okhttp3.OkHttpClient;
  * sends the links people scroll past to that server.
  */
 public final class ImageServer {
+    // Imgur.ALBUM_PREVIEW, which ImgurAlbumPreviews answers, starts with this.
     static final String PREFIX = app.edbfi.runtime.syncforreddit.imageserver.ImageServer.PREFIX;
 
     private ImageServer() {}

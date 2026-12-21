@@ -152,6 +152,16 @@ public final class WebsitePreviewsTest {
     }
 
     @Test
+    public void remembersAPageThatNamesSyncsImageServer() {
+        // Refused as Sync's host before the image reaches the image client's last part: remembered, never sent.
+        Client sync = new Client(site("<meta property=og:image content=\"" + ImageServer.PREFIX + "https://example.org/x.png\">"));
+        assertTrue(WebsitePreviews.worthRemembering(sync.fails(WebsitePreviews.PREFIX + LINK)));
+        sync.fails(WebsitePreviews.PREFIX + LINK);
+        assertEquals(1, sync.sent.size());
+        assertEquals(LINK, sync.sent.get(0).url().toString());
+    }
+
+    @Test
     public void leavesOtherImagesAlone() throws IOException {
         Client sync = new Client(site("<meta property=og:image content=/card.png>"));
         assertEquals(200, sync.get("https://i.redd.it/x.png"));

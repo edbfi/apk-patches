@@ -29,7 +29,7 @@ import org.junit.Test;
  * overlap. Each image server link reaches its handler, and the rest fail with nothing sent.
  */
 public final class ImageClientTest {
-    private static final String PREFIX = "https://ap.syncforreddit.com/image?url=";
+    private static final String PREFIX = ImageServer.PREFIX;
     private static final String STILL = "https://media.tenor.com/AbCdAAAAN/cat.png";
     private static final String PAGE = "https://example.org/story";
 

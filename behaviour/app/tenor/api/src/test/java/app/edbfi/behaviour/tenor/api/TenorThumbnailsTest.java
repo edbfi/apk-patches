@@ -64,14 +64,25 @@ public class TenorThumbnailsTest {
     }
 
     @Test
-    public void readsWhereAShareLinkRedirectsWithoutFollowingIt() throws Exception {
+    public void followsNoRedirect() throws Exception {
         List<Boolean> follows = new ArrayList<>();
         TenorThumbnails.Transport tenor = tenor("https://media.tenor.com/x/cat.png", new ArrayList<>());
         TenorThumbnails.thumbnail("https://tenor.com/bA1cD.gif", (method, url, followRedirects) -> {
             follows.add(followRedirects);
             return tenor.send(method, url, followRedirects);
         });
-        assertEquals(List.of(false, true), follows);
+        assertEquals(List.of(false, false), follows);
+    }
+
+    @Test
+    public void takesARedirectedOembedAnswerAsTenors() {
+        List<String> asked = new ArrayList<>();
+        Exception failure = fails(VIEW, (method, url, followRedirects) -> {
+            asked.add(url);
+            return reply(302, "", "https://evil.example/oembed");
+        });
+        assertTrue(failure instanceof IllegalStateException);
+        assertEquals(1, asked.size());
     }
 
     @Test
