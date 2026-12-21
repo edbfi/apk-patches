@@ -108,11 +108,11 @@ Paths here are relative to the Morphe tree. Use the pinned Morphe Patcher API.
 
 ## Reseam (`ecosystems/reseam/`)
 
-Paths here are relative to the Reseam tree. Pin the `app.reseam.workspace` plugin and CLI together (currently 1.4.0).
+Paths here are relative to the Reseam tree. Pin the `app.reseam.workspace` plugin and CLI together (currently 1.6.1).
 A PR touching this tree first brings every pin to the latest stable release. Update `settings.gradle.kts`,
 the CLI version and checksums in `recipes.just`, `scripts/reseam-release.sh`, the repository's
 `docs/install/reseam.md`, the arm64 example and the
-[pinned SDK guide](https://github.com/Reseam/reseam/tree/v1.4.0/docs).
+[pinned SDK guide](https://github.com/Reseam/reseam/tree/v1.6.1/docs).
 
 - Set `JAVA_HOME` to a native JDK 17 for Gradle. On arm64 Linux the CLI runs under QEMU with an x64 JVM in the main
   checkout's `tmp/inputs/temurin-17-x64`. Override the JVM with `RESEAM_X64_JAVA_HOME` or supply a compatible
@@ -120,7 +120,7 @@ the CLI version and checksums in `recipes.just`, `scripts/reseam-release.sh`, th
 
   ```sh
   export RESEAM_X64_BIN="$(just _reseam-cli)"
-  export RESEAM_X64_JAVA_HOME="${RESEAM_X64_BIN%/reseam-1.4.0/reseam}/temurin-17-x64"
+  export RESEAM_X64_JAVA_HOME="${RESEAM_X64_BIN%/reseam-1.6.1/reseam}/temurin-17-x64"
   reseam() { "$PWD/ecosystems/reseam/scripts/reseam-arm64.sh" "$@"; }
   reseam --version
   ```
