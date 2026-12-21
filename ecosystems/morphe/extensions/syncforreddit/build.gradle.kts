@@ -13,10 +13,11 @@ extensions.configure<com.android.build.api.dsl.ApplicationExtension> {
 }
 
 // Keep the Java extension's DEX free of Kotlin. Excluding kotlin-stdlib only from the variants' runtime classpaths
-// leaves it on the compile, test and Android lint classpaths, where OkHttp needs it.
+// leaves it on the compile, test and Android lint classpaths, where OkHttp's signatures need it. Extension code must
+// not use kotlin.* itself: Sync's own Kotlin is shrunk, so such a reference would fail at runtime.
 extensions.configure<com.android.build.api.variant.ApplicationAndroidComponentsExtension> {
     onVariants { variant ->
-        variant.runtimeConfiguration.exclude(mapOf("group" to "org.jetbrains.kotlin", "module" to "kotlin-stdlib"))
+        variant.runtimeConfiguration.exclude(group = "org.jetbrains.kotlin", module = "kotlin-stdlib")
     }
 }
 

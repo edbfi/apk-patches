@@ -25,10 +25,12 @@ updates:
     groups:
       patch-minor: { patterns: ["*"], update-types: [minor, patch] }
     ignore:
-      # Tracks the OkHttp Sync bundles: the extensions compile and test against it but don't ship it.
+      # Tracks the OkHttp Sync bundles: Sync's extension compiles and tests against it but doesn't ship it.
       - dependency-name: com.squareup.okhttp3:okhttp
       # The plugin, patcher and smali fork move together and only to what stable Morphe Manager and CLI support.
       - dependency-name: software.morphe*
+      # A safety net: the patcher and smali pins are [versions]-only entries the plugin reads, which Dependabot may
+      # not see.
       - dependency-name: io.github.morpheapp:morphe-patcher
       - dependency-name: com.github.MorpheApp.smali*
   - package-ecosystem: gradle
