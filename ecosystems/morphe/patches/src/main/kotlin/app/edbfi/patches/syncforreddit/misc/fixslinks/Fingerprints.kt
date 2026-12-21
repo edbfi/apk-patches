@@ -50,4 +50,5 @@ internal object OpenResolvedFingerprint : Fingerprint(
     name = "openResolved",
     returnType = "V",
     parameters = listOf("Landroid/content/Context;", "Ljava/lang/String;"),
+    custom = { method, _ -> method.hasFlags(AccessFlags.STATIC) },
 )

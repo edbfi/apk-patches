@@ -69,14 +69,21 @@ public final class ShareLinkOpener {
     private static void openResolved(Opener opener, Activity caller, Context application, String target) {
         if (target == null) {
             Toast.makeText(application, "Could not open the share link", Toast.LENGTH_SHORT).show();
-        } else if (caller != null && !caller.isFinishing() && !caller.isDestroyed()) {
-            opener.open(caller, target);
-        } else {
-            // Sync's activity for links from other apps, which finishes once it has opened the link.
-            Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(target))
-                    .setClassName(application, LINK_HANDLER)
-                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-            application.startActivity(intent);
+            return;
         }
+        if (caller != null && !caller.isFinishing() && !caller.isDestroyed()) {
+            try {
+                opener.open(caller, target);
+                return;
+            } catch (IllegalStateException error) {
+                // Sync opens some pages, such as a wiki's, as a dialog, which an activity in the background refuses.
+                Log.w(TAG, "Could not open " + target + " on the current screen", error);
+            }
+        }
+        // Sync's activity for links from other apps, which finishes once it has opened the link.
+        Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(target))
+                .setClassName(application, LINK_HANDLER)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        application.startActivity(intent);
     }
 }

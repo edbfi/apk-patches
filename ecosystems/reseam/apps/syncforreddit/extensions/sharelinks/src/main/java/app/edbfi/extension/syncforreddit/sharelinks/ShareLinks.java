@@ -7,7 +7,7 @@ import app.edbfi.runtime.syncforreddit.links.ShareLinkOpener;
 import app.reseam.runtime.Export;
 
 /**
- * Opens Reddit share links through {@link ShareLinkOpener}, which this passes the call to Sync's link opener that
+ * Opens Reddit share links through {@link ShareLinkOpener}, giving it Sync's own link opener, whose call
  * FixShareLinksPatch.kt writes. Morphe's {@code ShareLinks.java} does the same: change both.
  */
 public final class ShareLinks {
