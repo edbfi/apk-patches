@@ -3,7 +3,7 @@
 # match the CLI in recipes.just.
 [versions]
 junit = "4.13.2"
-org-json = "20260814"
+org-json = "20261213"
 # The OkHttp Sync 23.06.30 (23033) bundles, which its extensions compile and test against but don't ship. Move it only
 # with the Sync versions the patches support.
 okhttp = "5.0.0-alpha.8"
