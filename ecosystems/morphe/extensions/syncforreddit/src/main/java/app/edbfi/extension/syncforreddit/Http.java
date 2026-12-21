@@ -7,6 +7,7 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
@@ -105,8 +106,13 @@ final class Http {
             Map<String, List<String>> fields = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
             for (Map.Entry<String, List<String>> header : connection.getHeaderFields().entrySet()) {
                 if (header.getKey() != null && !header.getValue().isEmpty()) {
-                    replyHeaders.put(header.getKey(), header.getValue().get(0));
-                    fields.put(header.getKey(), header.getValue());
+                    if (!replyHeaders.containsKey(header.getKey())) {
+                        replyHeaders.put(header.getKey(), header.getValue().get(0));
+                    }
+                    // The JDK keeps a name sent in two casings apart: one header all the same.
+                    List<String> values = fields.get(header.getKey());
+                    if (values == null) fields.put(header.getKey(), values = new ArrayList<>());
+                    values.addAll(header.getValue());
                 }
             }
             InputStream in = status >= 400 ? connection.getErrorStream() : connection.getInputStream();

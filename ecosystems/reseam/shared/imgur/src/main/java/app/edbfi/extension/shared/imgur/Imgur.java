@@ -135,7 +135,10 @@ public final class Imgur {
 
     private static synchronized boolean failedRecently(String album) {
         Long at = FAILED.get(album);
-        return at != null && System.currentTimeMillis() - at < RETRY_AFTER_MS;
+        if (at == null) return false;
+        if (System.currentTimeMillis() - at < RETRY_AFTER_MS) return true;
+        FAILED.remove(album);
+        return false;
     }
 
     private static synchronized void failed(String album) {

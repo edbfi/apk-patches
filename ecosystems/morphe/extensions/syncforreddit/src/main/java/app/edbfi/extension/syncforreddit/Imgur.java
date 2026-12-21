@@ -33,8 +33,9 @@ public final class Imgur {
     private static final String API = "https://api.imgur.com/3/";
     // An upload sends the whole image, base64-encoded.
     private static final int UPLOAD_TIMEOUT_MS = 60_000;
-    // What an image's answer says about caching, which its answer as an album of one keeps.
-    private static final String[] CACHE_HEADERS = {"Cache-Control", "Expires", "Pragma"};
+    // What an image's answer says about caching, which its answer as an album of one keeps. Volley reads Expires
+    // against Date, and ignores it without one.
+    private static final String[] CACHE_HEADERS = {"Cache-Control", "Date", "Expires", "Pragma"};
 
     /** Imgur's API, sent the client ID and the system's own User-Agent; a fake in tests. */
     interface Api {
@@ -101,7 +102,7 @@ public final class Imgur {
         if (album.status != 404) return cached(album);
         // Links to a single image posted to Imgur's gallery look like album links.
         Http.Reply image = api.send("GET", "image/" + id, null, null);
-        if (image.status != 200) return album;
+        if (image.status != 200) return cached(album);
         Map<String, String> headers = VolleyHook.jsonHeaders();
         for (String name : CACHE_HEADERS) {
             if (image.header(name) != null) headers.put(name, image.header(name));

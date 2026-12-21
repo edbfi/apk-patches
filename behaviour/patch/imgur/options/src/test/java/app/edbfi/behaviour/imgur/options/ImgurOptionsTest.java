@@ -19,11 +19,19 @@ public class ImgurOptionsTest {
         assertNull(ImgurOptions.clientIdProblem("  c3713d9e7674477 "));
         assertEquals("c3713d9e7674477", ImgurOptions.clientId("  c3713d9e7674477 "));
         assertEquals("AbC123", ImgurOptions.clientId("\tAbC123\n"));
+        // A no-break space, as a paste from a web page may bring: Kotlin's trim() dropped it.
+        assertEquals("AbC123", ImgurOptions.clientId("\u00a0AbC123\u2007"));
+    }
+
+    @Test
+    public void saysWhatAClientIdMayHold() {
+        assertEquals("Imgur client ID must be letters and digits only.", ImgurOptions.clientIdProblem("abc-def"));
     }
 
     @Test
     public void rejectsAnythingButLettersAndDigits() {
-        for (String id : new String[] {null, "", "   ", "abc-def", "abc def", "abc_def", "Client-ID abc", "é1", "ａｂｃ"}) {
+        for (String id : new String[] {null, "", "   ", "abc-def", "abc def", "abc_def", "Client-ID abc", "é1", "ａｂｃ",
+            "\u00a0", "abc\u00a0def"}) {
             assertNotNull(id, ImgurOptions.clientIdProblem(id));
             assertThrows(id, IllegalArgumentException.class, () -> ImgurOptions.clientId(id));
         }
