@@ -68,6 +68,8 @@ public final class RedditVideoCache {
     // As many as rif's own cache keeps.
     static final int DESCRIBED_VIDEOS = 20;
     // Reads at once, and reads waiting for one: a page of comment videos. A video past both plays as before at once.
+    // Reads past their deadline keep running, for the late cache fill: after a burst of slow playlists, a new video
+    // can queue behind them and reach its deadline without its playlist.
     static final int READERS = 2;
     static final int QUEUED_READS = 8;
 
@@ -117,13 +119,13 @@ public final class RedditVideoCache {
     /**
      * Called by rif's Reddit video players with the video the cache gave them, before they keep it. Returns true when
      * the video's metadata came from {@link #cachedVideo} without its playlist: the player then waits, as for rif's
-     * own lookup, while the playlist loads off the main thread, and {@code players} sets it up again with the
+     * own lookup, while the playlist loads off the main thread, and {@code callback} sets it up again with the
      * described video. A player that sets up again meanwhile, after a rotation or on resuming, waits for the same
      * read. Never throws.
      */
-    public static boolean describe(ThreadMediaRedditVideo video, Object player, Players players) {
+    public static boolean describe(ThreadMediaRedditVideo video, Object player, Players callback) {
         try {
-            return App.CACHE.await(video, player, players);
+            return App.CACHE.await(video, player, callback);
         } catch (RuntimeException | LinkageError error) {
             Log.w(TAG, "Could not describe a Reddit video", error);
             return false;
@@ -151,7 +153,7 @@ public final class RedditVideoCache {
     boolean await(ThreadMediaRedditVideo video, Object player, Players callback) {
         try {
             String[] origin = video == null ? null : unchecked.remove(video);
-            if (origin == null || player == null) return false;
+            if (origin == null || player == null || callback == null) return false;
             String key = origin[0];
             String link = origin[1];
             List<WeakReference<Object>> already = waiting.get(key);
@@ -248,10 +250,13 @@ public final class RedditVideoCache {
         return pool;
     }
 
-    /** The playlist's text: one GET through the system's proxy, without the HTTP cache. */
+    /**
+     * The playlist's text: one GET through the system's proxy, without the HTTP cache. Any answer but 200 fails at its
+     * status, unread, so a slow error page can't hold a reader.
+     */
     static String get(Http.Transport transport, String url) throws IOException {
         Http.Reply reply = transport.send("GET", url, Collections.<String, String>emptyMap(), null, true, TIMEOUT_MS,
-                MAX_PLAYLIST_BYTES);
+                MAX_PLAYLIST_BYTES, true);
         if (reply.status != 200) throw new IOException("HTTP " + reply.status);
         return new String(reply.body, "UTF-8");
     }

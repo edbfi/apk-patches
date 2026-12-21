@@ -80,6 +80,15 @@ public final class Http {
          */
         Reply send(String method, String url, Map<String, String> headers, byte[] body, boolean followRedirects,
                 int timeoutMs, int maxBytes) throws IOException;
+
+        /**
+         * As above; with {@code okBodyOnly}, a reply whose status isn't 200 comes back without its body, which is never
+         * read. A transport that doesn't override this reads every body.
+         */
+        default Reply send(String method, String url, Map<String, String> headers, byte[] body,
+                boolean followRedirects, int timeoutMs, int maxBytes, boolean okBodyOnly) throws IOException {
+            return send(method, url, headers, body, followRedirects, timeoutMs, maxBytes);
+        }
     }
 
     /** The network, through {@link HttpURLConnection} and the system's proxy. */
@@ -88,6 +97,12 @@ public final class Http {
         public Reply send(String method, String url, Map<String, String> headers, byte[] body,
                 boolean followRedirects, int timeoutMs, int maxBytes) throws IOException {
             return Http.send(method, url, headers, body, followRedirects, timeoutMs, maxBytes);
+        }
+
+        @Override
+        public Reply send(String method, String url, Map<String, String> headers, byte[] body,
+                boolean followRedirects, int timeoutMs, int maxBytes, boolean okBodyOnly) throws IOException {
+            return Http.send(method, url, headers, body, followRedirects, timeoutMs, maxBytes, okBodyOnly);
         }
     };
 
@@ -100,6 +115,16 @@ public final class Http {
      */
     public static Reply send(String method, String url, Map<String, String> headers, byte[] body,
             boolean followRedirects, int timeoutMs, int maxBytes) throws IOException {
+        return send(method, url, headers, body, followRedirects, timeoutMs, maxBytes, false);
+    }
+
+    /**
+     * As {@link #send(String, String, Map, byte[], boolean, int, int)}; with {@code okBodyOnly}, a reply whose status
+     * isn't 200 is never read past its headers and comes back without its body, so a slow error page can't hold the
+     * caller.
+     */
+    public static Reply send(String method, String url, Map<String, String> headers, byte[] body,
+            boolean followRedirects, int timeoutMs, int maxBytes, boolean okBodyOnly) throws IOException {
         HttpURLConnection connection = (HttpURLConnection) new URL(url).openConnection();
         try {
             connection.setRequestMethod(method);
@@ -128,7 +153,8 @@ public final class Http {
                 if (values == null) fields.put(header.getKey(), values = new ArrayList<>());
                 values.addAll(header.getValue());
             }
-            if (!followRedirects && Redirects.isRedirect(status) && first.containsKey("Location")) {
+            if ((okBodyOnly && status != HttpURLConnection.HTTP_OK)
+                    || (!followRedirects && Redirects.isRedirect(status) && first.containsKey("Location"))) {
                 // Its body is never used: closed unread, so a gzip stream's inflater goes with it.
                 closeUnread(connection);
                 return new Reply(status, new byte[0], first, fields);

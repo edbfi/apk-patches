@@ -5,6 +5,7 @@ package app.edbfi.runtime.rifisfun.media;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotSame;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
@@ -16,6 +17,7 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.TreeMap;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.RejectedExecutionException;
@@ -146,9 +148,10 @@ public final class RedditVideoCacheTest {
     @Test
     public void readersAreFewDaemonsWithABoundedQueue() throws InterruptedException {
         ThreadPoolExecutor readers = RedditVideoCache.readers();
+        // Parks both readers until the test ends.
+        CountDownLatch release = new CountDownLatch(1);
         try {
             assertTrue(readers.allowsCoreThreadTimeOut());
-            CountDownLatch release = new CountDownLatch(1);
             CountDownLatch started = new CountDownLatch(RedditVideoCache.READERS);
             boolean[] daemon = new boolean[RedditVideoCache.READERS];
             for (int i = 0; i < RedditVideoCache.READERS; i++) {
@@ -167,20 +170,36 @@ public final class RedditVideoCacheTest {
             } catch (RejectedExecutionException expected) {
                 // The video plays as before.
             }
-            release.countDown();
             for (boolean each : daemon) assertTrue(each);
         } finally {
+            release.countDown();
             readers.shutdownNow();
         }
     }
 
     @Test
     public void readsThePlaylistWithItsLimits() throws IOException {
-        Http.Transport network = (method, url, headers, body, followRedirects, timeoutMs, maxBytes) -> {
-            assertEquals("GET", method);
-            assertEquals(256 * 1024, maxBytes);
-            return new Http.Reply(url.endsWith("404") ? 404 : 200, PLAYLIST.getBytes("UTF-8"),
-                    new TreeMap<>(String.CASE_INSENSITIVE_ORDER));
+        Http.Transport network = new Http.Transport() {
+            @Override
+            public Http.Reply send(String method, String url, Map<String, String> headers, byte[] body,
+                    boolean followRedirects, int timeoutMs, int maxBytes) {
+                throw new AssertionError("Read the body of any answer");
+            }
+
+            @Override
+            public Http.Reply send(String method, String url, Map<String, String> headers, byte[] body,
+                    boolean followRedirects, int timeoutMs, int maxBytes, boolean okBodyOnly) throws IOException {
+                assertEquals("GET", method);
+                assertTrue(headers.isEmpty());
+                assertNull(body);
+                assertTrue(followRedirects);
+                assertEquals(4_000, timeoutMs);
+                assertEquals(256 * 1024, maxBytes);
+                assertTrue("Reads only a 200's body", okBodyOnly);
+                boolean missing = url.endsWith("404");
+                return new Http.Reply(missing ? 404 : 200, missing ? new byte[0] : PLAYLIST.getBytes("UTF-8"),
+                        new TreeMap<>(String.CASE_INSENSITIVE_ORDER));
+            }
         };
         assertEquals(PLAYLIST, RedditVideoCache.get(network, "https://v.redd.it/a/DASHPlaylist.mpd"));
         try {
@@ -193,7 +212,7 @@ public final class RedditVideoCacheTest {
 
     private static void awaitQuietly(CountDownLatch latch) {
         try {
-            latch.await(5, TimeUnit.SECONDS);
+            latch.await();
         } catch (InterruptedException ignored) {
             Thread.currentThread().interrupt();
         }
