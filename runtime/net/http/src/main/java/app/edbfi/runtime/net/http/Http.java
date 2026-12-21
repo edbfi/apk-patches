@@ -74,9 +74,9 @@ public final class Http {
     /** Sends one request: the network on the phone, a fake in tests. */
     public interface Transport {
         /**
-         * The reply, whatever its status. A redirect that isn't followed comes back as the reply, without its body.
-         * Throws IOException when there is none, such as a lost connection, and {@link TooLarge} for a body over
-         * {@code maxBytes}.
+         * The reply, whatever its status. A redirect that isn't followed and names a Location comes back as the reply,
+         * without its body. Throws IOException when there is none, such as a lost connection, and {@link TooLarge} for
+         * a body over {@code maxBytes}.
          */
         Reply send(String method, String url, Map<String, String> headers, byte[] body, boolean followRedirects,
                 int timeoutMs, int maxBytes) throws IOException;
@@ -95,8 +95,8 @@ public final class Http {
 
     /**
      * Sends one request over the network. A null body sends none. {@code timeoutMs} applies to the connection and to
-     * each read; a body over {@code maxBytes} throws {@link TooLarge}. A redirect that isn't followed is never read
-     * past its headers.
+     * each read; a body over {@code maxBytes} throws {@link TooLarge}. A redirect that isn't followed and names a
+     * Location is never read past its headers.
      */
     public static Reply send(String method, String url, Map<String, String> headers, byte[] body,
             boolean followRedirects, int timeoutMs, int maxBytes) throws IOException {
@@ -129,13 +129,23 @@ public final class Http {
                 values.addAll(header.getValue());
             }
             if (!followRedirects && Redirects.isRedirect(status) && first.containsKey("Location")) {
-                // Its body is never used; disconnecting drops it.
+                // Its body is never used: closed unread, so a gzip stream's inflater goes with it.
+                closeUnread(connection);
                 return new Reply(status, new byte[0], first, fields);
             }
             InputStream in = status >= 400 ? connection.getErrorStream() : connection.getInputStream();
             return new Reply(status, in == null ? new byte[0] : read(in, maxBytes), first, fields);
         } finally {
             connection.disconnect();
+        }
+    }
+
+    private static void closeUnread(HttpURLConnection connection) {
+        try {
+            InputStream in = connection.getInputStream();
+            if (in != null) in.close();
+        } catch (IOException ignored) {
+            // Nothing to close: disconnect() drops the connection.
         }
     }
 

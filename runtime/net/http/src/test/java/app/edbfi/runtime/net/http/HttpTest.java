@@ -3,7 +3,7 @@ package app.edbfi.runtime.net.http;
 
 import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertTrue;
+import static org.junit.Assert.assertSame;
 import static org.junit.Assert.fail;
 
 import java.io.BufferedReader;
@@ -11,6 +11,7 @@ import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStreamReader;
 import java.io.OutputStream;
+import java.net.InetAddress;
 import java.net.ServerSocket;
 import java.net.Socket;
 import java.nio.charset.StandardCharsets;
@@ -49,7 +50,7 @@ public class HttpTest {
             Http.read(new ByteArrayInputStream(new byte[64 * 1024 + 1]), 64 * 1024);
             fail("Read a body past the limit");
         } catch (Http.TooLarge expected) {
-            // Not an IOException: the server answered.
+            // An IOException like any failed request; callers that take one for a lost connection use asAnswer().
         }
     }
 
@@ -70,13 +71,13 @@ public class HttpTest {
             fail("Read a body past the limit");
         } catch (Http.TooLarge expected) {
             // An IOException, which a caller that takes it for a lost connection turns into an answer.
-            assertTrue(expected.asAnswer().getCause() == expected);
+            assertSame(expected, expected.asAnswer().getCause());
         }
     }
 
     /** A server that answers one request with this status, extra header lines and a body of that many bytes. */
     private static ServerSocket answering(String status, String headers, int bodyBytes) throws IOException {
-        ServerSocket server = new ServerSocket(0);
+        ServerSocket server = new ServerSocket(0, 1, InetAddress.getLoopbackAddress());
         Thread thread = new Thread(() -> {
             try (Socket socket = server.accept()) {
                 BufferedReader in = new BufferedReader(
@@ -98,6 +99,6 @@ public class HttpTest {
     }
 
     private static String url(ServerSocket server) {
-        return "http://127.0.0.1:" + server.getLocalPort() + "/";
+        return "http://" + server.getInetAddress().getHostAddress() + ":" + server.getLocalPort() + "/";
     }
 }
