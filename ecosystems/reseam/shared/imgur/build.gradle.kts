@@ -3,5 +3,5 @@
 dependencies {
     compileOnly(project(":shared:behaviour-imgur-api"))
     testImplementation(project(":shared:behaviour-imgur-api"))
-    testImplementation("org.json:json:20260814")
+    testImplementation(libs.org.json)
 }

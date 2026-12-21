@@ -18,7 +18,7 @@ dependencies {
     add("reseamExtensions", project(":shared:behaviour-reddit-media"))
     add("reseamExtensions", project(":shared:behaviour-imgur-api"))
     add("reseamExtensions", project(":shared:behaviour-redgifs-api"))
-    add("testImplementation", "junit:junit:4.13.2")
+    add("testImplementation", libs.junit)
 }
 
 // Patch-time Java from behaviour/patch/reddit/oauth, which Morphe's patches and the Sync module compile too. Its JUnit 4
