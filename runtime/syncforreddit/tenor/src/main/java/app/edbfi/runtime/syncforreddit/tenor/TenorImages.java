@@ -28,9 +28,9 @@ public final class TenorImages implements Interceptor {
         if (!url.startsWith("https://tenor.com/")) throw new IllegalArgumentException("Not Tenor: " + url);
         Map<String, String> headers = new HashMap<>();
         headers.put("User-Agent", Http.systemUserAgent());
-        // Too large a body is Tenor's answer.
-        Http.Reply reply = Http.answer(method, url, headers, null, followRedirects, TIMEOUT_MS,
-                TenorThumbnails.MAX_BODY_BYTES);
+        // Never follows a redirect, whatever the caller asks, so the host check above covers every request. Too large
+        // a body is Tenor's answer.
+        Http.Reply reply = Http.answer(method, url, headers, null, false, TIMEOUT_MS, TenorThumbnails.MAX_BODY_BYTES);
         return new TenorThumbnails.Reply(reply.status, reply.body, reply.headers);
     };
 

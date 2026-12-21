@@ -18,9 +18,9 @@ public final class ImageServer {
     private ImageServer() {}
 
     /**
-     * Replaces the app's {@code build()} of its image client: adds the parts of the fixes that are on, in the order
-     * both editions add them, then the runtime's {@code ImageServer}, which fails the image server links none of them
-     * answered.
+     * Replaces the app's {@code build()} of its image client: adds the parts of the fixes that are on (Morphe's own
+     * Imgur album previews, then Tenor and website previews in Reseam's order), then the runtime's {@code ImageServer},
+     * which fails the image server links none of them answered.
      */
     public static OkHttpClient build(OkHttpClient.Builder builder) {
         if (Imgur.isEnabled()) builder.addInterceptor(new ImgurAlbumPreviews(Imgur.COVERS));

@@ -154,7 +154,7 @@ public final class Http {
     /**
      * Sends one request as {@link #send} does, for callers that take IOException to mean there was no answer, such as
      * a lost connection, and so would try again: a body over {@code maxBytes} is the server's answer, an
-     * IllegalStateException ({@link TooLarge#asAnswer}).
+     * IllegalStateException caused by {@link TooLarge}.
      */
     public static Reply answer(String method, String url, Map<String, String> headers, byte[] body,
             boolean followRedirects, int timeoutMs, int maxBytes) throws IOException {
