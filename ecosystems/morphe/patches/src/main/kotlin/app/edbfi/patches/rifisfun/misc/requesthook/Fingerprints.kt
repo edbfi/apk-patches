@@ -91,9 +91,9 @@ private fun ClassDef.booleanMethod(vararg parameters: String): Method {
     return found.singleOrNull() ?: throw PatchException("Expected one public final $type->(${parameters.joinToString("")})Z, found ${found.size}")
 }
 
-/** The one AtomicBoolean field of its class the method reads, on which it calls [name]. */
+/** The one AtomicBoolean field of its class the method reads, on which it calls [operation]. */
 private fun Method.flagUsedBy(
-    name: String,
+    operation: String,
     parameters: List<String>,
 ): FieldReference {
     val code = implementation?.instructions?.toList().orEmpty()
@@ -101,8 +101,8 @@ private fun Method.flagUsedBy(
         .filter { it.definingClass == definingClass && it.type == ATOMIC_BOOLEAN }
     val calls = code.mapNotNull { it.getReference<MethodReference>() }.filter { it.definingClass == ATOMIC_BOOLEAN }
     val call = calls.singleOrNull()
-    if (call?.name != name || call.parameterTypes.map { it.toString() } != parameters) {
-        throw PatchException("$definingClass->${this.name} doesn't $name one flag")
+    if (call?.name != operation || call.parameterTypes.map { it.toString() } != parameters) {
+        throw PatchException("$definingClass->$name doesn't $operation one flag")
     }
-    return flags.singleOrNull() ?: throw PatchException("Expected one flag in $definingClass->${this.name}, found ${flags.size}")
+    return flags.singleOrNull() ?: throw PatchException("Expected one flag in $definingClass->$name, found ${flags.size}")
 }

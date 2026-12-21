@@ -39,7 +39,10 @@ public final class RequestHook {
 
     private RequestHook() {}
 
-    /** What a feature changes. Its methods run for the requests it {@link #handles}; exceptions are logged. */
+    /**
+     * What a feature changes. Its methods run for the requests it {@link #handles}; exceptions are logged, except when
+     * {@link #response} says the app gave up.
+     */
     public abstract static class Handler {
         /** Whether the feature's patch turned it on, usually the feature class's {@code isEnabled()}. */
         protected abstract boolean isOn();
@@ -95,7 +98,7 @@ public final class RequestHook {
 
         /** Whether the app gave up on the request, such as when its screen closed. Safe from any thread. */
         public boolean isCancelled() {
-            return engine != null && RequestHook.isCancelled(engine);
+            return RequestHook.isCancelled(engine);
         }
 
         /**
