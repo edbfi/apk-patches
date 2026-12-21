@@ -69,7 +69,7 @@ public class MoreCommentsTest {
 
     @Test
     public void sendsTheAppsRequestAsAGetOfTheFirstCommentsPage() throws Exception {
-        RequestHook.Request request = new RequestHook.Request(ENDPOINT, "token", appForm("19sfzx2qaf8ww,19sgymk4pl9ls"));
+        RequestHook.Request request = new RequestHook.Request(null, ENDPOINT, "token", appForm("19sfzx2qaf8ww,19sgymk4pl9ls"));
         MoreComments.HANDLER.rewrite(request);
         assertEquals("https://oauth.reddit.com/comments/1xsg0uh/_/19sfzx2qaf8ww.json?limit=50&sort=confidence",
                 request.url);
@@ -78,7 +78,7 @@ public class MoreCommentsTest {
 
     @Test
     public void answersOneCommentFromTheAppsOwnReplyAlone() throws Exception {
-        RequestHook.Request request = new RequestHook.Request(ENDPOINT, "token", appForm("a"));
+        RequestHook.Request request = new RequestHook.Request(null, ENDPOINT, "token", appForm("a"));
         InputStream body = MoreComments.HANDLER.response(request,
                 page(comment("a", "t1_p", comment("a1", "t1_a"))));
 

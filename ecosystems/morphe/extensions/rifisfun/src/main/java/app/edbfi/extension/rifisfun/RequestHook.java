@@ -12,6 +12,7 @@ import java.net.URISyntaxException;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.concurrent.CancellationException;
 
 /**
  * Lets feature patches change the Reddit API requests the app sends through its request engine, and their replies.
@@ -54,7 +55,8 @@ public final class RequestHook {
 
         /**
          * The body the app parses instead of a successful reply's. May read {@code body} and return a new stream, or
-         * send more requests, such as with {@link Request#get}. Should it throw, the app treats the request as failed.
+         * send more requests, such as with {@link Request#get}. Should it throw, the app treats the request as failed;
+         * a {@link CancellationException} or {@link InterruptedException} says the app gave up, and isn't logged.
          */
         protected InputStream response(Request request, InputStream body) throws Exception {
             return body;
@@ -71,9 +73,11 @@ public final class RequestHook {
         public final Map<String, String> form;
         /** The URL to send instead; {@link #appUrl} until a handler changes it. */
         public String url;
+        private final Object engine;
         private boolean withoutForm;
 
-        Request(String appUrl, String token, Map<String, String> form) {
+        Request(Object engine, String appUrl, String token, Map<String, String> form) {
+            this.engine = engine;
             this.appUrl = appUrl;
             this.token = token;
             this.form = form;
@@ -87,6 +91,11 @@ public final class RequestHook {
 
         boolean sendsForm() {
             return !withoutForm;
+        }
+
+        /** Whether the app gave up on the request, such as when its screen closed. Safe from any thread. */
+        public boolean isCancelled() {
+            return engine != null && RequestHook.isCancelled(engine);
         }
 
         /**
@@ -142,16 +151,24 @@ public final class RequestHook {
      * POST as the app's own pair objects (or null). Returns the URL to send.
      */
     public static String request(Object engine, String url, String token, Object[] form) {
-        return dispatch(HANDLERS, url, token, form);
+        return dispatch(HANDLERS, engine, url, token, form);
     }
 
-    static String dispatch(Handler[] handlers, String url, String token, Object[] form) {
+    /**
+     * Whether the app cancelled the engine's task, which it does without interrupting its thread. False as built;
+     * RequestHookPatch.kt makes it call the app's renamed method.
+     */
+    private static boolean isCancelled(Object engine) {
+        return false;
+    }
+
+    static String dispatch(Handler[] handlers, Object engine, String url, String token, Object[] form) {
         CURRENT.remove();
         Request request = null;
         for (Handler handler : handlers) {
             try {
                 if (!handler.isOn()) continue;
-                if (request == null) request = new Request(url, token, form(form));
+                if (request == null) request = new Request(engine, url, token, form(form));
                 if (!handler.handles(request)) continue;
                 handler.rewrite(request);
                 CURRENT.set(new Claim(handler, request));
@@ -180,6 +197,12 @@ public final class RequestHook {
         } catch (IOException error) {
             Log.w(App.TAG, "Response hook failed for " + claim.request.url, error);
             throw error;
+        } catch (InterruptedException error) {
+            // The app stopped the request's thread: no failure to log.
+            Thread.currentThread().interrupt();
+            throw new IOException("Request canceled", error);
+        } catch (CancellationException error) {
+            throw new IOException("Request canceled", error);
         } catch (Exception error) {
             Log.w(App.TAG, "Response hook failed for " + claim.request.url, error);
             throw new IOException("Response hook failed for " + claim.request.url, error);
