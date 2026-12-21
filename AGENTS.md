@@ -18,7 +18,7 @@ ecosystems/reseam/    Reseam workspace, app patches, extensions and Android fram
 docs/                 Generated app pages and the install guides in install/
 scripts/catalog/      Catalog validation, bundle parity and page generation
 scripts/release/      Feed tests
-scripts/dev/          Project skill updater, REA launcher and test-keystore tools
+scripts/dev/          Project skill updater, REA launcher, test devices and signing tools
 keys/                 Public signing keys
 assets/               README artwork
 .github/              CI, release workflows and issue forms
@@ -104,7 +104,7 @@ Paths here are relative to the Morphe tree. Use the pinned Morphe Patcher API.
   Gradle's `catalogParity` checks it against the repository catalog and the Morphe column. Morphe stores
   selections by patch name and options by key. `just morphe-build` writes the unsigned
   `patches/build/libs/patches-<version>.mpp`. `just morphe-patch <apk>` applies it with the pinned CLI into
-  the current checkout's `tmp/out/`, signed with the shared `tmp/test-signing.p12` from the main checkout.
+  the current checkout's `tmp/out/`, signed with the shared key from `just test-keystore`.
 
 ## Reseam (`ecosystems/reseam/`)
 
@@ -189,26 +189,34 @@ Save local skill edits first because a frozen install can replace them.
 
 The device and signing rules below apply to both editions.
 
-- `just device` starts Android 15 in Docker with a two-CPU limit using
-  [Redroid](https://github.com/remote-android/redroid-doc) (no VM or KVM) and connects adb on loopback.
-  Use `ANDROID_SERIAL=127.0.0.1:5600`. Agents share it and take turns.
-  `just device-reset` deletes it and its data, the owner's login included: run it only when the owner asks.
+- `just device` starts Android 15 in Docker using [Redroid](https://github.com/remote-android/redroid-doc)
+  and connects adb on loopback. Use `ANDROID_SERIAL=127.0.0.1:5600`. Agents share it and take turns.
+  Each device gets up to 3 CPUs and 4 GiB on x86-64, 2 CPUs and 3 GiB on arm64.
+- The primary container `apk-patches-device` keeps Android data under
+  `${XDG_DATA_HOME:-$HOME/.local/share}/apk-patches/devices/primary/data`. Existing `revanced-device`
+  installations keep their name and data directory. `just device-reset` deletes the primary and its data,
+  including the owner's login. Run it only when the owner asks.
+- For clean installs and comparisons, run `just device-guest` and use `ANDROID_SERIAL=127.0.0.1:5601`.
+  It reuses the running guest. `just device-guest-remove` deletes only the guest. Its anonymous Docker volume
+  disappears when the guest stops. Both devices can run the same package with different builds.
 - Use `morphe-device-test` only for the Morphe bundle. Its examples use an older layout. Here the project
   is in `ecosystems/morphe/`, the install guide is `docs/install/morphe.md` and each app guide lives
   at `docs/<app>.md`.
-- Both patch recipes call `just test-keystore` to create or reuse the main checkout’s `tmp/test-signing.p12`.
-  When migrating from `tmp/test-signing.keystore` (BKS), it imports the key, compares certificate SHA-256 digests
-  and keeps the original BKS file.
+- Both patch recipes use `just test-keystore`. Back up the file it prints,
+  `${XDG_DATA_HOME:-$HOME/.local/share}/apk-patches/signing/test-signing.p12`, privately and restore it
+  before patching on a replacement host. It checks the main checkout's `tmp/test-signing.p12`
+  and `tmp/test-signing.keystore` (BKS) on each run. It imports the old key if needed and keeps the originals.
+  Conflicting certificates stop the build.
   The PKCS#12 alias is `edbfi-test`, with store and entry password `edbfi-local-test`.
   Verify the update's APK signing certificate against that of the installed APK before updating with `adb install -r`.
-- The host kernel needs binderfs and PSI; where PSI is off by default, boot with `psi=1`. On arm64 Linux, use a
-  native `adb` on `PATH`, not the SDK's x86_64 one.
+- The host needs binderfs and PSI. Load `binder_linux` if modular and boot with `psi=1` if PSI is disabled.
+  On arm64 Linux, use a native `adb` on `PATH`, not the SDK's x86_64 one.
 - It renders in software, and playing a video crashes its SurfaceFlinger
   ([redroid-doc#920](https://github.com/remote-android/redroid-doc/issues/920)): turn autoplay off and check
   videos through downloaded files and logs.
-- Reddit's login page rejects Redroid's WebView (Chromium 128), so on arm64 `just device` installs a pinned
-  Chromium WebView over it, re-signed with AOSP's public test key; the first run needs `ANDROID_HOME` for
-  `apksigner`.
+- Reddit's login page rejects Redroid's WebView (Chromium 128), so both devices install a pinned
+  Chromium WebView for arm64 or x86-64, re-signed with AOSP's public test key. The first run needs
+  `ANDROID_HOME` for `apksigner`.
 - Agents never type account credentials. The owner logs in through scrcpy; the agent then keeps the login by
   updating with `adb install -r` and keeping the same Spoof client options. Never uninstall or clear data on the
   owner's installation. Run fresh-install and clear-data checks on a separate Android user or test device with clean
