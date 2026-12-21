@@ -2,7 +2,7 @@
 
 Start with the original APK for the [supported app version](../../README.md#supported-apps).
 For an update, keep the installed app and follow the [signing-key steps](#already-have-a-patched-version). Reuse its
-**Spoof client** settings.
+**Spoof client** settings. The patched apps require Android 7.0 or later, and Morphe Manager needs Android 8.0.
 
 ## Morphe Manager
 
@@ -35,7 +35,7 @@ and use its version in the command:
 java -jar morphe-desktop-VERSION-all.jar patch -p https://github.com/edbfi/apk-patches app.apk
 ```
 
-Install the output APK on Android 7.0 or later. For updates, supply the original keystore with `--keystore`,
+Install the output APK. For updates, supply the original keystore with `--keystore`,
 `--keystore-entry-alias`, `--keystore-password` and `--keystore-entry-password`.
 
 ## Verify a download
