@@ -164,6 +164,9 @@ a comment, self post and sidebar. Each label opens its target as one link. Code 
   from `v.redd.it`. No “subreddit” page, browser tab or “Error retrieving reddit video metadata”.
 - In rif, download the comment's video from its player. The saved MP4 has video and audio. A direct `.mp4` link on
   another host whose path has `/video/<n>/` still plays that file.
+- In rif, set **Autoplay** to silent videos only and restart rif. Open `v.redd.it/6acynbtucoj11` (no sound) and
+  `v.redd.it/38pfkygj7t8i1` (with sound) from outside the app. Before the player's own requests, each requests its
+  `DASHPlaylist.mpd` once. The first plays on its own and loops like a GIF, the second waits for Play.
 
 ### `OtherDiscussions` · Sync · proxy
 
