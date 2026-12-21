@@ -70,6 +70,12 @@ types, access flags and opcodes. If only an obfuscated name is available, explai
 Resolve every target uniquely and validate every edit before changing the app. Keep shared hooks inert until a
 feature enables them. Expose patches and keep patch helpers internal.
 
+## Patching tools
+
+Before changing either edition, check the upstream stable releases for its CLI, Gradle plugin and patcher or SDK.
+Update that edition's pins, download checksums, release scripts and install guides together. Use the latest stable
+CLI and compatible stable build tools. Skip prereleases. Verify the bundle and patch an APK with the pinned CLI.
+
 ## Morphe (`ecosystems/morphe/`)
 
 Paths here are relative to the Morphe tree. Use the pinned Morphe Patcher API.
@@ -93,13 +99,13 @@ Paths here are relative to the Morphe tree. Use the pinned Morphe Patcher API.
 - The settings plugin treats projects under `extensions/` as app extensions. Add each app behaviour leaf's main
   and test Java directories directly to the consuming extension's source sets. Lint checks the app's minSdk.
   Smali must call extension classes so R8 can follow their references into shared behaviour.
-- Set `ANDROID_HOME` to the Android SDK. Set `githubPackagesUsername` and `githubPackagesPassword` in
-  `~/.gradle/gradle.properties` with a classic PAT limited to `read:packages`. The Gradle daemon uses JDK 25 as
-  pinned in `gradle/gradle-daemon-jvm.properties`. If Gradle cannot find it, set `org.gradle.java.installations.paths`
+- Set `ANDROID_HOME` to the Android SDK. The Gradle daemon uses JDK 25 as pinned in
+  `gradle/gradle-daemon-jvm.properties`. If Gradle cannot find it, set `org.gradle.java.installations.paths`
   to the JDK. Keep patch class files at Java 17 or older for Morphe Manager.
-- Bump `morphe-patcher` in `gradle/libs.versions.toml` by hand to a version shipped by both the latest released
-  Manager and desktop. Manager warns if the bundle's `Patcher-Version` is newer. The `recipes.just` module’s
-  `morphe_cli_version` pins the desktop jar for local patching and release signature verification.
+- Pin the latest stable Morphe desktop CLI and its SHA-256 in `recipes.just` for local patching and release
+  signature verification. Check `software.morphe.patches` in `settings.gradle.kts` and pin `morphe-patcher` in
+  `gradle/libs.versions.toml` to the newest version supported by both the stable Manager and desktop.
+  Manager warns if the bundle's `Patcher-Version` is newer.
 - `just morphe-check` lints, tests and builds. `CatalogExportTest` writes `patches/build/catalog/morphe.json` and
   Gradle's `catalogParity` checks it against the repository catalog and the Morphe column. Morphe stores
   selections by patch name and options by key. `just morphe-build` writes the unsigned
@@ -108,8 +114,8 @@ Paths here are relative to the Morphe tree. Use the pinned Morphe Patcher API.
 
 ## Reseam (`ecosystems/reseam/`)
 
-Paths here are relative to the Reseam tree. Pin the `app.reseam.workspace` plugin and CLI together (currently 1.6.1).
-A PR touching this tree first brings every pin to the latest stable release. Update `settings.gradle.kts`,
+Paths here are relative to the Reseam tree. Pin the `app.reseam.workspace` plugin and CLI to the same latest stable
+release (currently 1.6.1). Update `settings.gradle.kts`,
 the CLI version and checksums in `recipes.just`, `scripts/reseam-release.sh`, the repository's
 `docs/install/reseam.md`, the arm64 example and the
 [pinned SDK guide](https://github.com/Reseam/reseam/tree/v1.6.1/docs).
