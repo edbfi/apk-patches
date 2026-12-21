@@ -1,8 +1,8 @@
 [versions]
-# Read by the app.morphe.patches plugin. 2.4.0 is what Morphe Manager 2.6.0 and Morphe desktop 2.2.0 ship.
-morphe-patcher = "2.4.0"
-# A JitPack build of Morphe's smali fork, the one morphe-patcher 2.4.0 is built with.
-smali = "5eaff5a2c9"
+# Read by the software.morphe.patches plugin. 2.9.1 is what Morphe Manager 2.12.0 and Morphe desktop 2.8.0 ship.
+morphe-patcher = "2.9.1"
+# A JitPack build of Morphe's smali fork, the one morphe-patcher 2.9.1 is built with.
+smali = "a68ae1212f"
 ktlint = "1.8.0"
 junit = "4.13.2"
 # Runs the JUnit 4 tests of behaviour/patch/ on the JUnit Platform that kotlin("test") brings, 1.10.1.

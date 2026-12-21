@@ -37,8 +37,7 @@ jobs:
   morphe:
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    # packages: read lets GITHUB_TOKEN resolve Morphe's plugin and patcher from GitHub Packages.
-    permissions: { contents: read, packages: read }
+    permissions: { contents: read }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
@@ -49,9 +48,6 @@ jobs:
       - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
       - run: ./gradlew check :patches:buildAndroid
         working-directory: ecosystems/morphe
-        env:
-          ORG_GRADLE_PROJECT_githubPackagesUsername: ${{ github.actor }}
-          ORG_GRADLE_PROJECT_githubPackagesPassword: ${{ github.token }}
   reseam:
     runs-on: ubuntu-latest
     timeout-minutes: 30

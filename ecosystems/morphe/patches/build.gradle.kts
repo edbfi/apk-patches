@@ -43,6 +43,8 @@ sourceSets {
 dependencies {
     testImplementation(kotlin("test"))
     testImplementation(libs.junit)
+    // CatalogExportTest needs reflection for the Kotlin type names of patch options.
+    testRuntimeOnly(kotlin("reflect"))
     testRuntimeOnly(libs.junit.vintage)
 }
 

@@ -12,8 +12,8 @@ extensions.configure<com.android.build.api.dsl.ApplicationExtension> {
     }
 }
 
-// AGP's built-in Kotlin adds kotlin-stdlib to every Android module; this one is plain Java.
-configurations.configureEach {
+// Keep the Java extension free of Kotlin without removing it from Android lint's classpath.
+configurations.named("implementation") {
     exclude(group = "org.jetbrains.kotlin", module = "kotlin-stdlib")
 }
 
