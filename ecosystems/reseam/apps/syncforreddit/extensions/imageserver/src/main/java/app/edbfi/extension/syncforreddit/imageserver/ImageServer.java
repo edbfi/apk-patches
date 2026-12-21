@@ -13,9 +13,12 @@ import okhttp3.Response;
  * The last of what patches add to Sync's image client. Sync loads some previews from its developer's image server,
  * {@code https://ap.syncforreddit.com/image?url=<link>}, which refuses links it hasn't cached (401). Fix Tenor previews
  * and website previews answer theirs before this; any other image server link fails here on the phone, so nothing
- * sends the links people scroll past to that server. The failure costs nothing to repeat, so nothing remembers it.
+ * sends the links people scroll past to that server. Fix Imgur sends an album preview without a cover here too, and
+ * remembers its own failed lookups. Failing here costs nothing to repeat, so nothing here remembers it.
  */
 public final class ImageServer implements Interceptor {
+    // Also the start of Fix Imgur's no-cover link, Imgur.NO_COVER (shared/imgur) and COVER_PROXY in Sync's
+    // FixImgurPatch.kt: keep the three in step.
     static final String PREFIX = "https://ap.syncforreddit.com/image?url=";
 
     private ImageServer() {}

@@ -7,6 +7,8 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
@@ -19,15 +21,30 @@ final class Http {
         final int status;
         final byte[] body;
         final Map<String, String> headers;
+        // Every value of each header as received, for those that may repeat; null for a reply made here.
+        private final Map<String, List<String>> fields;
 
         Reply(int status, byte[] body, Map<String, String> headers) {
+            this(status, body, headers, null);
+        }
+
+        Reply(int status, byte[] body, Map<String, String> headers, Map<String, List<String>> fields) {
             this.status = status;
             this.body = body;
             this.headers = headers;
+            this.fields = fields;
         }
 
         String header(String name) {
             return headers.get(name);
+        }
+
+        /** Every value of the header, in order: {@link #headers} holds only the first. */
+        List<String> headers(String name) {
+            List<String> values = fields == null ? null : fields.get(name);
+            if (values != null) return values;
+            String value = headers.get(name);
+            return value == null ? Collections.<String>emptyList() : Collections.singletonList(value);
         }
     }
 
@@ -86,13 +103,20 @@ final class Http {
             }
             int status = connection.getResponseCode();
             Map<String, String> replyHeaders = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
+            Map<String, List<String>> fields = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
             for (Map.Entry<String, List<String>> header : connection.getHeaderFields().entrySet()) {
                 if (header.getKey() != null && !header.getValue().isEmpty()) {
-                    replyHeaders.put(header.getKey(), header.getValue().get(0));
+                    if (!replyHeaders.containsKey(header.getKey())) {
+                        replyHeaders.put(header.getKey(), header.getValue().get(0));
+                    }
+                    // The JDK keeps a name sent in two casings apart: one header all the same.
+                    List<String> values = fields.get(header.getKey());
+                    if (values == null) fields.put(header.getKey(), values = new ArrayList<>());
+                    values.addAll(header.getValue());
                 }
             }
             InputStream in = status >= 400 ? connection.getErrorStream() : connection.getInputStream();
-            return new Reply(status, in == null ? new byte[0] : reader.read(in), replyHeaders);
+            return new Reply(status, in == null ? new byte[0] : reader.read(in), replyHeaders, fields);
         } finally {
             connection.disconnect();
         }
