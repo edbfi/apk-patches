@@ -5,5 +5,5 @@ the<SourceSetContainer>().named("stubs") { java.srcDir(rootDir.resolve("../../ru
 
 dependencies {
     compileOnly(project(":shared:behaviour-reddit-links"))
-    compileOnly(project(":shared:behaviour-reddit-media"))
+    compileOnly(project(":shared:runtime-rifisfun-media"))
 }
