@@ -114,7 +114,7 @@ else
         hash=$(sha256sum "$work/fixed.so")
         gralloc=$root/apk-patches/devices/gralloc.gbm-${hash:0:12}.so
         mkdir -p "$(dirname "$gralloc")"
-        [[ -e $gralloc ]] || install -m 644 "$work/fixed.so" "$gralloc"
+        cmp -s "$work/fixed.so" "$gralloc" || install -m 644 "$work/fixed.so" "$gralloc"
         gpu_mount=(-v "$gralloc:/vendor/lib64/hw/gralloc.gbm.so:ro")
     fi
     # Avoid a host resolver that filters ad requests during tests.
