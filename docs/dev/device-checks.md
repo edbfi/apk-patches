@@ -101,12 +101,18 @@ Test a fresh install. Also update from a build without the patch after saving a 
 
 Changes under `runtime/` run the checks of what uses them, in both editions.
 
-- `net/http` (`Http`, `Redirects`): `GalleryRepair`, `MoreComments`, the Redgifs and Imgur checks, and Morphe's Tenor.
+- `net/http` (`Http`, `Redirects`): `GalleryRepair`, `MoreComments`, rif's `MediaLinks`, the Redgifs and Imgur checks,
+  and Morphe's Tenor.
 - `reddit/api` (`RedditApi`): `PostPage` and `MoreComments`.
 - `reddit/media` (`ImageProbe`): `GalleryRepair`. **Proxy** — answer one gallery's `i.redd.it` HEADs with 429.
   Its failed images stay missing, and appear when it is opened again without the 429 (in rif, from another post:
   the open post page keeps its gallery).
 - `redgifs/api` (`RedgifsClient`): the Redgifs check.
+- `rifisfun/media` (`RedditVideoCache`): `MediaLinks` in rif. **Proxy** — hold each `DASHPlaylist.mpd` 3 s and open
+  twelve distinct videos in quick succession. Two playlists load at a time. Videos still waiting after 6 s set up
+  without theirs, and open next time from the cache without another request. Held 10 s, the eleventh and twelfth
+  set up at once, and the log says “Too many Reddit videos at once”.
+- `syncforreddit/mlkit` (`MlKitSheets`): Sync's Translate and Extract text checks.
 
 ## Shared behaviour checks
 

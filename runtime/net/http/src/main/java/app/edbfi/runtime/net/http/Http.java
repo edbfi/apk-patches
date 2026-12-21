@@ -100,6 +100,16 @@ public final class Http {
      */
     public static Reply send(String method, String url, Map<String, String> headers, byte[] body,
             boolean followRedirects, int timeoutMs, int maxBytes) throws IOException {
+        return send(method, url, headers, body, followRedirects, timeoutMs, maxBytes, false);
+    }
+
+    /**
+     * As {@link #send(String, String, Map, byte[], boolean, int, int)}; with {@code okBodyOnly}, a reply whose status
+     * isn't 200 is never read past its headers and comes back without its body, so a slow error page can't hold the
+     * caller.
+     */
+    public static Reply send(String method, String url, Map<String, String> headers, byte[] body,
+            boolean followRedirects, int timeoutMs, int maxBytes, boolean okBodyOnly) throws IOException {
         HttpURLConnection connection = (HttpURLConnection) new URL(url).openConnection();
         try {
             connection.setRequestMethod(method);
@@ -128,9 +138,10 @@ public final class Http {
                 if (values == null) fields.put(header.getKey(), values = new ArrayList<>());
                 values.addAll(header.getValue());
             }
-            if (!followRedirects && Redirects.isRedirect(status) && first.containsKey("Location")) {
+            if ((okBodyOnly && status != HttpURLConnection.HTTP_OK)
+                    || (!followRedirects && Redirects.isRedirect(status) && first.containsKey("Location"))) {
                 // Its body is never used: closed unread, so a gzip stream's inflater goes with it.
-                closeUnread(connection);
+                closeUnread(connection, status);
                 return new Reply(status, new byte[0], first, fields);
             }
             InputStream in = status >= 400 ? connection.getErrorStream() : connection.getInputStream();
@@ -140,9 +151,10 @@ public final class Http {
         }
     }
 
-    private static void closeUnread(HttpURLConnection connection) {
+    private static void closeUnread(HttpURLConnection connection, int status) {
         try {
-            InputStream in = connection.getInputStream();
+            // An error's body is only in the error stream: the other throws.
+            InputStream in = status >= 400 ? connection.getErrorStream() : connection.getInputStream();
             if (in != null) in.close();
         } catch (IOException ignored) {
             // Nothing to close: disconnect() drops the connection.

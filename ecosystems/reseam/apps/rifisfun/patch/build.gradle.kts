@@ -16,6 +16,7 @@ dependencies {
     add("reseamExtensions", project(":shared:runtime-reddit-api"))
     add("reseamExtensions", project(":shared:runtime-reddit-media"))
     add("reseamExtensions", project(":shared:runtime-redgifs-api"))
+    add("reseamExtensions", project(":shared:runtime-rifisfun-media"))
     add("reseamExtensions", project(":shared:behaviour-reddit-links"))
     add("reseamExtensions", project(":shared:behaviour-reddit-api"))
     add("reseamExtensions", project(":shared:behaviour-reddit-media"))
