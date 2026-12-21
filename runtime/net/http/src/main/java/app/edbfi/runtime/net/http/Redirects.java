@@ -8,7 +8,8 @@ import java.util.Map;
 
 /**
  * GETs that carry credentials, with redirects followed by hand so the credentials never leave the hosts allowed. Each
- * hop, the first included, must be an https URL without user info on the default port that the caller allows.
+ * hop, the first included, must be an https URL without user info, on the default port (none or 443), that the caller
+ * allows. A redirect's body is never read; the byte limit applies to the final answer.
  */
 public final class Redirects {
     /** Which URLs may get the request's headers. */
@@ -35,22 +36,29 @@ public final class Redirects {
         throw new IOException("Too many redirects, last to " + url);
     }
 
-    /** Whether {@code url} is an https URL with a host, without user info, on the default port, that is allowed. */
+    /**
+     * Whether {@code url} is an https URL with a host, without user info, on the default port (none or 443), that is
+     * allowed.
+     */
     public static boolean allowed(String url, Allowed allowed) {
         if (url == null) return false;
         try {
             URI uri = new URI(url);
             return "https".equalsIgnoreCase(uri.getScheme()) && uri.getHost() != null && uri.getRawUserInfo() == null
-                    && uri.getPort() == -1 && allowed.allows(uri);
+                    && (uri.getPort() == -1 || uri.getPort() == 443) && allowed.allows(uri);
         } catch (URISyntaxException error) {
             return false;
         }
     }
 
+    /** Whether the status is one of a redirect that names where to go. */
+    static boolean isRedirect(int status) {
+        return status == 301 || status == 302 || status == 303 || status == 307 || status == 308;
+    }
+
     /** Where a redirect reply to {@code url} points, or null for a reply that isn't a redirect. */
     public static String target(String url, int status, String location) throws IOException {
-        boolean redirect = status == 301 || status == 302 || status == 303 || status == 307 || status == 308;
-        if (!redirect || location == null) return null;
+        if (!isRedirect(status) || location == null) return null;
         try {
             return new URI(url).resolve(location.trim()).toString();
         } catch (URISyntaxException | IllegalArgumentException error) {

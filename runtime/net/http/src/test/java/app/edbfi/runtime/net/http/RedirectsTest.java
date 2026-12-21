@@ -66,7 +66,7 @@ public class RedirectsTest {
     @Test
     public void sendsNothingToAUrlThatIsntAllowed() {
         for (String away : new String[] {"https://example.com/b", "http://example.org/b", "https://user@example.org/b",
-                "https://example.org:8443/b", "https://example.org:443/b", "https://[bad"}) {
+                "https://example.org:8443/b", "https://[bad"}) {
             Fake fake = new Fake(away, 1);
             try {
                 Redirects.get(fake, "https://example.org/a", Collections.emptyMap(), EXAMPLE, 5, 1, 1);
@@ -75,6 +75,14 @@ public class RedirectsTest {
                 assertEquals(away, List.of("https://example.org/a"), fake.sent);
             }
         }
+    }
+
+    @Test
+    public void takes443AsTheDefaultPort() throws IOException {
+        Fake fake = new Fake("https://example.org:443/b", 1);
+        Http.Reply reply = Redirects.get(fake, "https://example.org/a", Collections.emptyMap(), EXAMPLE, 1, 1, 1);
+        assertEquals(200, reply.status);
+        assertEquals(List.of("https://example.org/a", "https://example.org:443/b"), fake.sent);
     }
 
     @Test

@@ -152,12 +152,16 @@ public final class Imgur {
         return path -> get(API + path, clientId, timeoutMs);
     }
 
-    /** Too large a reply is Imgur's answer, so it throws {@link Http.TooLarge}, not IOException (ImgurAlbums.Api). */
+    /** Too large a reply is Imgur's answer, so it isn't IOException, which means none (ImgurAlbums.Api). */
     private static ImgurAlbums.Reply get(String url, String clientId, int timeoutMs) throws IOException {
         Map<String, String> headers = new LinkedHashMap<>();
         headers.put("Authorization", "Client-ID " + clientId);
         headers.put("Accept", "application/json");
-        Http.Reply reply = Http.send("GET", url, headers, null, false, timeoutMs, ImgurAlbums.MAX_REPLY_BYTES);
-        return new ImgurAlbums.Reply(reply.status, reply.body);
+        try {
+            Http.Reply reply = Http.send("GET", url, headers, null, false, timeoutMs, ImgurAlbums.MAX_REPLY_BYTES);
+            return new ImgurAlbums.Reply(reply.status, reply.body);
+        } catch (Http.TooLarge tooLarge) {
+            throw tooLarge.asAnswer();
+        }
     }
 }

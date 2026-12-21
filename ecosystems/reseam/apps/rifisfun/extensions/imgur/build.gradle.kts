@@ -3,7 +3,6 @@
 dependencies {
     compileOnly(project(":shared:behaviour-imgur-api"))
     compileOnly(project(":shared:imgur"))
-    compileOnly(project(":shared:runtime-net-http"))
     testImplementation(project(":shared:behaviour-imgur-api"))
     testImplementation(project(":shared:imgur"))
     testImplementation(project(":shared:runtime-net-http"))

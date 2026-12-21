@@ -1,7 +1,8 @@
 # Agent instructions
 
-edbfi patches ships two editions, Morphe and Reseam. They share the catalog, app pages, behaviour and release
-version. Each owns its matching, hooks, extensions and bundle. Follow [edbfi-ci](https://github.com/edbfi/edbfi-ci).
+edbfi patches ships two editions, Morphe and Reseam. They share the catalog, app pages, behaviour, runtime and
+release version. Each owns its matching, hooks, extensions and bundle.
+Follow [edbfi-ci](https://github.com/edbfi/edbfi-ci).
 `CLAUDE.md` links to this file.
 
 ## Commands
@@ -15,7 +16,8 @@ Coordinate with other agents. **Run only one build, patch run or device boot at 
   Set `ANDROID_HOME` to the SDK. Catalog scripts need Python 3.11+.
 - Run the affected editions' `just morphe-check` or `just reseam-check`. Verify the bundle and patch an APK
   with the pinned CLI using `just morphe-patch <apk>` or `just reseam-patch <apk>`.
-  Run the relevant [device checks](docs/dev/device-checks.md) in both editions for patch or behaviour changes.
+  Run the relevant [device checks](docs/dev/device-checks.md) in both editions for patch, behaviour or runtime
+  changes.
 
 ## Test device
 
@@ -52,8 +54,8 @@ copies in the same PR. Both toolchains must run the tests.
   `javax.xml.parsers`.
 - Runtime may use Android, compile-only OkHttp and app classes from `runtime/stubs/<app>/`, one stub set per app.
   It gets options and app callbacks as parameters or small interfaces.
-- Neither uses `app.morphe` or `app.reseam`, `@Export`, Kotlin or patch options; a hook rejects the first three.
-  Keep hooks, switches and facades in the editions.
+- Neither uses `app.morphe` or `app.reseam`, `@Export`, Kotlin or patch options. Two hooks reject `app.morphe.`,
+  `app.reseam.` and `@Export` in their Java, and any Kotlin file. Keep hooks, switches and facades in the editions.
 - App code must run on Android API 21. Wire its sources as described under each edition.
 - Patch-time code may use Java 17. Add main sources directly to Morphe's patches module and every consuming
   Reseam patch module. Include tests in Morphe (JUnit Vintage) and one consuming Reseam module.
@@ -84,8 +86,9 @@ Paths in the Morphe and Reseam sections are relative to each edition unless stat
   already applied if a patch fails.
 - Bundles share a class loader. Use `patches/src/main/resources/edbfi/<app>/<feature>/` and name the extension
   `extensions/edbfi/<app>.mpe`.
-- Put injected logic in `extensions/<app>/` under `app.edbfi.extension.<app>`. Call extension classes from smali
-  so R8 follows their references. Keep stubs compile-only, share ProGuard rules and exclude kotlin-stdlib at runtime.
+- Put Morphe-only injected logic and the facades smali calls in `extensions/<app>/` under
+  `app.edbfi.extension.<app>`. Call only extension classes from smali so R8 follows their references.
+  Keep stubs compile-only, share ProGuard rules and exclude kotlin-stdlib at runtime.
   Add app behaviour and runtime main and test directories directly to each consuming extension's source sets.
   Stub modules compile `runtime/stubs/<app>/`.
 

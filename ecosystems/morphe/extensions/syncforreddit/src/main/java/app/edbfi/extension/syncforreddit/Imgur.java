@@ -43,14 +43,29 @@ public final class Imgur {
         Http.Reply send(String method, String path, byte[] body, String contentType) throws IOException;
     }
 
-    static final Api IMGUR = (method, path, body, contentType) -> {
-        Map<String, String> headers = new HashMap<>();
-        headers.put("Authorization", "Client-ID " + clientId());
-        headers.put("User-Agent", Http.systemUserAgent());
-        if (contentType != null) headers.put("Content-Type", contentType);
-        int timeoutMs = body == null ? VolleyHook.TIMEOUT_MS : UPLOAD_TIMEOUT_MS;
-        return Http.send(method, API + path, headers, body, true, timeoutMs, ImgurAlbums.MAX_REPLY_BYTES);
-    };
+    /**
+     * For the app's own Imgur requests, which it sent through Volley without a limit: as much as the Reddit pages
+     * the extension reads.
+     */
+    static final Api IMGUR = imgur(16 * 1024 * 1024);
+    /** For album previews, as the other edition and rif look up covers. */
+    static final Api COVERS = imgur(ImgurAlbums.MAX_REPLY_BYTES);
+
+    /** Too large an answer is Imgur's, not a lost connection. */
+    private static Api imgur(final int maxBytes) {
+        return (method, path, body, contentType) -> {
+            Map<String, String> headers = new HashMap<>();
+            headers.put("Authorization", "Client-ID " + clientId());
+            headers.put("User-Agent", Http.systemUserAgent());
+            if (contentType != null) headers.put("Content-Type", contentType);
+            int timeoutMs = body == null ? VolleyHook.TIMEOUT_MS : UPLOAD_TIMEOUT_MS;
+            try {
+                return Http.send(method, API + path, headers, body, true, timeoutMs, maxBytes);
+            } catch (Http.TooLarge tooLarge) {
+                throw tooLarge.asAnswer();
+            }
+        };
+    }
 
     private Imgur() {}
 

@@ -101,7 +101,7 @@ repos:
       - id: shared-java-edition-free
         name: No edition APIs in behaviour/ or runtime/
         language: pygrep
-        entry: '^\s*import\s+(static\s+)?app\.(morphe|reseam)\.|@Export\b'
+        entry: '\bapp\.(morphe|reseam)\.|@Export\b'
         files: ^(behaviour|runtime)/.*\.java$
       - id: shared-java-not-kotlin
         name: No Kotlin in behaviour/ or runtime/

@@ -56,21 +56,27 @@ public final class Http {
         }
     }
 
-    /**
-     * A body larger than its request allows. The server answered, so this is a refusal, not a lost connection, and not
-     * an IOException.
-     */
-    public static final class TooLarge extends IllegalStateException {
+    /** A body larger than its request allows. */
+    public static final class TooLarge extends IOException {
         TooLarge(int maxBytes) {
             super("The answer exceeded the size limit of " + maxBytes + " bytes");
+        }
+
+        /**
+         * This as the server's answer, for callers that take IOException to mean there was none, such as a lost
+         * connection, and so would try again.
+         */
+        public IllegalStateException asAnswer() {
+            return new IllegalStateException(getMessage(), this);
         }
     }
 
     /** Sends one request: the network on the phone, a fake in tests. */
     public interface Transport {
         /**
-         * The reply, whatever its status. A redirect that isn't followed comes back as the reply. Throws IOException
-         * only when there is none, such as a lost connection, and {@link TooLarge} for a body over {@code maxBytes}.
+         * The reply, whatever its status. A redirect that isn't followed comes back as the reply, without its body.
+         * Throws IOException when there is none, such as a lost connection, and {@link TooLarge} for a body over
+         * {@code maxBytes}.
          */
         Reply send(String method, String url, Map<String, String> headers, byte[] body, boolean followRedirects,
                 int timeoutMs, int maxBytes) throws IOException;
@@ -89,7 +95,8 @@ public final class Http {
 
     /**
      * Sends one request over the network. A null body sends none. {@code timeoutMs} applies to the connection and to
-     * each read; a body over {@code maxBytes} throws {@link TooLarge}.
+     * each read; a body over {@code maxBytes} throws {@link TooLarge}. A redirect that isn't followed is never read
+     * past its headers.
      */
     public static Reply send(String method, String url, Map<String, String> headers, byte[] body,
             boolean followRedirects, int timeoutMs, int maxBytes) throws IOException {
@@ -120,6 +127,10 @@ public final class Http {
                 List<String> values = fields.get(header.getKey());
                 if (values == null) fields.put(header.getKey(), values = new ArrayList<>());
                 values.addAll(header.getValue());
+            }
+            if (!followRedirects && Redirects.isRedirect(status) && first.containsKey("Location")) {
+                // Its body is never used; disconnecting drops it.
+                return new Reply(status, new byte[0], first, fields);
             }
             InputStream in = status >= 400 ? connection.getErrorStream() : connection.getInputStream();
             return new Reply(status, in == null ? new byte[0] : read(in, maxBytes), first, fields);

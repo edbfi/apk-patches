@@ -24,7 +24,9 @@ import org.json.JSONObject;
  * probe remembers nothing.
  */
 public final class GalleryPages {
-    private static final ImageProbe PROBE = new ImageProbe(20_000, false);
+    // As long as rif's own requests wait.
+    private static final int PROBE_TIMEOUT_MS = 20_000;
+    private static final ImageProbe PROBE = new ImageProbe(PROBE_TIMEOUT_MS, false);
 
     private GalleryPages() {}
 

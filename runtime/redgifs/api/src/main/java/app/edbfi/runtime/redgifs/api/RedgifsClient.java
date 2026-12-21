@@ -20,11 +20,15 @@ public final class RedgifsClient implements RedgifsApi.Transport {
         this.timeoutMs = timeoutMs;
     }
 
-    /** Too large a body is a refusal, not a lost connection: {@link Http.TooLarge}, not IOException. */
+    /** Too large a body is Redgifs' answer, not a lost connection, so it isn't IOException. */
     @Override
     public RedgifsApi.Reply get(String url, Map<String, String> headers, boolean followRedirects) throws IOException {
         if (!url.startsWith(RedgifsApi.API + "/")) throw new IllegalArgumentException("Not Redgifs' API: " + url);
-        Http.Reply reply = Http.send("GET", url, headers, null, followRedirects, timeoutMs, MAX_RESPONSE_BYTES);
-        return new RedgifsApi.Reply(reply.status, reply.body, reply.headers);
+        try {
+            Http.Reply reply = Http.send("GET", url, headers, null, followRedirects, timeoutMs, MAX_RESPONSE_BYTES);
+            return new RedgifsApi.Reply(reply.status, reply.body, reply.headers);
+        } catch (Http.TooLarge tooLarge) {
+            throw tooLarge.asAnswer();
+        }
     }
 }

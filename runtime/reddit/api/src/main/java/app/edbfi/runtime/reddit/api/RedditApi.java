@@ -31,7 +31,10 @@ public final class RedditApi {
         return Redirects.get(transport, url, headers, on(host), MAX_REDIRECTS, timeoutMs, MAX_BYTES);
     }
 
-    /** Whether {@code url} is an https URL on {@code host}, without user info or a port, that takes Reddit's token. */
+    /**
+     * Whether {@code url} is an https URL on {@code host}, without user info, on the default port, that takes Reddit's
+     * token.
+     */
     public static boolean allowed(String url, String host) {
         return Redirects.allowed(url, on(host));
     }

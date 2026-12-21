@@ -17,7 +17,9 @@ import org.json.JSONObject;
  * blank slide. Volley parses a cached gallery again each time it opens, so the probe remembers the images it found.
  */
 public final class GalleryPages {
-    private static final ImageProbe PROBE = new ImageProbe(10_000, true);
+    // As long as the extension's other requests in Sync wait.
+    private static final int PROBE_TIMEOUT_MS = 10_000;
+    private static final ImageProbe PROBE = new ImageProbe(PROBE_TIMEOUT_MS, true);
 
     private GalleryPages() {}
 

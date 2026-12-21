@@ -11,13 +11,17 @@ import java.util.Map;
  * ({@link ImageServer}). {@link TenorThumbnails} holds the rules; this is its switch and transport.
  */
 public final class Tenor {
-    /** Tenor over HTTP, sent the system's own User-Agent, with a capped body. */
+    /** Tenor over HTTP, sent the system's own User-Agent, with a capped body: too large a one is Tenor's answer. */
     static final TenorThumbnails.Transport TENOR = (method, url, followRedirects) -> {
         Map<String, String> headers = new HashMap<>();
         headers.put("User-Agent", Http.systemUserAgent());
-        Http.Reply reply = Http.send(method, url, headers, null, followRedirects, VolleyHook.TIMEOUT_MS,
-                TenorThumbnails.MAX_BODY_BYTES);
-        return new TenorThumbnails.Reply(reply.status, reply.body, reply.headers);
+        try {
+            Http.Reply reply = Http.send(method, url, headers, null, followRedirects, VolleyHook.TIMEOUT_MS,
+                    TenorThumbnails.MAX_BODY_BYTES);
+            return new TenorThumbnails.Reply(reply.status, reply.body, reply.headers);
+        } catch (Http.TooLarge tooLarge) {
+            throw tooLarge.asAnswer();
+        }
     };
 
     private Tenor() {}
