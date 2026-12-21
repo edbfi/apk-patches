@@ -17,6 +17,8 @@ import okhttp3.Response;
  * remembers its own failed lookups. Failing here costs nothing to repeat, so nothing here remembers it.
  */
 public final class ImageServer implements Interceptor {
+    // Also the start of Fix Imgur's no-cover link, Imgur.NO_COVER (shared/imgur) and COVER_PROXY in Sync's
+    // FixImgurPatch.kt: keep the three in step.
     static final String PREFIX = "https://ap.syncforreddit.com/image?url=";
 
     private ImageServer() {}

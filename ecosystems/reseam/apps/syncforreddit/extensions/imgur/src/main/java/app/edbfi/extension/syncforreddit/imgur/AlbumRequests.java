@@ -56,7 +56,7 @@ public final class AlbumRequests {
         }
         Matcher album = ALBUM.matcher(url.encodedPath());
         if (response.code() == 404 && album.matches()) {
-            // Without the image either, the app gets the album's answer, as it would have without this.
+            // Without the image either, the app gets the album's answer, cached by the same rule.
             ResponseBody albumBody;
             try {
                 albumBody = response.peekBody(MAX_IMAGE_METADATA);
@@ -69,22 +69,28 @@ public final class AlbumRequests {
             Response image = chain.proceed(imageRequest);
             if (image.code() != 200) {
                 image.close();
-                return response.newBuilder().body(albumBody).build();
-            }
-            try (image; ResponseBody body = image.peekBody(MAX_IMAGE_METADATA + 1L)) {
-                if (body.contentLength() > MAX_IMAGE_METADATA) throw new IOException("Imgur image metadata too large");
-                byte[] json = ImgurAlbums.albumOf(body.bytes());
-                // The response is cached under the album URL. The image's validators apply to its own URL.
-                response = image.newBuilder().request(request).removeHeader("ETag").removeHeader("Last-Modified")
-                        .removeHeader("Content-Length").removeHeader("Content-Encoding")
-                        .body(ResponseBody.create(json, body.contentType())).build();
-            } catch (JSONException invalidImage) {
-                throw new IOException("Invalid Imgur image metadata", invalidImage);
+                response = response.newBuilder().body(albumBody).build();
+            } else {
+                response = albumOfImage(request, image);
             }
         }
         // One Cache-Control field, which Sync's Volley cache reads as all of Imgur's meant.
         String policy = ImgurCache.cacheControl(response.code(), response.headers("Cache-Control"),
                 response.headers("Pragma"), response.header("Expires") != null);
         return policy == null ? response : response.newBuilder().header("Cache-Control", policy).build();
+    }
+
+    /** The image's answer as an album of one, under the album request. Closes the image's answer. */
+    private static Response albumOfImage(Request request, Response image) throws IOException {
+        try (image; ResponseBody body = image.peekBody(MAX_IMAGE_METADATA + 1L)) {
+            if (body.contentLength() > MAX_IMAGE_METADATA) throw new IOException("Imgur image metadata too large");
+            byte[] json = ImgurAlbums.albumOf(body.bytes());
+            // The response is cached under the album URL. The image's validators apply to its own URL.
+            return image.newBuilder().request(request).removeHeader("ETag").removeHeader("Last-Modified")
+                    .removeHeader("Content-Length").removeHeader("Content-Encoding")
+                    .body(ResponseBody.create(json, body.contentType())).build();
+        } catch (JSONException invalidImage) {
+            throw new IOException("Invalid Imgur image metadata", invalidImage);
+        }
     }
 }

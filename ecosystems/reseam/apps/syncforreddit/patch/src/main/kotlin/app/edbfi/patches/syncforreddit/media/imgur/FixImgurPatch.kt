@@ -25,6 +25,8 @@ import app.reseam.patch.points
 import app.reseam.patch.replace
 
 private const val UPLOAD_PROXY = "https://imgur-apiv3.p.rapidapi.com/3/image"
+// Sync's link for an album's preview. Imgur.NO_COVER (shared/imgur) hands it back for an album without a cover, and
+// ImageServer.PREFIX starts it: keep the three in step.
 private const val COVER_PROXY = "https://ap.syncforreddit.com/image?url=imgur-album-"
 
 private val album = klass("Imgur album request") {

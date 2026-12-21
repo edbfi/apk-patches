@@ -25,7 +25,8 @@ public final class Imgur {
     // Covers give up sooner than the album viewer, which waits as long as rif's own requests.
     private static final int COVER_TIMEOUT_MS = 4000;
     // Sync's own link for an album's preview, to its developer's image server, which Sync's image client fails on the
-    // phone (ImageServer): Glide then fails the preview without a request.
+    // phone (ImageServer): Glide then fails the preview without a request. The same link as COVER_PROXY in Sync's
+    // FixImgurPatch.kt and ImageServer.PREFIX followed by imgur-album-: keep the three in step.
     private static final String NO_COVER = "https://ap.syncforreddit.com/image?url=imgur-album-";
     // Glide asks again each time a failed preview scrolls back into view. As long as the Morphe bundle waits.
     private static final long RETRY_AFTER_MS = 5 * 60_000;

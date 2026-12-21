@@ -24,11 +24,6 @@ public class ImgurOptionsTest {
     }
 
     @Test
-    public void saysWhatAClientIdMayHold() {
-        assertEquals("Imgur client ID must be letters and digits only.", ImgurOptions.clientIdProblem("abc-def"));
-    }
-
-    @Test
     public void rejectsAnythingButLettersAndDigits() {
         for (String id : new String[] {null, "", "   ", "abc-def", "abc def", "abc_def", "Client-ID abc", "é1", "ａｂｃ",
             "\u00a0", "abc\u00a0def"}) {

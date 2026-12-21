@@ -49,6 +49,7 @@ public class ImgurCacheTest {
     @Test
     public void readsDirectivesNotTheirValues() {
         assertNull(ImgurCache.cacheControl(200, fields("private=\"no-store, no-cache\""), NONE, false));
+        assertNull(ImgurCache.cacheControl(200, fields("x=\t\"a, no-store, b\""), NONE, false));
         assertNull(ImgurCache.cacheControl(200, fields("x-no-store, no-cachex"), NONE, false));
         assertNull(ImgurCache.cacheControl(200, fields("x=no-cache"), NONE, false));
     }

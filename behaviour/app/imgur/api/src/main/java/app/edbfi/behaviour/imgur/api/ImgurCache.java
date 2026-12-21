@@ -56,7 +56,7 @@ public final class ImgurCache {
             if (field.substring(start, i).trim().toLowerCase(Locale.ROOT).equals(directive)) return true;
             if (i < length && field.charAt(i) == '=') {
                 i++;
-                while (i < length && field.charAt(i) == ' ') i++;
+                while (i < length && (field.charAt(i) == ' ' || field.charAt(i) == '\t')) i++;
                 if (i < length && field.charAt(i) == '"') {
                     i++;
                     while (i < length && field.charAt(i) != '"') i += field.charAt(i) == '\\' ? 2 : 1;
