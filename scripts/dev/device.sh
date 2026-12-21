@@ -60,7 +60,8 @@ fi
 command -v adb >/dev/null || { echo "Install adb first." >&2; exit 1; }
 grep -qw binder /proc/filesystems || { echo "Redroid needs binderfs. Try sudo modprobe binder_linux." >&2; exit 1; }
 [[ -e /proc/pressure/memory ]] || { echo "PSI is off: boot the kernel with psi=1." >&2; exit 1; }
-# Video needs the GPU: in software it plays black. Only AMD on x86-64 is tested, with a fixed gralloc.
+# Video needs the GPU: in software it plays black. Only AMD on x86-64 is supported, with a fixed gralloc.
+# REDROID_GPU_MODE=guest creates a device without it.
 gpu=guest gpu_options=() gpu_mount=()
 if [[ $(uname -m) == x86_64 ]]; then
     for node in /sys/class/drm/renderD*; do
@@ -69,7 +70,12 @@ if [[ $(uname -m) == x86_64 ]]; then
         break
     done
 fi
-if [[ ${REDROID_GPU_MODE:-$gpu} != "$gpu" ]]; then gpu=$REDROID_GPU_MODE gpu_options=(); fi
+case "${REDROID_GPU_MODE:-$gpu}" in
+    "$gpu") ;;
+    guest) gpu=guest gpu_options=() ;;
+    host) echo "REDROID_GPU_MODE=host needs an AMD GPU on x86-64." >&2; exit 1 ;;
+    *) echo "REDROID_GPU_MODE must be guest or host." >&2; exit 1 ;;
+esac
 cpus=3 memory=4g
 if [[ $(uname -m) == aarch64 ]]; then cpus=2 memory=3g; fi
 if (( available < cpus )); then cpus=$available; fi
@@ -77,8 +83,12 @@ limits=(--memory="$memory" --cpus="$cpus")
 
 if [[ -n $id ]]; then
     if [[ $(docker inspect -f '{{json .Args}}' "$id") != *"redroid_gpu_mode=$gpu\""* ]]; then
-        echo "$name keeps the GPU mode it was created with, not $gpu. To change it, remove the container." >&2
-        [[ $action == guest ]] || echo "Its data stays in $data. Back it up first." >&2
+        echo "$name keeps the GPU mode it was created with, not $gpu." >&2
+        if [[ $action == guest ]]; then
+            echo "Run just device-guest-remove first to change it." >&2
+        else
+            echo "It holds the owner's logins. Recreate it only when the owner asks, after backing up $data." >&2
+        fi
     fi
     docker update "${limits[@]}" "$id" >/dev/null
     docker start "$id" >/dev/null
@@ -95,15 +105,14 @@ else
     if [[ $gpu == host ]]; then
         # Next to the devices' data: the container needs it after this checkout is gone.
         gralloc=$root/apk-patches/devices/gralloc.gbm-yv12.so
-        work=$(mktemp -d)
+        work=$(mktemp -d) source=
+        trap 'if [[ -n $source ]]; then docker rm -v "$source" >/dev/null; fi; rm -rf "$work"' EXIT
         source=$(docker create "$image")
         docker cp -q "$source:/vendor/lib64/hw/gralloc.gbm.so" "$work/original.so"
-        docker rm -v "$source" >/dev/null
-        python3 scripts/dev/patch_gralloc.py "$work/original.so" "$work/fixed.so"
+        python3 "$(dirname "$0")/patch_gralloc.py" "$work/original.so" "$work/fixed.so"
         mkdir -p "$(dirname "$gralloc")"
         # Keep the inode a running device has mounted.
         cmp -s "$work/fixed.so" "$gralloc" || install -m 644 "$work/fixed.so" "$gralloc"
-        rm -r "$work"
         gpu_mount=(-v "$gralloc:/vendor/lib64/hw/gralloc.gbm.so:ro")
     fi
     # Avoid a host resolver that filters ad requests during tests.

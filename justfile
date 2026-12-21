@@ -65,7 +65,7 @@ device:
 device-guest:
     @bash scripts/dev/device.sh guest {{ device_image }}
 
-# Check that ANDROID_SERIAL plays video, with a generated clip
+# Check that the guest, or ANDROID_SERIAL, plays video
 device-video-check:
     @bash scripts/dev/video-check.sh
 

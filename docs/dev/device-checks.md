@@ -132,7 +132,7 @@ Load the front page logged out on a fresh install.
 - Open Login without typing. Verify the authorize host, `client_id` and `redirect_uri`. Navigate the WebView
   to the redirect URI. Forged state with `error=` and malformed replies each leave Login open silently.
   Forged state with `code=` shows the app's login error.
-- **Owner** — Log in, force a token refresh and verify its Basic header and host through the proxy.
+- **Owner** — Log in if signed out, force a token refresh and verify its Basic header and host through the proxy.
 
 ### `PostPage` · both apps
 
