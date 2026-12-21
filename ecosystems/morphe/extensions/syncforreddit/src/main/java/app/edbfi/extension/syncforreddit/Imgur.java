@@ -18,7 +18,7 @@ import java.util.TreeMap;
  * Answers the app's Imgur requests from Imgur's own API. The app loads albums and single images through its
  * developer's mirror, {@code images.syncforreddit.com}, which no longer exists, and uploads through a RapidAPI proxy
  * that refuses its key (401). Its parsers already read the API's shapes. Album previews in comments and posts, which
- * came from its developer's image server, become the album cover's thumbnail ({@link ImageServer}).
+ * came from its developer's image server, become the album cover's thumbnail ({@link ImgurAlbumPreviews}).
  */
 public final class Imgur {
     private static final String MIRROR = "https://images.syncforreddit.com/";
@@ -44,10 +44,13 @@ public final class Imgur {
     }
 
     /**
-     * For the app's own Imgur requests, which it sent through Volley without a limit: as much as the Reddit pages
-     * the extension reads.
+     * The most of an answer to the app's own Imgur requests, which it sent through Volley without a limit: as much as
+     * the Reddit pages the extension reads.
      */
-    static final Api IMGUR = imgur(16 * 1024 * 1024);
+    private static final int MAX_APP_REPLY_BYTES = 16 * 1024 * 1024;
+
+    /** For the app's own Imgur requests. */
+    static final Api IMGUR = imgur(MAX_APP_REPLY_BYTES);
     /** For album previews, as the other edition and rif look up covers. */
     static final Api COVERS = imgur(ImgurAlbums.MAX_REPLY_BYTES);
 
@@ -59,11 +62,7 @@ public final class Imgur {
             headers.put("User-Agent", Http.systemUserAgent());
             if (contentType != null) headers.put("Content-Type", contentType);
             int timeoutMs = body == null ? VolleyHook.TIMEOUT_MS : UPLOAD_TIMEOUT_MS;
-            try {
-                return Http.send(method, API + path, headers, body, true, timeoutMs, maxBytes);
-            } catch (Http.TooLarge tooLarge) {
-                throw tooLarge.asAnswer();
-            }
+            return Http.answer(method, API + path, headers, body, true, timeoutMs, maxBytes);
         };
     }
 
@@ -127,12 +126,17 @@ public final class Imgur {
         return cached(new Http.Reply(200, ImgurAlbums.albumOf(image.body), headers), image);
     }
 
+    /** Whether the URL is the app's preview URL of an Imgur album, {@code …?url=imgur-album-<id>}. */
+    static boolean isAlbumPreview(String url) {
+        return url != null && url.startsWith(ALBUM_PREVIEW);
+    }
+
     /**
-     * The thumbnail of the album's cover for the app's preview URL of an Imgur album, {@code …?url=imgur-album-<id>},
-     * or null for another preview. Throws when the album has no image to show.
+     * The thumbnail of the album's cover for the app's preview URL of an Imgur album ({@link #isAlbumPreview}), or null
+     * for another preview. Throws when the album has no image to show.
      */
     static String albumPreview(String url, Api api) throws Exception {
-        if (url == null || !url.startsWith(ALBUM_PREVIEW)) return null;
+        if (!isAlbumPreview(url)) return null;
         String id = url.substring(ALBUM_PREVIEW.length());
         if (!ImgurLinks.isId(id)) throw new IllegalArgumentException("Unexpected Imgur album preview: " + url);
         // Glide caches the thumbnail under the preview URL, so each album is looked up once.

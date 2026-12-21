@@ -4,6 +4,7 @@ package app.edbfi.runtime.net.http;
 import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertSame;
+import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
 import java.io.BufferedReader;
@@ -50,7 +51,7 @@ public class HttpTest {
             Http.read(new ByteArrayInputStream(new byte[64 * 1024 + 1]), 64 * 1024);
             fail("Read a body past the limit");
         } catch (Http.TooLarge expected) {
-            // An IOException like any failed request; callers that take one for a lost connection use asAnswer().
+            // An IOException like any failed request; callers that take one for a lost connection use answer().
         }
     }
 
@@ -81,6 +82,17 @@ public class HttpTest {
         } catch (Http.TooLarge expected) {
             // An IOException, which a caller that takes it for a lost connection turns into an answer.
             assertSame(expected, expected.asAnswer().getCause());
+        }
+    }
+
+    @Test
+    public void answersALargerFinalAnswerAsTheServers() throws Exception {
+        try (ServerSocket server = answering("200 OK", "", 17)) {
+            Http.answer("GET", url(server), Collections.emptyMap(), null, false, 5_000, 16);
+            fail("Read a body past the limit");
+        } catch (IllegalStateException expected) {
+            // Not an IOException, which callers such as Imgur's and Tenor's take for a lost connection.
+            assertTrue(expected.getCause() instanceof Http.TooLarge);
         }
     }
 

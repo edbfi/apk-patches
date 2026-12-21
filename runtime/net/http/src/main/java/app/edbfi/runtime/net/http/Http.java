@@ -151,6 +151,20 @@ public final class Http {
         }
     }
 
+    /**
+     * Sends one request as {@link #send} does, for callers that take IOException to mean there was no answer, such as
+     * a lost connection, and so would try again: a body over {@code maxBytes} is the server's answer, an
+     * IllegalStateException ({@link TooLarge#asAnswer}).
+     */
+    public static Reply answer(String method, String url, Map<String, String> headers, byte[] body,
+            boolean followRedirects, int timeoutMs, int maxBytes) throws IOException {
+        try {
+            return send(method, url, headers, body, followRedirects, timeoutMs, maxBytes);
+        } catch (TooLarge tooLarge) {
+            throw tooLarge.asAnswer();
+        }
+    }
+
     private static void closeUnread(HttpURLConnection connection, int status) {
         try {
             // An error's body is only in the error stream: the other throws.

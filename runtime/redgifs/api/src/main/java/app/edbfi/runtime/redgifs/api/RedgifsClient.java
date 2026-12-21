@@ -24,11 +24,7 @@ public final class RedgifsClient implements RedgifsApi.Transport {
     @Override
     public RedgifsApi.Reply get(String url, Map<String, String> headers, boolean followRedirects) throws IOException {
         if (!url.startsWith(RedgifsApi.API + "/")) throw new IllegalArgumentException("Not Redgifs' API: " + url);
-        try {
-            Http.Reply reply = Http.send("GET", url, headers, null, followRedirects, timeoutMs, MAX_RESPONSE_BYTES);
-            return new RedgifsApi.Reply(reply.status, reply.body, reply.headers);
-        } catch (Http.TooLarge tooLarge) {
-            throw tooLarge.asAnswer();
-        }
+        Http.Reply reply = Http.answer("GET", url, headers, null, followRedirects, timeoutMs, MAX_RESPONSE_BYTES);
+        return new RedgifsApi.Reply(reply.status, reply.body, reply.headers);
     }
 }

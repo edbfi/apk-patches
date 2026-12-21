@@ -1,18 +1,15 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 package app.edbfi.behaviour.tenor.api;
 
-import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
-import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
@@ -140,24 +137,12 @@ public class TenorThumbnailsTest {
         assertSame(offline, fails("https://tenor.com/bA1cD.gif", (method, url, followRedirects) -> {
             throw offline;
         }));
-        // Tenor's answers: a status, a malformed body, an image off its hosts, a share link that doesn't redirect, and
-        // too large a body.
+        // Tenor's answers: a status, a malformed body, an image off its hosts, and a share link that doesn't redirect.
         assertTrue(fails(VIEW, (method, url, followRedirects) -> reply(503, "", null)) instanceof IllegalStateException);
         Exception malformed = fails(VIEW, (method, url, followRedirects) -> reply(200, "not json", null));
         assertTrue(malformed instanceof IllegalStateException && malformed.getCause() instanceof JSONException);
         assertTrue(fails(VIEW, tenor("https://evil.example/x.png", new ArrayList<>())) instanceof IllegalStateException);
         assertTrue(fails("https://tenor.com/bA1cD.gif", (method, url, followRedirects) -> reply(200, "", null))
                 instanceof IllegalStateException);
-        assertTrue(fails(VIEW, (method, url, followRedirects) ->
-                new TenorThumbnails.Reply(200, TenorThumbnails.read(new ByteArrayInputStream(
-                        new byte[TenorThumbnails.MAX_BODY_BYTES + 1])), Collections.emptyMap()))
-                instanceof IllegalStateException);
-    }
-
-    @Test
-    public void readsABodyUpToTheLimit() throws Exception {
-        byte[] body = new byte[TenorThumbnails.MAX_BODY_BYTES];
-        body[body.length - 1] = 7;
-        assertArrayEquals(body, TenorThumbnails.read(new ByteArrayInputStream(body)));
     }
 }

@@ -24,13 +24,9 @@ public final class Imgur {
         Map<String, String> headers = new HashMap<>();
         headers.put("Authorization", "Client-ID " + clientId());
         headers.put("User-Agent", Http.systemUserAgent());
-        try {
-            Http.Reply reply = Http.send("GET", API + path, headers, null, true, App.TIMEOUT_MS,
-                    ImgurAlbums.MAX_REPLY_BYTES);
-            return new ImgurAlbums.Reply(reply.status, reply.body);
-        } catch (Http.TooLarge tooLarge) {
-            throw tooLarge.asAnswer();
-        }
+        Http.Reply reply = Http.answer("GET", API + path, headers, null, true, App.TIMEOUT_MS,
+                ImgurAlbums.MAX_REPLY_BYTES);
+        return new ImgurAlbums.Reply(reply.status, reply.body);
     };
 
     private Imgur() {}
