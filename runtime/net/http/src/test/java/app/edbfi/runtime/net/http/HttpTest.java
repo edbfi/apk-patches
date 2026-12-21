@@ -74,6 +74,16 @@ public class HttpTest {
     }
 
     @Test
+    public void neverReadsTheBodyOfA200WhenAskedForHeadersOnly() throws Exception {
+        try (ServerSocket server = answering("200 OK", "Location: /a\r\nlocation: /b\r\n", 1024 * 1024)) {
+            Http.Reply reply = Http.headersOnly(url(server), Collections.emptyMap(), 5_000);
+            assertEquals(200, reply.status);
+            assertEquals(2, reply.headers("Location").size());
+            assertEquals(0, reply.body.length);
+        }
+    }
+
+    @Test
     public void refusesALargerFinalAnswer() throws Exception {
         try (ServerSocket server = answering("200 OK", "", 17)) {
             Http.send("GET", url(server), Collections.emptyMap(), null, false, 5_000, 16);

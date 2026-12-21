@@ -101,8 +101,8 @@ Test a fresh install. Also update from a build without the patch after saving a 
 
 Changes under `runtime/` run the checks of what uses them, in both editions.
 
-- `net/http` (`Http`, `Redirects`): `GalleryRepair`, `MoreComments`, rif's `MediaLinks`, and the Redgifs, Imgur and
-  Tenor checks.
+- `net/http` (`Http`, `Redirects`): `GalleryRepair`, `MoreComments`, rif's `MediaLinks`, Sync's `ShareLinks`, and
+  the Redgifs, Imgur and Tenor checks.
 - `reddit/api` (`RedditApi`): `PostPage` and `MoreComments`.
 - `reddit/media` (`ImageProbe`): `GalleryRepair`. **Proxy** — answer one gallery's `i.redd.it` HEADs with 429.
   Its failed images stay missing, and appear when it is opened again without the 429 (in rif, from another post:
@@ -112,6 +112,7 @@ Changes under `runtime/` run the checks of what uses them, in both editions.
   twelve distinct videos in quick succession. Two playlists load at a time. Videos still waiting after 6 s set up
   without theirs, and open next time from the cache without another request. Held 10 s, the eleventh and twelfth
   set up at once, and the log says “Too many Reddit videos at once”.
+- `syncforreddit/links` (`ShareLinkOpener`): `ShareLinks` in Sync.
 - `syncforreddit/mlkit` (`MlKitSheets`): Sync's Translate and Extract text checks.
 - `syncforreddit/imageserver`, `tenor` or `websitepreviews` (Sync's image client): **Website previews**, the Tenor
   check and Sync's Imgur album preview. Patch with only Fix Tenor previews and with only Enable Sync Ultra too:
@@ -162,6 +163,8 @@ Save in rif, peek and download in Sync. Verify Enhanced autoplay resolves the vi
 
 - Open `/r/…/s/` from a comment and externally (`adb shell am start -a android.intent.action.VIEW -d <link>`).
   Also try `np.` or `m.`, `old.` and `/u/…/s/`. Each opens its post after one request to `www.reddit.com`.
+- In Sync, a link tapped in a comment opens on top of the current screen, and Back returns there. Leave the post
+  before the reply: the result still opens, without a crash.
 - Offline, expect a failure toast, then rif's browser. Leave rif mid-resolution. Returning opens the post.
 
 ### `MoreComments` · both apps · proxy

@@ -17,6 +17,7 @@ extensions.configure<com.android.build.api.dsl.ApplicationExtension> {
         "reddit/api",
         "reddit/media",
         "redgifs/api",
+        "syncforreddit/links",
         "syncforreddit/mlkit",
         "syncforreddit/imageserver",
         "syncforreddit/tenor",

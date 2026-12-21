@@ -110,6 +110,21 @@ public final class Http {
      */
     public static Reply send(String method, String url, Map<String, String> headers, byte[] body,
             boolean followRedirects, int timeoutMs, int maxBytes, boolean okBodyOnly) throws IOException {
+        return send(method, url, headers, body, followRedirects, timeoutMs, maxBytes, true, !okBodyOnly);
+    }
+
+    /**
+     * The status and headers of one GET that doesn't follow redirects. No reply is read past its headers, whatever its
+     * status, so each comes back without its body.
+     */
+    public static Reply headersOnly(String url, Map<String, String> headers, int timeoutMs) throws IOException {
+        return send("GET", url, headers, null, false, timeoutMs, 0, false, false);
+    }
+
+    /** One request that reads a 200's body only with {@code okBody}, and any other's only with {@code otherBody}. */
+    private static Reply send(String method, String url, Map<String, String> headers, byte[] body,
+            boolean followRedirects, int timeoutMs, int maxBytes, boolean okBody, boolean otherBody)
+            throws IOException {
         HttpURLConnection connection = (HttpURLConnection) new URL(url).openConnection();
         try {
             connection.setRequestMethod(method);
@@ -138,7 +153,7 @@ public final class Http {
                 if (values == null) fields.put(header.getKey(), values = new ArrayList<>());
                 values.addAll(header.getValue());
             }
-            if ((okBodyOnly && status != HttpURLConnection.HTTP_OK)
+            if (!(status == HttpURLConnection.HTTP_OK ? okBody : otherBody)
                     || (!followRedirects && Redirects.isRedirect(status) && first.containsKey("Location"))) {
                 // Its body is never used: closed unread, so a gzip stream's inflater goes with it.
                 closeUnread(connection, status);
