@@ -5,6 +5,7 @@ import android.util.Log;
 import app.edbfi.behaviour.imgur.api.ImgurAlbums;
 import app.edbfi.behaviour.imgur.api.ImgurCache;
 import app.edbfi.behaviour.imgur.api.ImgurLinks;
+import app.edbfi.runtime.net.http.Http;
 import com.android.volley.NetworkResponse;
 import com.android.volley.Request;
 import java.io.IOException;
@@ -47,7 +48,8 @@ public final class Imgur {
         headers.put("Authorization", "Client-ID " + clientId());
         headers.put("User-Agent", Http.systemUserAgent());
         if (contentType != null) headers.put("Content-Type", contentType);
-        return Http.send(method, API + path, headers, body, true, body == null ? Http.TIMEOUT_MS : UPLOAD_TIMEOUT_MS);
+        int timeoutMs = body == null ? VolleyHook.TIMEOUT_MS : UPLOAD_TIMEOUT_MS;
+        return Http.send(method, API + path, headers, body, true, timeoutMs, ImgurAlbums.MAX_REPLY_BYTES);
     };
 
     private Imgur() {}

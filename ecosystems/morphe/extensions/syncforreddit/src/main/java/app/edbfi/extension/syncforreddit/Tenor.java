@@ -2,6 +2,7 @@
 package app.edbfi.extension.syncforreddit;
 
 import app.edbfi.behaviour.tenor.api.TenorThumbnails;
+import app.edbfi.runtime.net.http.Http;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -14,8 +15,8 @@ public final class Tenor {
     static final TenorThumbnails.Transport TENOR = (method, url, followRedirects) -> {
         Map<String, String> headers = new HashMap<>();
         headers.put("User-Agent", Http.systemUserAgent());
-        Http.Reply reply = Http.send(method, url, headers, null, followRedirects, Http.TIMEOUT_MS,
-                TenorThumbnails::read);
+        Http.Reply reply = Http.send(method, url, headers, null, followRedirects, VolleyHook.TIMEOUT_MS,
+                TenorThumbnails.MAX_BODY_BYTES);
         return new TenorThumbnails.Reply(reply.status, reply.body, reply.headers);
     };
 

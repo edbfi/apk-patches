@@ -4,24 +4,20 @@ package app.edbfi.extension.shared.imgur;
 
 import app.edbfi.behaviour.imgur.api.ImgurAlbums;
 import app.edbfi.behaviour.imgur.api.ImgurLinks;
+import app.edbfi.runtime.net.http.Http;
 import app.reseam.runtime.Export;
-import java.io.ByteArrayOutputStream;
 import java.io.IOException;
-import java.io.InputStream;
 import java.net.URI;
 import java.net.URISyntaxException;
-import java.net.URL;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.Map;
-import javax.net.ssl.HttpsURLConnection;
 import org.json.JSONException;
 import org.json.JSONObject;
 
 /** The apps' hooks into the Imgur rules of {@code behaviour/app/imgur/api}, and Imgur's API over HTTPS. */
 public final class Imgur {
     private static final String API = "https://api.imgur.com/3/";
-    private static final int MAX_RESPONSE_BYTES = 2 * 1024 * 1024;
     // Covers give up sooner than the album viewer, which waits as long as rif's own requests.
     private static final int COVER_TIMEOUT_MS = 4000;
     // Sync's own link for an album's preview, to its developer's image server, which Sync's image client fails on the
@@ -156,36 +152,12 @@ public final class Imgur {
         return path -> get(API + path, clientId, timeoutMs);
     }
 
+    /** Too large a reply is Imgur's answer, so it throws {@link Http.TooLarge}, not IOException (ImgurAlbums.Api). */
     private static ImgurAlbums.Reply get(String url, String clientId, int timeoutMs) throws IOException {
-        HttpsURLConnection request = (HttpsURLConnection) new URL(url).openConnection();
-        try {
-            request.setInstanceFollowRedirects(false);
-            request.setConnectTimeout(timeoutMs);
-            request.setReadTimeout(timeoutMs);
-            request.setUseCaches(false);
-            request.setRequestProperty("Authorization", "Client-ID " + clientId);
-            request.setRequestProperty("Accept", "application/json");
-            int status = request.getResponseCode();
-            InputStream body = status >= 400 ? request.getErrorStream() : request.getInputStream();
-            return new ImgurAlbums.Reply(status, body == null ? new byte[0] : readResponse(body));
-        } finally {
-            request.disconnect();
-        }
-    }
-
-    private static byte[] readResponse(InputStream input) throws IOException {
-        try (InputStream stream = input) {
-            ByteArrayOutputStream buffer = new ByteArrayOutputStream();
-            byte[] chunk = new byte[8192];
-            int count;
-            while ((count = stream.read(chunk)) >= 0) {
-                if (buffer.size() + count > MAX_RESPONSE_BYTES) {
-                    // Imgur answered: IOException means no answer (ImgurAlbums.Api).
-                    throw new IllegalStateException("Imgur response exceeded the size limit");
-                }
-                buffer.write(chunk, 0, count);
-            }
-            return buffer.toByteArray();
-        }
+        Map<String, String> headers = new LinkedHashMap<>();
+        headers.put("Authorization", "Client-ID " + clientId);
+        headers.put("Accept", "application/json");
+        Http.Reply reply = Http.send("GET", url, headers, null, false, timeoutMs, ImgurAlbums.MAX_REPLY_BYTES);
+        return new ImgurAlbums.Reply(reply.status, reply.body);
     }
 }

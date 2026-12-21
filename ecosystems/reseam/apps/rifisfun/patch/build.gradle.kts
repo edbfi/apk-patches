@@ -11,8 +11,11 @@ tasks.processResources {
 }
 
 dependencies {
-    add("reseamExtensions", project(":shared:redgifs"))
     add("reseamExtensions", project(":shared:imgur"))
+    add("reseamExtensions", project(":shared:runtime-net-http"))
+    add("reseamExtensions", project(":shared:runtime-reddit-api"))
+    add("reseamExtensions", project(":shared:runtime-reddit-media"))
+    add("reseamExtensions", project(":shared:runtime-redgifs-api"))
     add("reseamExtensions", project(":shared:behaviour-reddit-links"))
     add("reseamExtensions", project(":shared:behaviour-reddit-api"))
     add("reseamExtensions", project(":shared:behaviour-reddit-media"))
