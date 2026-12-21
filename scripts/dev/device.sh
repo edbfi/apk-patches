@@ -60,12 +60,37 @@ fi
 command -v adb >/dev/null || { echo "Install adb first." >&2; exit 1; }
 grep -qw binder /proc/filesystems || { echo "Redroid needs binderfs. Try sudo modprobe binder_linux." >&2; exit 1; }
 [[ -e /proc/pressure/memory ]] || { echo "PSI is off: boot the kernel with psi=1." >&2; exit 1; }
+# Video needs the GPU: in software it plays black. Only AMD on x86-64 is supported, with a fixed gralloc.
+# REDROID_GPU_MODE=guest creates a device without it.
+gpu=guest gpu_options=() gpu_mount=()
+if [[ $(uname -m) == x86_64 ]]; then
+    for node in /sys/class/drm/renderD*; do
+        [[ $(cat "$node/device/vendor" 2>/dev/null) == 0x1002 ]] || continue
+        gpu=host gpu_options=("androidboot.redroid_gpu_node=/dev/dri/${node##*/}")
+        break
+    done
+fi
+case "${REDROID_GPU_MODE:-$gpu}" in
+    "$gpu") ;;
+    guest) gpu=guest gpu_options=() ;;
+    host) echo "REDROID_GPU_MODE=host needs an AMD GPU on x86-64." >&2; exit 1 ;;
+    *) echo "REDROID_GPU_MODE must be guest or host." >&2; exit 1 ;;
+esac
 cpus=3 memory=4g
 if [[ $(uname -m) == aarch64 ]]; then cpus=2 memory=3g; fi
 if (( available < cpus )); then cpus=$available; fi
 limits=(--memory="$memory" --cpus="$cpus")
 
 if [[ -n $id ]]; then
+    if [[ $(docker inspect -f '{{json .Args}}' "$id") != *"redroid_gpu_mode=$gpu\""* ]]; then
+        echo "$name keeps the GPU mode it was created with, not $gpu." >&2
+        if [[ $action == guest ]]; then
+            echo "Run just device-guest-remove first to change it." >&2
+        else
+            echo "It holds the owner's logins. Only when the owner asks: back up $data, then run docker stop $name," \
+                "docker rm $name and just device. Never just device-reset, which deletes the logins." >&2
+        fi
+    fi
     docker update "${limits[@]}" "$id" >/dev/null
     docker start "$id" >/dev/null
     # Docker can restore an older explicit CpuQuota=-1 over NanoCPUs at startup.
@@ -78,9 +103,23 @@ else
         (umask 077; mkdir -p "$data")
         storage=(-v "$data:/data")
     fi
+    if [[ $gpu == host ]]; then
+        work=$(mktemp -d) source=
+        trap 'if [[ -n $source ]]; then docker rm -v "$source" >/dev/null || true; fi; rm -rf "$work"' EXIT
+        source=$(docker create "$image")
+        docker cp -q "$source:/vendor/lib64/hw/gralloc.gbm.so" "$work/original.so"
+        python3 "$(dirname "$0")/patch_gralloc.py" "$work/original.so" "$work/fixed.so"
+        # Next to the devices' data, as the container needs it after this checkout is gone. Named by its hash, so that
+        # a device keeps the library of the image it was created from.
+        hash=$(sha256sum "$work/fixed.so")
+        gralloc=$root/apk-patches/devices/gralloc.gbm-${hash:0:12}.so
+        mkdir -p "$(dirname "$gralloc")"
+        cmp -s "$work/fixed.so" "$gralloc" || install -m 644 "$work/fixed.so" "$gralloc"
+        gpu_mount=(-v "$gralloc:/vendor/lib64/hw/gralloc.gbm.so:ro")
+    fi
     # Avoid a host resolver that filters ad requests during tests.
-    docker run -d --name "$name" --privileged "${limits[@]}" "${storage[@]}" -p "$serial:5555" \
-        "$image" androidboot.use_memfd=true androidboot.redroid_gpu_mode=guest \
+    docker run -d --name "$name" --privileged "${limits[@]}" "${storage[@]}" "${gpu_mount[@]}" -p "$serial:5555" \
+        "$image" androidboot.use_memfd=true "androidboot.redroid_gpu_mode=$gpu" "${gpu_options[@]}" \
         androidboot.redroid_width=1080 androidboot.redroid_height=2400 androidboot.redroid_dpi=420 \
         androidboot.redroid_net_ndns=1 androidboot.redroid_net_dns1=1.1.1.1 >/dev/null
 fi

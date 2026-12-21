@@ -65,6 +65,10 @@ device:
 device-guest:
     @bash scripts/dev/device.sh guest {{ device_image }}
 
+# Check that the guest, or ANDROID_SERIAL, plays video
+device-video-check:
+    @bash scripts/dev/video-check.sh
+
 # Delete only the guest container and its disposable Android data
 device-guest-remove:
     @bash scripts/dev/device.sh remove-guest {{ device_image }}
