@@ -3,6 +3,8 @@ package app.edbfi.extension.rifisfun;
 
 import android.util.Log;
 import app.edbfi.behaviour.reddit.api.AppToken;
+import app.edbfi.runtime.net.http.Http;
+import app.edbfi.runtime.reddit.api.RedditApi;
 import java.io.IOException;
 import java.io.InputStream;
 import java.net.URI;
@@ -88,11 +90,11 @@ public final class RequestHook {
         }
 
         /**
-         * A GET of another Reddit API URL with this request's token and Reddit's User-Agent. Throws for any other URL,
-         * and for a redirect to one, so the token never goes elsewhere.
+         * A GET of another Reddit API URL on this request's host with its token and Reddit's User-Agent. Throws for any
+         * other URL, and for a redirect to one, so the token never goes elsewhere ({@link RedditApi}).
          */
         public Http.Reply get(String url) throws IOException {
-            return get(url, Http.TIMEOUT_MS);
+            return get(url, App.TIMEOUT_MS);
         }
 
         /** As {@link #get(String)}, with {@code timeoutMs} for each hop's connection and reads. */
@@ -100,29 +102,16 @@ public final class RequestHook {
             Map<String, String> headers = new LinkedHashMap<>();
             if (token != null) headers.put("Authorization", "bearer " + token);
             headers.put("User-Agent", App.redditUserAgent());
-            for (int hop = 0; hop <= MAX_REDIRECTS; hop++) {
-                if (!isRedditApi(url)) throw new IOException("Not a Reddit API URL: " + url);
-                Http.Reply reply = Http.send("GET", url, headers, null, false, timeoutMs);
-                String target = redirectTarget(url, reply);
-                if (target == null) return reply;
-                url = target;
-            }
-            throw new IOException("Too many redirects, last to " + url);
+            return RedditApi.get(Http.NETWORK, url, host(appUrl), headers, timeoutMs);
         }
     }
 
-    static final int MAX_REDIRECTS = 5;
-
-    /** Where a redirect reply to {@code url} points, or null for a reply that isn't a redirect. */
-    static String redirectTarget(String url, Http.Reply reply) throws IOException {
-        String location = reply.headers.get("Location");
-        boolean redirect = reply.status == 301 || reply.status == 302 || reply.status == 303
-                || reply.status == 307 || reply.status == 308;
-        if (!redirect || location == null) return null;
+    /** The host of {@code url}, or null for none. */
+    static String host(String url) {
         try {
-            return new URI(url).resolve(location.trim()).toString();
-        } catch (URISyntaxException | IllegalArgumentException error) {
-            throw new IOException("Bad redirect from " + url, error);
+            return url == null ? null : new URI(url).getHost();
+        } catch (URISyntaxException error) {
+            return null;
         }
     }
 

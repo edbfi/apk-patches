@@ -6,6 +6,7 @@ import app.edbfi.behaviour.tenor.api.TenorThumbnails;
 import app.edbfi.behaviour.web.previews.OpenGraph;
 import app.edbfi.behaviour.web.previews.PublicAddress;
 import app.edbfi.behaviour.web.previews.Refused;
+import app.edbfi.runtime.net.http.Http;
 import java.io.IOException;
 import java.io.InputStream;
 import java.net.InetAddress;
@@ -89,7 +90,7 @@ public final class ImageServer implements Interceptor {
                 : null;
         if (website) PREVIEWING.set(Boolean.TRUE);
         try {
-            String image = thumbnailUrl(url, Imgur.isEnabled() ? Imgur.IMGUR : null, Tenor.isEnabled() ? Tenor.TENOR : null, pages);
+            String image = thumbnailUrl(url, Imgur.isEnabled() ? Imgur.COVERS : null, Tenor.isEnabled() ? Tenor.TENOR : null, pages);
             // The app's interceptor set the User-Agent it sends Reddit; other sites get the system's own.
             Request.Builder builder = request.newBuilder().url(image).header("User-Agent", Http.systemUserAgent());
             // A website names any image: Guard checks it as it checked the page. Imgur and Tenor are known hosts.

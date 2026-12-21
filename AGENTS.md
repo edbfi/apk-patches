@@ -1,7 +1,8 @@
 # Agent instructions
 
-edbfi patches ships two editions, Morphe and Reseam. They share the catalog, app pages, behaviour and release
-version. Each owns its matching, hooks, extensions and bundle. Follow [edbfi-ci](https://github.com/edbfi/edbfi-ci).
+edbfi patches ships two editions, Morphe and Reseam. They share the catalog, app pages, behaviour, runtime and
+release version. Each owns its matching, hooks, extensions and bundle.
+Follow [edbfi-ci](https://github.com/edbfi/edbfi-ci).
 `CLAUDE.md` links to this file.
 
 ## Commands
@@ -15,7 +16,8 @@ Coordinate with other agents. **Run only one build, patch run or device boot at 
   Set `ANDROID_HOME` to the SDK. Catalog scripts need Python 3.11+.
 - Run the affected editions' `just morphe-check` or `just reseam-check`. Verify the bundle and patch an APK
   with the pinned CLI using `just morphe-patch <apk>` or `just reseam-patch <apk>`.
-  Run the relevant [device checks](docs/dev/device-checks.md) in both editions for patch or behaviour changes.
+  Run the relevant [device checks](docs/dev/device-checks.md) in both editions for patch, behaviour or runtime
+  changes.
 
 ## Test device
 
@@ -42,13 +44,18 @@ Coordinate with other agents. **Run only one build, patch run or device boot at 
   directly. Update README counts per edition for user-visible patches only.
 - Use “Compatible version” for Reseam until every listed version has runtime evidence.
 
-## Behaviour
+## Behaviour and runtime
 
-Share pure Java and JUnit 4 tests in `behaviour/{app,patch}/<domain>/<area>/`. When extracting logic, move its
-tests unchanged and remove both editions' copies in the same PR. Both toolchains must run the tests.
+Share pure Java and JUnit 4 tests in `behaviour/{app,patch}/<domain>/<area>/`, and Java the editions inject into
+apps in `runtime/<domain>/<area>/`. When extracting either, move its tests unchanged and remove both editions'
+copies in the same PR. Both toolchains must run the tests.
 
-- Use Java types, `org.json` and already parsed DOM nodes. Only tests may parse XML with `javax.xml.parsers`.
-  Keep Android and app types, stubs, hooks, Kotlin and `@Export` in the editions.
+- Behaviour uses Java types, `org.json` and already parsed DOM nodes. Only tests may parse XML with
+  `javax.xml.parsers`.
+- Runtime may use Android, compile-only OkHttp and app classes from `runtime/stubs/<app>/`, one stub set per app.
+  It gets options and app callbacks as parameters or small interfaces.
+- Neither uses `app.morphe` or `app.reseam`, `@Export`, Kotlin or patch options. Two hooks reject `app.morphe.`,
+  `app.reseam.` and `@Export` in their Java, and any Kotlin file. Keep hooks, switches and facades in the editions.
 - App code must run on Android API 21. Wire its sources as described under each edition.
 - Patch-time code may use Java 17. Add main sources directly to Morphe's patches module and every consuming
   Reseam patch module. Include tests in Morphe (JUnit Vintage) and one consuming Reseam module.
@@ -79,9 +86,11 @@ Paths in the Morphe and Reseam sections are relative to each edition unless stat
   already applied if a patch fails.
 - Bundles share a class loader. Use `patches/src/main/resources/edbfi/<app>/<feature>/` and name the extension
   `extensions/edbfi/<app>.mpe`.
-- Put injected logic in `extensions/<app>/` under `app.edbfi.extension.<app>`. Call extension classes from smali
-  so R8 follows their references. Keep stubs compile-only, share ProGuard rules and exclude kotlin-stdlib at runtime.
-  Add app behaviour main and test directories directly to each consuming extension's source sets.
+- Put Morphe-only injected logic and the facades smali calls in `extensions/<app>/` under
+  `app.edbfi.extension.<app>`. Call only extension classes from smali so R8 follows their references.
+  Keep stubs compile-only, share ProGuard rules and exclude kotlin-stdlib at runtime.
+  Add app behaviour and runtime main and test directories directly to each consuming extension's source sets.
+  Stub modules compile `runtime/stubs/<app>/`.
 
 ## Reseam (`ecosystems/reseam/`)
 
@@ -92,8 +101,9 @@ Paths in the Morphe and Reseam sections are relative to each edition unless stat
   Keep both stable. Use unnamed patches for dependencies, English resources in `src/main/strings/values/strings.xml`
   and `compatibleWith` for package and version. Prefer SDK targets, points and typed code blocks.
 - Call app extensions through generated bindings. Compile each app behaviour leaf once in
-  `shared/behaviour-<domain>-<area>/`. Add it once per consuming patch module via `reseamExtensions`.
-  Extensions use `compileOnly` and wrap it with `@Export`.
+  `shared/behaviour-<domain>-<area>/` and each runtime leaf in `shared/runtime-<domain>-<area>/`. Add it once per
+  consuming patch module via `reseamExtensions`. Extensions use `compileOnly` and wrap it with `@Export`.
+  Point an extension's `stubs` source set, which is never dexed, at `runtime/stubs/<app>/`.
 - Set `JAVA_HOME` to a native JDK 17 for Gradle. On arm64 Linux the CLI needs QEMU and an x64 JVM, or supply
   a compatible executable via `RESEAM_BIN`. For direct calls from the repository root on arm64 Linux, run
 
@@ -147,7 +157,8 @@ and `skills-lock.json` together.
 ## Commits and releases
 
 - Use Conventional Commits through a PR with DCO sign-off (`git commit -s`). Scope app patches to
-  `<ecosystem>-<app>`, whole editions to `morphe` or `reseam`, otherwise use `behaviour`, `catalog`, `ci`, `rea` or `docs`.
+  `<ecosystem>-<app>`, whole editions to `morphe` or `reseam`, otherwise use `behaviour`, `runtime`, `catalog`, `ci`,
+  `rea` or `docs`.
   Add `SPDX-License-Identifier: AGPL-3.0-or-later` to new source files. Never copy other patch repositories' source.
 - Use `!` for changes requiring user action, including removed or renamed patches or options and dropped app versions.
   Bump both bundles from all commits since the last tag. Breaking changes take a major bump (minor on `0.y.z`),

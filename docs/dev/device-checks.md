@@ -97,6 +97,17 @@ Test a fresh install. Also update from a build without the patch after saving a 
 - Open twice on the same image and rotate after loading. The second sheet responds.
 - Delay success and failure past dismissal and rotation. No late message or crash. A recreated sheet gets its own result.
 
+## Runtime checks
+
+Changes under `runtime/` run the checks of what uses them, in both editions.
+
+- `net/http` (`Http`, `Redirects`): `GalleryRepair`, `MoreComments`, the Redgifs and Imgur checks, and Morphe's Tenor.
+- `reddit/api` (`RedditApi`): `PostPage` and `MoreComments`.
+- `reddit/media` (`ImageProbe`): `GalleryRepair`. **Proxy** — answer one gallery's `i.redd.it` HEADs with 429.
+  Its failed images stay missing, and appear when it is opened again without the 429 (in rif, from another post:
+  the open post page keeps its gallery).
+- `redgifs/api` (`RedgifsClient`): the Redgifs check.
+
 ## Shared behaviour checks
 
 ### `AppToken` · rif

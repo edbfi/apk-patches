@@ -179,8 +179,8 @@ public final class ShareLinks {
         HttpURLConnection connection = (HttpURLConnection) new URL(url).openConnection();
         try {
             connection.setInstanceFollowRedirects(false);
-            connection.setConnectTimeout(Http.TIMEOUT_MS);
-            connection.setReadTimeout(Http.TIMEOUT_MS);
+            connection.setConnectTimeout(App.TIMEOUT_MS);
+            connection.setReadTimeout(App.TIMEOUT_MS);
             connection.setUseCaches(false);
             connection.setRequestProperty("User-Agent", userAgent);
             int status = connection.getResponseCode();

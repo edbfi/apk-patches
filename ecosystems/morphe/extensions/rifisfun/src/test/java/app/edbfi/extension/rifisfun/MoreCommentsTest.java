@@ -5,6 +5,7 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
+import app.edbfi.runtime.net.http.Http;
 import java.io.ByteArrayInputStream;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
@@ -81,7 +82,7 @@ public class MoreCommentsTest {
         InputStream body = MoreComments.HANDLER.response(request,
                 page(comment("a", "t1_p", comment("a1", "t1_a"))));
 
-        JSONObject answer = new JSONObject(new String(Http.readAll(body), StandardCharsets.UTF_8));
+        JSONObject answer = new JSONObject(new String(Http.read(body, Integer.MAX_VALUE), StandardCharsets.UTF_8));
         assertEquals(Arrays.asList("a under t1_p", "a1 under t1_a"),
                 rows(answer.getJSONObject("json").getJSONObject("data").getJSONArray("things")));
     }

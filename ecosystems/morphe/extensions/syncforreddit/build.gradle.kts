@@ -10,6 +10,13 @@ extensions.configure<com.android.build.api.dsl.ApplicationExtension> {
         sourceSets.getByName("main").java.srcDir(behaviour.resolve("src/main/java"))
         sourceSets.getByName("test").java.srcDir(behaviour.resolve("src/test/java"))
     }
+    // Shared Android runtime, compiled in from runtime/ with its tests. Smali calls only this extension's classes,
+    // so R8 keeps the runtime classes they use.
+    for (leaf in listOf("net/http", "reddit/api", "reddit/media", "redgifs/api")) {
+        val runtime = rootDir.resolve("../../runtime/$leaf")
+        sourceSets.getByName("main").java.srcDir(runtime.resolve("src/main/java"))
+        sourceSets.getByName("test").java.srcDir(runtime.resolve("src/test/java"))
+    }
 }
 
 // Keep the Java extension's DEX free of Kotlin. Excluding kotlin-stdlib only from the variants' runtime classpaths
