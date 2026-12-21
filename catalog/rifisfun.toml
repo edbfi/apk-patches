@@ -91,7 +91,7 @@ reseam_id = "app.edbfi.patches.rifisfun.links.markdownlinks.fixMarkdownLinks"
 id = "medialinks"
 area = "links"
 name = "Fix media links"
-description = "Opens reddit.com/media links as the Reddit-hosted image they wrap."
+description = "Opens reddit.com/media links and Reddit's video player links as the image or video they show."
 default = true
 ecosystems = ["morphe", "reseam"]
 reseam_id = "app.edbfi.patches.rifisfun.links.medialinks.fixMediaLinks"
@@ -195,3 +195,12 @@ ecosystems = ["morphe", "reseam"]
 symptom = "Synccit, new post notifications and downloadable themes are gone."
 cause = """They need servers that no longer answer: synccit.com, and rif's rifnotifier.talklittle.com and \
 redditthemes.com, so Enable golden platinum hides their settings, menu items and theme list."""
+
+[[note]]
+ecosystems = ["morphe", "reseam"]
+title = "Reddit videos"
+text = """
+With **Fix media links** applied, a Reddit video that rif hasn't loaded with its post, such as one in a comment or a
+`v.redd.it` link, plays from its own playlists without asking Reddit about the post. Such a video plays once even when
+Reddit marks it as a GIF.
+"""

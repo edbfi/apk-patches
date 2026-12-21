@@ -20,7 +20,7 @@ Patches for rif is fun, package `com.andrewshu.android.reddit`, for use with Mor
 | Fix Imgur | Fixes Imgur albums and album thumbnails failing to load, and links with a title in them. | On |
 | Fix load more comments | Fixes "load more comments" not loading further comments. | On |
 | Fix markdown links | Shows markdown links that Reddit leaves as raw text, such as links to u/name, as links. | On |
-| Fix media links | Opens reddit.com/media links as the Reddit-hosted image they wrap. | On |
+| Fix media links | Opens reddit.com/media links and Reddit's video player links as the image or video they show. | On |
 | Fix Redgifs | Fixes Redgifs videos not loading. | On |
 | Fix YouTube player | Fixes the built-in YouTube player, which showed a black screen and error code 0. | On |
 | Keep typed text in view | Keeps the line being typed in view when writing a long reply. | On |
@@ -51,6 +51,12 @@ After a client change, the app gets a new logged-out token by itself.
 With **Enable golden platinum** applied, **Settings → General settings → Show ads** switches only the ads in feeds,
 banners and image albums. Cards, native albums, the tablet layout, moderator tools and themes stay on either way.
 **Disable ads** takes precedence over **Show ads** and also disables ad consent and SDK startup.
+
+## Reddit videos
+
+With **Fix media links** applied, a Reddit video that rif hasn't loaded with its post, such as one in a comment or a
+`v.redd.it` link, plays from its own playlists without asking Reddit about the post. Such a video plays once even when
+Reddit marks it as a GIF.
 
 ## Known issues
 

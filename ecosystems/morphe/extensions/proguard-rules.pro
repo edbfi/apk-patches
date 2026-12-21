@@ -9,3 +9,5 @@
 -dontwarn com.google.android.gms.**
 -dontwarn com.google.mlkit.**
 -dontwarn com.laurencedawson.reddit_sync.**
+-dontwarn com.andrewshu.android.reddit.**
+-dontwarn com.bluelinelabs.logansquare.**
