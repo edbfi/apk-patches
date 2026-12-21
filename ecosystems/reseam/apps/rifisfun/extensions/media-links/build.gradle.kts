@@ -2,4 +2,5 @@
 
 dependencies {
     compileOnly(project(":shared:behaviour-reddit-links"))
+    compileOnly(project(":shared:behaviour-reddit-media"))
 }

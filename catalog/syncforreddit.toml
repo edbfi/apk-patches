@@ -79,6 +79,15 @@ whose quota every RedReader user shares too.
 """
 
 [[patch]]
+id = "medialinks"
+area = "links"
+name = "Fix media links"
+description = "Opens reddit.com/media links and Reddit's video player links as the image or video they show."
+default = true
+ecosystems = ["morphe", "reseam"]
+reseam_id = "app.edbfi.patches.syncforreddit.links.medialinks.fixMediaLinks"
+
+[[patch]]
 id = "otherdiscussions"
 area = "api"
 name = "Fix Other discussions"

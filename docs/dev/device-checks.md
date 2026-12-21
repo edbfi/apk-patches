@@ -155,10 +155,15 @@ Open comments `19tf547ol90jn` (post `1y987vo`), `pe1lml4` (`1wubcvf`) and `19tkb
 Inject Reddit-rendered `[label](r/x)`, `[label](u/x)`, escaped `\[label\](https://…)` and a code span into
 a comment, self post and sidebar. Each label opens its target as one link. Code stays literal.
 
-### `MediaLinks` · rif · proxy
+### `MediaLinks` · both apps · proxy
 
-Inject comment links using `reddit.com/media?url=`. Tap each. `i.redd.it` and `preview.redd.it` open rif's
-image viewer. Another host keeps its original handling.
+- Inject comment links using `reddit.com/media?url=`. Tap each. `i.redd.it` and `preview.redd.it` open the image
+  viewer, and `v.redd.it/<id>/HLSPlaylist.m3u8` the video player. Another host keeps its original handling.
+- Open comment `19ufld69v60sl` (post `1ypsg3x`) and tap its `reddit.com/link/…/video/…/player` link. Repeat with
+  a player link in a self post's body. Each opens the native video player, which requests the video's playlist
+  from `v.redd.it`. No “subreddit” page, browser tab or “Error retrieving reddit video metadata”.
+- In rif, download the comment's video from its player. The saved MP4 has video and audio. A direct `.mp4` link on
+  another host whose path has `/video/<n>/` still plays that file.
 
 ### `OtherDiscussions` · Sync · proxy
 
