@@ -163,9 +163,11 @@ val hideGfycatLinkPreviews = patch(SyncPatchStrings.hideGfycatLinkPreviews) {
             invokeInterface { owner(CURSOR); name("getColumnIndex"); params(Type.String); returns(Type.Int) }
             argument(1) { string("sync_type") }
             then { resultOf(Type.Int) }
-        }.single().next {
-            invokeInterface { owner(CURSOR); name("getInt"); params(Type.Int); returns(Type.Int) }
-        }
+            then {
+                invokeInterface { owner(CURSOR); name("getInt"); params(Type.Int); returns(Type.Int) }
+                argument(1) { resultOf(Type.Int) }
+            }
+        }.single()
         rowType.index
 
         check(setOf(rawUrl.ref, syncType.ref, previewUrl.ref).size == 3) {
