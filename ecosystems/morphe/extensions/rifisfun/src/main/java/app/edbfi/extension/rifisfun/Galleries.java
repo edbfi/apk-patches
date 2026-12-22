@@ -19,8 +19,8 @@ import org.json.JSONObject;
  * gallery viewer asks this way, and so does the inline v.redd.it player; so do the comment page's post refresh and
  * the reply screen's lock check for a post, which carry on without it when it fails.
  *
- * <p>A gallery's images Reddit marks as failed are repaired by {@link GalleryRepair}. rif parses each answer once, so
- * the probe remembers nothing.
+ * <p>In the gallery viewer, images Reddit marks as failed are repaired by {@link GalleryRepair}. The others never read
+ * the images, so they don't wait for its requests. rif parses each answer once, so the probe remembers nothing.
  */
 public final class Galleries {
     static final RequestHook.Handler HANDLER = new Handler();
@@ -31,6 +31,11 @@ public final class Galleries {
     /** Turned on by the "Fix galleries" patch. */
     public static boolean isEnabled() {
         return false;
+    }
+
+    /** The app's class that sends the gallery viewer's request, which R8 renamed: the patch puts its name here. */
+    public static String viewerRequest() {
+        return "";
     }
 
     private static final class Handler extends RequestHook.Handler {
@@ -52,15 +57,21 @@ public final class Galleries {
         @Override
         protected InputStream response(RequestHook.Request request, InputStream body) throws Exception {
             byte[] page = Http.read(body, RedditApi.MAX_BYTES);
-            return new ByteArrayInputStream(answer(page, PostPage.postId(request.appUrl), PROBE));
+            GalleryRepair.Probe probe = request.isSentBy(viewerRequest()) ? PROBE : null;
+            return new ByteArrayInputStream(answer(page, PostPage.postId(request.appUrl), probe));
         }
     }
 
-    /** The answer {@code /api/info} would give from the post's page: its listing, with a gallery repaired. */
+    /**
+     * The answer {@code /api/info} would give from the post's page: its listing, with a gallery repaired through {@code
+     * probe}, or as it is for none.
+     */
     static byte[] answer(byte[] body, String post, GalleryRepair.Probe probe) throws JSONException {
         JSONObject listing = PostPage.listing(new JSONArray(new String(body, StandardCharsets.UTF_8)), post);
-        JSONObject data = listing.getJSONObject("data").getJSONArray("children").getJSONObject(0).getJSONObject("data");
-        GalleryRepair.repair(data, probe);
+        if (probe != null) {
+            GalleryRepair.repair(listing.getJSONObject("data").getJSONArray("children").getJSONObject(0)
+                    .getJSONObject("data"), probe);
+        }
         return listing.toString().getBytes(StandardCharsets.UTF_8);
     }
 }

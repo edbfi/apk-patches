@@ -7,6 +7,9 @@ import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
 import app.edbfi.behaviour.reddit.media.GalleryRepair;
+import app.edbfi.runtime.net.http.Http;
+import java.io.ByteArrayInputStream;
+import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -75,6 +78,20 @@ public class GalleriesTest {
         assertEquals("1xnx8tw", data.getString("id"));
         assertEquals("https://i.redd.it/b.png",
                 data.getJSONObject("media_metadata").getJSONObject("b").getJSONObject("s").getString("u"));
+    }
+
+    @Test
+    public void repairsOnlyForTheViewer() throws Exception {
+        String post = "{\"kind\":\"t3\",\"data\":" + gallery("\"a\":" + VALID + ",\"b\":" + FAILED, "a", "b") + "}";
+        String page = "[{\"kind\":\"Listing\",\"data\":{\"children\":[" + post + "]}}]";
+        // Another class of the app asks: the failed image stays, and no request looks for it.
+        RequestHook.Request request = new RequestHook.Request(new Object(), INFO + "1xnx8tw", "token", null);
+        InputStream answer = Galleries.HANDLER.response(request,
+                new ByteArrayInputStream(page.getBytes(StandardCharsets.UTF_8)));
+        JSONObject data = new JSONObject(new String(Http.read(answer, Integer.MAX_VALUE), StandardCharsets.UTF_8))
+                .getJSONObject("data").getJSONArray("children").getJSONObject(0).getJSONObject("data");
+        assertEquals("failed", data.getJSONObject("media_metadata").getJSONObject("b").getString("status"));
+        assertEquals(2, data.getJSONObject("gallery_data").getJSONArray("items").length());
     }
 
     @Test
