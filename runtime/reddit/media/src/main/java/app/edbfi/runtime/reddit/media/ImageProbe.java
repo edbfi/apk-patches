@@ -61,12 +61,7 @@ public final class ImageProbe implements GalleryRepair.Probe {
 
     @Override
     public boolean exists(String url) throws IOException {
-        if (answers != null) {
-            synchronized (answers) {
-                Boolean answer = answers.get(url);
-                if (answer != null) return answer;
-            }
-        }
+        if (remembers(url)) return true;
         boolean answer = network.exists(url);
         if (answer && answers != null) {
             synchronized (answers) {
@@ -74,6 +69,13 @@ public final class ImageProbe implements GalleryRepair.Probe {
             }
         }
         return answer;
+    }
+
+    private boolean remembers(String url) {
+        if (answers == null) return false;
+        synchronized (answers) {
+            return answers.get(url) != null;
+        }
     }
 
     /** This probe for one gallery's repair. */
@@ -98,6 +100,7 @@ public final class ImageProbe implements GalleryRepair.Probe {
 
         @Override
         public boolean exists(String url) throws IOException {
+            if (remembers(url)) return true;
             long now = System.nanoTime();
             if (!started) {
                 started = true;

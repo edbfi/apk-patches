@@ -98,7 +98,7 @@ public final class ImageProbeTest {
         ImageProbe probe = new ImageProbe(url -> {
             asked.add(url);
             if (url.endsWith(".gif")) throw new IOException("offline");
-            return false;
+            return url.endsWith(".png");
         });
         ImageProbe.Lookup lookup = probe.lookup();
         assertFalse(lookup.exists("https://i.redd.it/a.jpg"));
@@ -106,10 +106,13 @@ public final class ImageProbeTest {
         assertThrows(IOException.class, () -> lookup.exists("https://i.redd.it/a.gif"));
         assertTrue(lookup.failed());
 
-        // With no time left, nothing is sent.
+        // With no time left, nothing is sent, but an image found before still counts.
+        assertTrue(probe.exists("https://i.redd.it/c.png"));
         ImageProbe.Lookup late = probe.new Lookup(-1);
+        assertTrue(late.exists("https://i.redd.it/c.png"));
+        assertFalse(late.failed());
         assertThrows(IOException.class, () -> late.exists("https://i.redd.it/b.jpg"));
         assertTrue(late.failed());
-        assertEquals(List.of("https://i.redd.it/a.jpg", "https://i.redd.it/a.gif"), asked);
+        assertEquals(List.of("https://i.redd.it/a.jpg", "https://i.redd.it/a.gif", "https://i.redd.it/c.png"), asked);
     }
 }

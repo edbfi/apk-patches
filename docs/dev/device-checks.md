@@ -110,7 +110,6 @@ Changes under `runtime/` run the checks of what uses them, in both editions.
 - `reddit/media` (`ImageProbe`): `GalleryRepair`. **Proxy** — answer one gallery's `i.redd.it` HEADs with 429.
   Its failed images stay missing, and appear when it is opened again without the 429 (in rif, from another post:
   the open post page keeps its gallery).
-  In Sync, swipe to a gallery's third image, leave and reopen it. It opens there, without a request.
 - `redgifs/api` (`RedgifsClient`): the Redgifs check.
 - `rifisfun/links` (`ShareLinkOpener`): `ShareLinks` in rif.
 - `rifisfun/media` (`RedditVideoCache`): `MediaLinks` in rif. **Proxy** — hold each `DASHPlaylist.mpd` 3 s and open
@@ -151,6 +150,7 @@ Load the front page logged out on a fresh install.
 
 Open the gallery with failed images (`1xnx8tw`) and the one with a lost image (`1xwzq2o`).
 Recoverable images appear. The lost image is skipped.
+In Sync, swipe to a later image, leave and reopen the gallery. It opens there, without a request.
 
 ### `ImgurLinks` or `ImgurAlbums` · both apps
 
