@@ -1,8 +1,9 @@
 # Device checks
 
 Run matching checks in **both editions** on the guest. Follow the [device and signing rules](../../AGENTS.md#test-device).
-**Owner** steps need the shared device's logged-in apps. Agents may run them under those rules,
-which forbid changing anything on the account. For updates, install over the stated baseline with `adb install -r`.
+**Owner** steps need a logged-in app: the shared device's, or a guest logged in with the stored test account.
+Agents run them under those rules, which forbid changing anything on the account.
+For updates, install over the stated baseline with `adb install -r`.
 Where marked **proxy**, inspect traffic and inject or delay responses as directed. Watch videos where
 `just device-video-check` passes. Elsewhere keep autoplay off and use downloads and logs.
 

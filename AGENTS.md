@@ -25,10 +25,13 @@ Coordinate with other agents. **Run only one build, patch run or device boot at 
   logged-in owner checks. It reuses a running guest. `just device-guest-remove` deletes only the guest and its data.
 - `just device` (`ANDROID_SERIAL=127.0.0.1:5600`) is shared and persistent. Take turns. **Never uninstall, clear
   or log out of the owner's apps, or change anything on their accounts:** no posts, edits, votes, messages,
-  subscriptions or settings. Enter credentials only when the owner supplies them through a private prompt, and
-  keep them out of commands, logs and evidence. Only run `just device-reset` at the owner's explicit request.
+  subscriptions or settings. Only run `just device-reset` at the owner's explicit request.
   On a shared device, verify the Android guest user's ID with `adb shell pm list users`. Clear only that user's data with
   `adb shell pm clear --user <guest-id> <package>`.
+- Log in to the test Reddit account without asking. Its `username` and `password` files are in
+  `${XDG_DATA_HOME:-~/.local/share}/apk-patches/accounts/reddit-test/`, outside Git. Pass them through standard input and
+  keep them out of commands, logs and evidence. If they are missing, ask through a private prompt and store them there.
+  Test new logins on the guest.
 - The owner can also log in through scrcpy. Preserve **Spoof client** options and verify the APK signing certificate
   matches the installed app before `adb install -r`. Both editions use `just test-keystore`. Back up the file it
   prints privately and restore it before patching on a replacement host.
