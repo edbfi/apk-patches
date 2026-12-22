@@ -136,9 +136,12 @@ Load the front page logged out on a fresh install.
   Forged state with `code=` shows the app's login error.
 - **Owner** — Log in if signed out, force a token refresh and verify its Basic header and host through the proxy.
 
-### `PostPage` · both apps
+### `PostPage` · both apps · proxy
 
-Open a multi-image gallery. Verify rif's inline video plays, or that its stream loads in the logs.
+- Open a multi-image gallery. Verify rif's inline video plays, or that its stream loads in the logs.
+- In rif, open a link to a post, not a comment, from outside the app. It requests `/comments/<post>.json?limit=1`,
+  never `/api/info.json`. Hold the comments' request (`/comments/<post>/.json`): the title, score and author show
+  before it answers. **Owner** repeats logged in with a fresh token. No 403 and no token request follows.
 
 ### `GalleryRepair` · both apps
 
