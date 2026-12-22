@@ -46,16 +46,6 @@ internal object AdHelpersFingerprint : Fingerprint(
     },
 )
 
-/** Wraps an album's adapter in one that slots ads between the images. */
-internal object AlbumAdapterFingerprint : Fingerprint(
-    definingClass = "$ADS/ImageAlbumAdViewHelper;",
-    name = "newRecyclerAdapter",
-    custom = { method, _ ->
-        val parameters = method.parameterTypes
-        method.hasFlags(AccessFlags.PUBLIC) && parameters.size == 2 && parameters[0] == "Landroid/app/Activity;" && method.returnType == parameters[1]
-    },
-)
-
 /**
  * The thread list loader adds a placeholder row for a feed ad when a check, true only with ads on, allows it. R8 renamed
  * the loader and the check; the row's type keeps its name.
