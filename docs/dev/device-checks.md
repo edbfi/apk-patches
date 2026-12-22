@@ -106,7 +106,7 @@ Changes under `runtime/` run the checks of what uses them, in both editions.
 
 - `net/http` (`Http`, `Redirects`): `GalleryRepair`, `MoreComments`, `ShareLinks`, rif's `MediaLinks`, and
   the Redgifs, Imgur and Tenor checks.
-- `reddit/api` (`RedditApi`): `PostPage` and `MoreComments`.
+- `reddit/api` (`RedditApi`, `CommentPages`): `PostPage` and `MoreComments`.
 - `reddit/media` (`ImageProbe`): `GalleryRepair`. **Proxy** — answer one gallery's `i.redd.it` HEADs with 429.
   Its failed images stay missing, and appear when it is opened again without the 429 (in rif, from another post:
   the open post page keeps its gallery).
@@ -117,6 +117,8 @@ Changes under `runtime/` run the checks of what uses them, in both editions.
   without theirs, and open next time from the cache without another request. Held 10 s, the eleventh and twelfth
   set up at once, and the log says “Too many Reddit videos at once”.
 - `syncforreddit/links` (`ShareLinkOpener`): `ShareLinks` in Sync.
+- `syncforreddit/network` (`GalleryResponse`, `MoreCommentsAnswer`, `RedgifsAnswer`): Sync's `PostPage`, `GalleryRepair`,
+  `MoreComments` and Redgifs checks.
 - `syncforreddit/mlkit` (`MlKitSheets`): Sync's Translate and Extract text checks.
 - `syncforreddit/imageserver`, `tenor` or `websitepreviews` (Sync's image client): **Website previews**, the Tenor
   check and Sync's Imgur album preview. Patch with only Fix Tenor previews and with only Enable Sync Ultra too:
@@ -148,6 +150,7 @@ Load the front page logged out on a fresh install.
 
 Open the gallery with failed images (`1xnx8tw`) and the one with a lost image (`1xwzq2o`).
 Recoverable images appear. The lost image is skipped.
+In Sync, swipe to a later image, leave and reopen the gallery. It opens there, without a request.
 
 ### `ImgurLinks` or `ImgurAlbums` · both apps
 

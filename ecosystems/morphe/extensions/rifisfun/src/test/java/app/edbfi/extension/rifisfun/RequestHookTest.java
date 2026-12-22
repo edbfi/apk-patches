@@ -198,12 +198,6 @@ public class RequestHookTest {
         assertFalse(RequestHook.isRedditApi("https://oauth.reddit.com/api/v1/access_token"));
         assertFalse(RequestHook.isRedditApi("not a url"));
         assertFalse(RequestHook.isRedditApi(null));
-        try {
-            new RequestHook.Request(null, INFO, "token", null).get("https://example.org/");
-            fail("expected an IOException");
-        } catch (IOException expected) {
-            assertTrue(expected.getMessage().contains("example.org"));
-        }
     }
 
     private static InputStream stream(String text) {

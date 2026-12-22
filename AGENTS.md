@@ -115,8 +115,8 @@ Paths in the Morphe and Reseam sections are relative to each edition unless stat
   and `compatibleWith` for package and version. Prefer SDK targets, points and typed code blocks.
 - Call app extensions through generated bindings. Reseam adds an extension module to the app as one DEX file once a
   patch uses it, so there are three: `shared/common/` for what both apps use and `apps/<app>/extensions/app/` for the
-  rest. Add a behaviour or runtime leaf to the list in one module's build file. Keep a leaf only one app uses out of
-  `shared/common/`: a change there changes the update fingerprints of both apps' patches. App extensions take
+  rest. Add an app behaviour or runtime leaf to the list in one module's build file. Keep a leaf only one app uses out
+  of `shared/common/`: a change there changes the update fingerprints of both apps' patches. App extensions take
   `shared:common` as `compileOnly` and wrap shared code with `@Export`. Their `stubs` source set, which is never dexed,
   points at `runtime/stubs/<app>/`. A patch module adds `shared:common` to `reseamExtensions` only to call an export
   of its own.
