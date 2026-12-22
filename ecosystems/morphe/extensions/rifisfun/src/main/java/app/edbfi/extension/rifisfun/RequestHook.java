@@ -3,8 +3,6 @@ package app.edbfi.extension.rifisfun;
 
 import android.util.Log;
 import app.edbfi.behaviour.reddit.api.AppToken;
-import app.edbfi.runtime.net.http.Http;
-import app.edbfi.runtime.reddit.api.RedditApi;
 import java.io.IOException;
 import java.io.InputStream;
 import java.net.URI;
@@ -58,7 +56,7 @@ public final class RequestHook {
 
         /**
          * The body the app parses instead of a successful reply's. May read {@code body} and return a new stream, or
-         * send more requests, such as with {@link Request#get}. Should it throw, the app treats the request as failed;
+         * send more requests, with {@link Request#headers}. Should it throw, the app treats the request as failed;
          * a {@link CancellationException} or {@link InterruptedException} says the app gave up, and isn't logged.
          */
         protected InputStream response(Request request, InputStream body) throws Exception {
@@ -101,29 +99,12 @@ public final class RequestHook {
             return RequestHook.isCancelled(engine);
         }
 
-        /**
-         * A GET of another Reddit API URL on this request's host with its token and Reddit's User-Agent. Throws for any
-         * other URL, and for a redirect to one, so the token never goes elsewhere ({@link RedditApi}).
-         */
-        public Http.Reply get(String url) throws IOException {
-            return get(url, App.TIMEOUT_MS);
-        }
-
-        /** As {@link #get(String)}, with {@code timeoutMs} for each hop's connection and reads. */
-        public Http.Reply get(String url, int timeoutMs) throws IOException {
+        /** The token and Reddit's User-Agent, for the extension's own requests to this request's host. */
+        public Map<String, String> headers() {
             Map<String, String> headers = new LinkedHashMap<>();
             if (token != null) headers.put("Authorization", "bearer " + token);
             headers.put("User-Agent", App.redditUserAgent());
-            return RedditApi.get(Http.NETWORK, url, host(appUrl), headers, timeoutMs);
-        }
-    }
-
-    /** The host of {@code url}, or null for none. */
-    static String host(String url) {
-        try {
-            return url == null ? null : new URI(url).getHost();
-        } catch (URISyntaxException error) {
-            return null;
+            return headers;
         }
     }
 

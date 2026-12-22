@@ -4,6 +4,7 @@ package app.edbfi.extension.rifisfun.galleries;
 
 import android.net.Uri;
 import app.edbfi.behaviour.reddit.api.PostPage;
+import app.edbfi.behaviour.reddit.media.GalleryListing;
 import app.edbfi.behaviour.reddit.media.GalleryRepair;
 import app.edbfi.runtime.net.http.Http;
 import app.edbfi.runtime.reddit.api.RedditApi;
@@ -13,10 +14,7 @@ import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.net.URISyntaxException;
-import java.nio.charset.StandardCharsets;
-import org.json.JSONArray;
 import org.json.JSONException;
-import org.json.JSONObject;
 
 /**
  * rif's gallery, inline-video and post lookups, sent to the post's page and read back as the listing rif expects. In
@@ -58,7 +56,7 @@ public final class GalleryPages {
     public static InputStream galleryListing(InputStream body, Uri request) throws IOException {
         String requestUrl = request == null ? null : request.toString();
         if (PostPage.pagePostId(requestUrl) == null) throw new IOException("Not a post page: " + requestUrl);
-        return new ByteArrayInputStream(listing(readAll(body), requestUrl, PROBE));
+        return new ByteArrayInputStream(listing(readAll(body), requestUrl, PROBE.lookup()));
     }
 
     /** As {@link #listing(InputStream, Uri)} for a request for one post. Any other request's answer is unchanged. */
@@ -81,13 +79,7 @@ public final class GalleryPages {
         String post = PostPage.pagePostId(requestUrl);
         if (post == null) throw new IOException("Not a post page: " + requestUrl);
         try {
-            JSONArray page = new JSONArray(new String(body, StandardCharsets.UTF_8));
-            JSONObject listing = PostPage.listing(page, post);
-            if (probe != null) {
-                GalleryRepair.repair(listing.getJSONObject("data").getJSONArray("children").getJSONObject(0)
-                        .getJSONObject("data"), probe);
-            }
-            return listing.toString().getBytes(StandardCharsets.UTF_8);
+            return GalleryListing.read(body, post, probe);
         } catch (JSONException error) {
             throw new IOException("Unexpected page for post " + post, error);
         }

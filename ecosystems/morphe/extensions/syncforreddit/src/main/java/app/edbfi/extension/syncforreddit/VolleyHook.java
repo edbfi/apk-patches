@@ -2,6 +2,8 @@
 package app.edbfi.extension.syncforreddit;
 
 import app.edbfi.runtime.net.http.Http;
+import app.edbfi.runtime.syncforreddit.network.MoreCommentsAnswer;
+import app.edbfi.runtime.syncforreddit.network.RedgifsAnswer;
 import com.android.volley.NetworkResponse;
 import com.android.volley.Request;
 import java.util.Map;
@@ -20,12 +22,10 @@ public final class VolleyHook {
     private VolleyHook() {}
 
     public static NetworkResponse perform(Request<?> request) {
-        String url = request.getUrl();
-        if (Redgifs.isEnabled() && Redgifs.handles(url)) return Redgifs.answer(url);
-        if (MoreComments.isEnabled() && MoreComments.handles(url)) return MoreComments.answer(request);
-        if (Galleries.isEnabled() && Galleries.handles(url)) return Galleries.answer(request);
-        if (Imgur.isEnabled() && Imgur.handles(url)) return Imgur.answer(request);
-        return null;
+        NetworkResponse answer = Redgifs.isEnabled() ? RedgifsAnswer.answer(request) : null;
+        if (answer == null && MoreComments.isEnabled()) answer = MoreCommentsAnswer.answer(request);
+        if (answer == null && Imgur.isEnabled() && Imgur.handles(request.getUrl())) answer = Imgur.answer(request);
+        return answer;
     }
 
     static NetworkResponse response(Http.Reply reply) {

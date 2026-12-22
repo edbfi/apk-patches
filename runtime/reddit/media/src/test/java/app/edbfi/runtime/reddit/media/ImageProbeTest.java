@@ -4,6 +4,7 @@ package app.edbfi.runtime.reddit.media;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
@@ -89,5 +90,26 @@ public final class ImageProbeTest {
         assertTrue(probe.exists("https://i.redd.it/a.png"));
         assertTrue(probe.exists("https://i.redd.it/a.png"));
         assertEquals(2, asked.size());
+    }
+
+    @Test
+    public void aGallerysLookupsEndAtTheirLimitAndAfterAFailure() throws IOException {
+        List<String> asked = new ArrayList<>();
+        ImageProbe probe = new ImageProbe(url -> {
+            asked.add(url);
+            if (url.endsWith(".gif")) throw new IOException("offline");
+            return false;
+        });
+        ImageProbe.Lookup lookup = probe.lookup();
+        assertFalse(lookup.exists("https://i.redd.it/a.jpg"));
+        assertFalse(lookup.failed());
+        assertThrows(IOException.class, () -> lookup.exists("https://i.redd.it/a.gif"));
+        assertTrue(lookup.failed());
+
+        // With no time left, nothing is sent.
+        ImageProbe.Lookup late = probe.new Lookup(-1);
+        assertThrows(IOException.class, () -> late.exists("https://i.redd.it/b.jpg"));
+        assertTrue(late.failed());
+        assertEquals(List.of("https://i.redd.it/a.jpg", "https://i.redd.it/a.gif"), asked);
     }
 }

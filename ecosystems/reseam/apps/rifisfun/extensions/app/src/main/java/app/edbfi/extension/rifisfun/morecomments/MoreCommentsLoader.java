@@ -6,35 +6,29 @@ import android.net.Uri;
 import android.util.Log;
 import androidx.core.util.c;
 import app.edbfi.behaviour.reddit.api.MoreComments;
-import app.edbfi.behaviour.reddit.api.MoreComments.Page;
 import app.edbfi.behaviour.reddit.api.MoreComments.Wanted;
 import app.edbfi.runtime.net.http.Http;
+import app.edbfi.runtime.reddit.api.CommentPages;
 import app.edbfi.runtime.reddit.api.RedditApi;
 import app.reseam.runtime.Export;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
-import java.nio.charset.StandardCharsets;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CancellationException;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
-import org.json.JSONArray;
 
 /**
  * rif's "load more comments" loader, which posts to {@code /api/morechildren.json}, which Reddit refuses (403). The
  * loader asks for the first wanted comment's page instead, through rif's request engine, and its reply is turned into
- * the endpoint's answer by {@link MoreComments}, which fetches the other pages with the engine's token.
+ * the endpoint's answer by {@link CommentPages}, which fetches the other pages with the engine's token.
  *
  * <p>The patch calls {@link #wanted} and {@link #pageUri} as the loader is made, keeps what the engine sends each
  * request with in fields of the loader, and passes them to {@link #answer} before the loader parses its reply.
  */
 public final class MoreCommentsLoader {
     private static final String TAG = "edbfi";
-
-    private static ExecutorService pool;
 
     private MoreCommentsLoader() {}
 
@@ -72,16 +66,14 @@ public final class MoreCommentsLoader {
             String userAgent) throws IOException {
         if (!(wanted instanceof Wanted)) return body;
         if (uri == null || uri.getHost() == null) throw new IOException("No request URI for more comments");
-        final String host = uri.getHost();
         final Thread caller = Thread.currentThread();
+        Map<String, String> headers = new LinkedHashMap<>();
+        headers.put("User-Agent", userAgent);
+        if (token != null && !token.isEmpty()) headers.put("Authorization", "bearer " + token);
         try {
-            byte[] page = Http.read(body, RedditApi.MAX_BYTES);
-            JSONArray firstPage = new JSONArray(new String(page, StandardCharsets.UTF_8));
-            String answer = MoreComments.answer((Wanted) wanted, uri.getScheme() + "://" + uri.getEncodedAuthority(),
-                    null, firstPage, url -> page(url, host, token, userAgent),
-                    () -> isLoadCanceled(loader) || caller.isInterrupted(), pool(),
-                    MoreComments.ANSWER_DEADLINE_MS).toString();
-            return new ByteArrayInputStream(answer.getBytes(StandardCharsets.UTF_8));
+            return new ByteArrayInputStream(CommentPages.answer((Wanted) wanted,
+                    uri.getScheme() + "://" + uri.getEncodedAuthority(), null, Http.read(body, RedditApi.MAX_BYTES), headers,
+                    () -> isLoadCanceled(loader) || caller.isInterrupted()));
         } catch (InterruptedException error) {
             // rif stopped the loader's thread: no failure to log.
             Thread.currentThread().interrupt();
@@ -102,34 +94,5 @@ public final class MoreCommentsLoader {
     public static boolean isLoadCanceled(Object loader) {
         // Bound at patch time to rif's renamed method.
         throw new AssertionError();
-    }
-
-    /**
-     * One comment page with rif's token and User-Agent, through the system's proxy. Each hop must be an https Reddit
-     * API URL on {@code host}, the one rif's engine sent the token to ({@link RedditApi}).
-     */
-    private static Page page(String url, String host, String token, String userAgent) throws IOException {
-        Map<String, String> headers = new LinkedHashMap<>();
-        headers.put("User-Agent", userAgent);
-        if (token != null && !token.isEmpty()) headers.put("Authorization", "bearer " + token);
-        try {
-            Http.Reply reply = RedditApi.get(Http.NETWORK, url, host, headers, MoreComments.PAGE_TIMEOUT_MS);
-            if (reply.status != 200) Log.w(TAG, "Reddit returned " + reply.status + " for " + url);
-            return RedditApi.commentPage(reply);
-        } catch (IOException error) {
-            Log.w(TAG, "Comment page failed: " + url, error);
-            throw error;
-        }
-    }
-
-    private static synchronized ExecutorService pool() {
-        if (pool == null) {
-            pool = Executors.newFixedThreadPool(MoreComments.THREADS, task -> {
-                Thread thread = new Thread(task, "edbfi-more-comments");
-                thread.setDaemon(true);
-                return thread;
-            });
-        }
-        return pool;
     }
 }

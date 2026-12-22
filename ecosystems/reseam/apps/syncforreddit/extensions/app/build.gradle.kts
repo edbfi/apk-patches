@@ -8,6 +8,7 @@ for (leaf in listOf(
     "behaviour/app/web/previews",
     "runtime/syncforreddit/links",
     "runtime/syncforreddit/mlkit",
+    "runtime/syncforreddit/network",
     "runtime/syncforreddit/imageserver",
     "runtime/syncforreddit/tenor",
     "runtime/syncforreddit/websitepreviews",

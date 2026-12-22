@@ -2,6 +2,8 @@
 
 package app.edbfi.patches.syncforreddit
 
+import app.reseam.patch.ExtMethod
+import app.reseam.patch.before
 import app.reseam.patch.klass
 import app.reseam.patch.method
 
@@ -12,4 +14,13 @@ internal const val VOLLEY_RESPONSE = "com.android.volley.NetworkResponse"
 internal val performRequest = klass("com.android.volley.toolbox.BasicNetwork").method("performRequest") {
     params(VOLLEY_REQUEST)
     returns(VOLLEY_RESPONSE)
+}
+
+/**
+ * Lets [answer], a static `(Request)NetworkResponse`, answer the Volley requests it owns before Sync sends them, failures
+ * included. It returns null for every other request, which goes on as before.
+ */
+internal fun answerRequests(answer: ExtMethod) = performRequest.before {
+    val response = call(answer, param(0))
+    whenNotNull(response) { returnValue(response) }
 }
