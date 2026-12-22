@@ -22,6 +22,7 @@ extensions.configure<com.android.build.api.dsl.ApplicationExtension> {
         "syncforreddit/mlkit",
         "syncforreddit/network",
         "syncforreddit/imageserver",
+        "syncforreddit/settingssearch",
         "syncforreddit/tenor",
         "syncforreddit/websitepreviews",
         // Tests only (no main sources): ImageClientTest, the image client as both editions' hooks build it.

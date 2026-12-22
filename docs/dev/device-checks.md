@@ -124,6 +124,7 @@ Changes under `runtime/` run the checks of what uses them, in both editions.
   and an Imgur album with DNS over HTTPS on.
 - `syncforreddit/gfycat` (`GfycatPreviews`): **Hide Gfycat link previews**.
 - `syncforreddit/mlkit` (`MlKitSheets`): Sync's Translate and Extract text checks.
+- `syncforreddit/settingssearch` (`RetiredRows`): the Settings Search step of **Enable Sync Ultra**.
 - `syncforreddit/imageserver`, `tenor` or `websitepreviews` (Sync's image client): **Website previews**, the Tenor
   check and Sync's Imgur album preview. Patch with only Fix Imgur, Fix Tenor previews or Enable Sync Ultra too:
   each answers its own previews, and every other image server link fails with no request.

@@ -11,6 +11,7 @@ for (leaf in listOf(
     "runtime/syncforreddit/mlkit",
     "runtime/syncforreddit/network",
     "runtime/syncforreddit/imageserver",
+    "runtime/syncforreddit/settingssearch",
     "runtime/syncforreddit/tenor",
     "runtime/syncforreddit/websitepreviews",
     // Tests only (no main sources): ImageClientTest, the image client as both editions' hooks build it.
