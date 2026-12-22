@@ -71,7 +71,7 @@ public final class MoreCommentsLoader {
         headers.put("User-Agent", userAgent);
         if (token != null && !token.isEmpty()) headers.put("Authorization", "bearer " + token);
         try {
-            return new ByteArrayInputStream(CommentPages.answer((Wanted) wanted,
+            return new ByteArrayInputStream(CommentPages.answer(Http.NETWORK, (Wanted) wanted,
                     uri.getScheme() + "://" + uri.getEncodedAuthority(), null, Http.read(body, RedditApi.MAX_BYTES), headers,
                     () -> isLoadCanceled(loader) || caller.isInterrupted()));
         } catch (InterruptedException error) {

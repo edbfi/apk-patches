@@ -43,8 +43,8 @@ public final class MoreComments {
             app.edbfi.behaviour.reddit.api.MoreComments.Wanted wanted =
                     app.edbfi.behaviour.reddit.api.MoreComments.wanted(request.form);
             final Thread caller = Thread.currentThread();
-            return new ByteArrayInputStream(CommentPages.answer(wanted, origin(request.appUrl), null,
-                    Http.read(body, RedditApi.MAX_BYTES), request.headers(),
+            return new ByteArrayInputStream(CommentPages.answer(Http.NETWORK, wanted, origin(request.appUrl),
+                    null, Http.read(body, RedditApi.MAX_BYTES), request.headers(),
                     () -> request.isCancelled() || caller.isInterrupted()));
         }
     };

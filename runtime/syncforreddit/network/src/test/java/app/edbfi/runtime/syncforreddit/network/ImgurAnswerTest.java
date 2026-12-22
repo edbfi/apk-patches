@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-package app.edbfi.extension.syncforreddit;
+package app.edbfi.runtime.syncforreddit.network;
 
 import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
@@ -10,6 +10,9 @@ import static org.junit.Assert.assertTrue;
 
 import app.edbfi.behaviour.imgur.api.ImgurCache;
 import app.edbfi.runtime.net.http.Http;
+import com.android.volley.NetworkResponse;
+import com.android.volley.Request;
+import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -17,23 +20,27 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
+import okhttp3.Call;
+import okhttp3.OkHttpClient;
+import okhttp3.Protocol;
+import okhttp3.Response;
+import okhttp3.ResponseBody;
 import org.json.JSONArray;
 import org.json.JSONObject;
 import org.junit.Test;
 
-public class ImgurTest {
+public class ImgurAnswerTest {
     private static final String ALBUM = "https://images.syncforreddit.com/a/0123456789abcdef0123456789abcdef/";
     private static final String IMAGE = "https://images.syncforreddit.com/image/0123456789abcdef0123456789abcdef/";
     private static final String UPLOAD = "https://imgur-apiv3.p.rapidapi.com/3/image";
     private static final String UPLOAD_SWITCH =
             "https://raw.githubusercontent.com/laurencedawson/reddit-sync-development/master/api/upload.json";
-    private static final String PREVIEW = "https://ap.syncforreddit.com/image?url=imgur-album-";
     private static final String IMAGE_JSON =
             "{\"data\":{\"id\":\"AbC1234\",\"link\":\"https://i.imgur.com/AbC1234.png\",\"mp4\":\"\","
                     + "\"width\":640,\"height\":480,\"title\":null},\"success\":true,\"status\":200}";
 
     /** Imgur's API with fixed answers per path; records what was asked. */
-    private static final class FakeApi implements Imgur.Api {
+    private static final class FakeApi implements ImgurAnswer.Api {
         final Map<String, Http.Reply> replies = new HashMap<>();
         final List<String> asked = new ArrayList<>();
         byte[] body;
@@ -68,30 +75,30 @@ public class ImgurTest {
 
     @Test
     public void ownsOnlyTheAppsImgurRequests() {
-        assertTrue(Imgur.handles(ALBUM + "AbC1234"));
-        assertTrue(Imgur.handles(IMAGE + "AbC1234"));
-        assertTrue(Imgur.handles(UPLOAD));
-        assertTrue(Imgur.handles(UPLOAD_SWITCH));
-        assertFalse(Imgur.handles(UPLOAD_SWITCH + "?x"));
-        assertFalse(Imgur.handles("https://i.imgur.com/AbC1234.png"));
-        assertFalse(Imgur.handles("https://api.imgur.com/3/image"));
-        assertFalse(Imgur.handles("https://ap.syncforreddit.com/image?url=imgur-album-x"));
-        assertFalse(Imgur.handles(null));
+        assertTrue(ImgurAnswer.handles(ALBUM + "AbC1234"));
+        assertTrue(ImgurAnswer.handles(IMAGE + "AbC1234"));
+        assertTrue(ImgurAnswer.handles(UPLOAD));
+        assertTrue(ImgurAnswer.handles(UPLOAD_SWITCH));
+        assertFalse(ImgurAnswer.handles(UPLOAD_SWITCH + "?x"));
+        assertFalse(ImgurAnswer.handles("https://i.imgur.com/AbC1234.png"));
+        assertFalse(ImgurAnswer.handles("https://api.imgur.com/3/image"));
+        assertFalse(ImgurAnswer.handles("https://ap.syncforreddit.com/image?url=imgur-album-x"));
+        assertFalse(ImgurAnswer.handles(null));
     }
 
     @Test
     public void readsTheIdFromTheMirrorUrlKeepingItsCase() {
-        assertEquals("AbC1234", Imgur.mirrorId(ALBUM + "AbC1234"));
-        assertEquals("xIolo", Imgur.mirrorId(IMAGE + "xIolo"));
-        assertNull(Imgur.mirrorId(ALBUM));
-        assertNull(Imgur.mirrorId(ALBUM + "a b"));
-        assertNull(Imgur.mirrorId(UPLOAD));
+        assertEquals("AbC1234", ImgurAnswer.mirrorId(ALBUM + "AbC1234"));
+        assertEquals("xIolo", ImgurAnswer.mirrorId(IMAGE + "xIolo"));
+        assertNull(ImgurAnswer.mirrorId(ALBUM));
+        assertNull(ImgurAnswer.mirrorId(ALBUM + "a b"));
+        assertNull(ImgurAnswer.mirrorId(UPLOAD));
     }
 
     @Test
     public void loadsAnAlbumFromTheApi() throws Exception {
         FakeApi api = new FakeApi().answer("album/AbC1234", 200, "{\"data\":{\"images\":[]}}");
-        Http.Reply reply = Imgur.reply(ALBUM + "AbC1234", null, null, api);
+        Http.Reply reply = ImgurAnswer.reply(ALBUM + "AbC1234", null, null, api);
         assertEquals(200, reply.status);
         assertArrayEquals(api.replies.get("album/AbC1234").body, reply.body);
         assertEquals(ImgurCache.DEFAULT, reply.header("cache-control"));
@@ -102,7 +109,7 @@ public class ImgurTest {
     public void answersAnImageLinkedAsAnAlbumAsAnAlbumOfOne() throws Exception {
         FakeApi api = new FakeApi().answer("album/AbC1234", 404, "{\"data\":{\"error\":\"album not found\"}}")
                 .answer("image/AbC1234", 200, IMAGE_JSON);
-        Http.Reply reply = Imgur.reply(ALBUM + "AbC1234", null, null, api);
+        Http.Reply reply = ImgurAnswer.reply(ALBUM + "AbC1234", null, null, api);
         assertEquals(200, reply.status);
         assertEquals(Arrays.asList("GET album/AbC1234", "GET image/AbC1234"), api.asked);
         // What the app's album parser reads.
@@ -121,7 +128,7 @@ public class ImgurTest {
         Map<String, List<String>> fields = new HashMap<>();
         fields.put("Cache-Control", Arrays.asList("public", "max-age=60"));
         FakeApi api = new FakeApi().answer("album/AbC1234", 200, "{\"data\":{\"images\":[]}}", fields);
-        assertEquals("public, max-age=60", Imgur.reply(ALBUM + "AbC1234", null, null, api).header("Cache-Control"));
+        assertEquals("public, max-age=60", ImgurAnswer.reply(ALBUM + "AbC1234", null, null, api).header("Cache-Control"));
     }
 
     @Test
@@ -131,7 +138,7 @@ public class ImgurTest {
         fields.put("Date", Arrays.asList("Mon, 21 Dec 2026 18:00:00 GMT"));
         fields.put("Expires", Arrays.asList("Thu, 01 Jan 1970 00:00:00 GMT"));
         FakeApi api = new FakeApi().answer("album/AbC1234", 404, "{}").answer("image/AbC1234", 200, IMAGE_JSON, fields);
-        Http.Reply reply = Imgur.reply(ALBUM + "AbC1234", null, null, api);
+        Http.Reply reply = ImgurAnswer.reply(ALBUM + "AbC1234", null, null, api);
         assertEquals("no-cache", reply.header("Cache-Control"));
         assertEquals("Mon, 21 Dec 2026 18:00:00 GMT", reply.header("Date"));
         assertEquals("Thu, 01 Jan 1970 00:00:00 GMT", reply.header("Expires"));
@@ -143,7 +150,7 @@ public class ImgurTest {
         Map<String, List<String>> fields = new HashMap<>();
         fields.put("Cache-Control", Arrays.asList("public", "max-age=60"));
         FakeApi api = new FakeApi().answer("album/AbC1234", 404, "{}", fields).answer("image/AbC1234", 404, "{}");
-        Http.Reply reply = Imgur.reply(ALBUM + "AbC1234", null, null, api);
+        Http.Reply reply = ImgurAnswer.reply(ALBUM + "AbC1234", null, null, api);
         assertEquals(404, reply.status);
         assertEquals("public, max-age=60", reply.header("Cache-Control"));
     }
@@ -151,7 +158,7 @@ public class ImgurTest {
     @Test
     public void keepsTheAlbumsAnswerWhenNeitherExists() throws Exception {
         FakeApi api = new FakeApi().answer("album/AbC1234", 404, "{\"data\":{\"error\":\"album not found\"}}");
-        Http.Reply reply = Imgur.reply(ALBUM + "AbC1234", null, null, api);
+        Http.Reply reply = ImgurAnswer.reply(ALBUM + "AbC1234", null, null, api);
         assertSame(api.replies.get("album/AbC1234"), reply);
         assertNull(reply.header("cache-control"));
     }
@@ -159,7 +166,7 @@ public class ImgurTest {
     @Test
     public void doesNotTryAnImageWhenTheAlbumFailsOtherwise() throws Exception {
         FakeApi api = new FakeApi().answer("album/AbC1234", 429, "{}").answer("image/AbC1234", 200, IMAGE_JSON);
-        Http.Reply reply = Imgur.reply(ALBUM + "AbC1234", null, null, api);
+        Http.Reply reply = ImgurAnswer.reply(ALBUM + "AbC1234", null, null, api);
         assertEquals(429, reply.status);
         assertNull(reply.header("cache-control"));
         assertEquals(Arrays.asList("GET album/AbC1234"), api.asked);
@@ -168,7 +175,7 @@ public class ImgurTest {
     @Test
     public void loadsASingleImageFromTheApi() throws Exception {
         FakeApi api = new FakeApi().answer("image/AbC1234", 200, IMAGE_JSON);
-        Http.Reply reply = Imgur.reply(IMAGE + "AbC1234", null, null, api);
+        Http.Reply reply = ImgurAnswer.reply(IMAGE + "AbC1234", null, null, api);
         assertArrayEquals(api.replies.get("image/AbC1234").body, reply.body);
         assertEquals(ImgurCache.DEFAULT, reply.header("cache-control"));
         assertEquals(Arrays.asList("GET image/AbC1234"), api.asked);
@@ -178,7 +185,7 @@ public class ImgurTest {
     public void uploadsTheAppsFormToTheApi() throws Exception {
         byte[] form = "image=aGVsbG8%3D".getBytes(StandardCharsets.UTF_8);
         FakeApi api = new FakeApi().answer("image", 200, IMAGE_JSON);
-        Http.Reply reply = Imgur.reply(UPLOAD, form, "application/x-www-form-urlencoded; charset=UTF-8", api);
+        Http.Reply reply = ImgurAnswer.reply(UPLOAD, form, "application/x-www-form-urlencoded; charset=UTF-8", api);
         assertEquals(200, reply.status);
         assertEquals(Arrays.asList("POST image"), api.asked);
         assertEquals("no-store", reply.header("cache-control"));
@@ -188,77 +195,103 @@ public class ImgurTest {
 
     @Test(expected = IllegalArgumentException.class)
     public void rejectsAnUploadWithoutABody() throws Exception {
-        Imgur.reply(UPLOAD, null, null, new FakeApi());
+        ImgurAnswer.reply(UPLOAD, null, null, new FakeApi());
     }
 
     @Test(expected = IllegalArgumentException.class)
     public void rejectsAMirrorUrlWithoutAnId() throws Exception {
-        Imgur.reply(ALBUM, null, null, new FakeApi());
+        ImgurAnswer.reply(ALBUM, null, null, new FakeApi());
     }
 
     @Test
     public void turnsUploadsOnWithoutAsking() throws Exception {
         FakeApi api = new FakeApi();
-        Http.Reply reply = Imgur.reply(UPLOAD_SWITCH, null, null, api);
+        Http.Reply reply = ImgurAnswer.reply(UPLOAD_SWITCH, null, null, api);
         assertEquals(200, reply.status);
         assertTrue(new JSONObject(new String(reply.body, StandardCharsets.UTF_8)).getBoolean("enabled"));
         assertEquals("no-store", reply.header("Cache-Control"));
         assertTrue(api.asked.isEmpty());
     }
 
-    @Test
-    public void previewsAnAlbumWithItsCover() throws Exception {
-        FakeApi api = new FakeApi().answer("album/AlbCov1", 200, "{\"data\":{\"cover\":\"CoVeR12\",\"images\":[{\"id\":\"First12\"}]}}");
-        assertEquals("https://i.imgur.com/CoVeR12m.jpg", Imgur.albumPreview(PREVIEW + "AlbCov1", api));
-        assertEquals(Arrays.asList("GET album/AlbCov1"), api.asked);
-    }
+    /** A request of Sync's that keeps the call it was given, over a client whose network {@code answers}. */
+    private static final class SyncRequest extends Request<Object> {
+        final List<okhttp3.Request> sent = new ArrayList<>();
+        final List<Integer> readTimeouts = new ArrayList<>();
+        final OkHttpClient client;
+        final String url;
+        boolean canceled;
+        Call call;
 
-    @Test
-    public void previewsAnAlbumWithoutACoverWithItsFirstImage() throws Exception {
-        FakeApi api = new FakeApi().answer("album/AlbNoCv", 200, "{\"data\":{\"cover\":null,\"images\":[{\"id\":\"First12\"}]}}");
-        assertEquals("https://i.imgur.com/First12m.jpg", Imgur.albumPreview(PREVIEW + "AlbNoCv", api));
-    }
-
-    @Test
-    public void previewsAnImageLinkedAsAnAlbum() throws Exception {
-        FakeApi api = new FakeApi().answer("image/ImgLnk1", 200, IMAGE_JSON.replace("AbC1234", "ImgLnk1"));
-        assertEquals("https://i.imgur.com/ImgLnk1m.jpg", Imgur.albumPreview(PREVIEW + "ImgLnk1", api));
-        assertEquals(Arrays.asList("GET album/ImgLnk1", "GET image/ImgLnk1"), api.asked);
-    }
-
-    @Test(expected = IllegalStateException.class)
-    public void failsAPreviewWhenNeitherExists() throws Exception {
-        Imgur.albumPreview(PREVIEW + "Gone123", new FakeApi());
-    }
-
-    @Test(expected = IllegalStateException.class)
-    public void failsAPreviewOfAnEmptyAlbum() throws Exception {
-        Imgur.albumPreview(PREVIEW + "Empty12", new FakeApi().answer("album/Empty12", 200, "{\"data\":{\"images\":[]}}"));
-    }
-
-    @Test
-    public void doesNotTryAnImageWhenTheAlbumPreviewFailsOtherwise() throws Exception {
-        FakeApi api = new FakeApi().answer("album/Limit12", 429, "");
-        try {
-            Imgur.albumPreview(PREVIEW + "Limit12", api);
-        } catch (IllegalStateException expected) {
-            assertEquals(Arrays.asList("GET album/Limit12"), api.asked);
-            return;
+        SyncRequest(String url, int status, String body) {
+            this.url = url;
+            client = new OkHttpClient.Builder().addInterceptor(chain -> {
+                // OkHttp checks this before it connects.
+                if (chain.call().isCanceled()) throw new IOException("Canceled");
+                sent.add(chain.request());
+                readTimeouts.add(chain.readTimeoutMillis());
+                return new Response.Builder().request(chain.request()).protocol(Protocol.HTTP_1_1).code(status).message("")
+                        .body(ResponseBody.create(body, null)).build();
+            }).build();
         }
-        throw new AssertionError("Expected a failure");
+
+        NetworkResponse answer() {
+            return ImgurAnswer.answer(this, "FixtureOnly", () -> client);
+        }
+
+        @Override
+        public String getUrl() {
+            return url;
+        }
+
+        @Override
+        public byte[] getBody() {
+            return "image=aGVsbG8%3D".getBytes(StandardCharsets.UTF_8);
+        }
+
+        @Override
+        public String getBodyContentType() {
+            return "application/x-www-form-urlencoded; charset=UTF-8";
+        }
+
+        @Override
+        public boolean isCanceled() {
+            return canceled;
+        }
+
+        @Override
+        public void setCall(Call call) {
+            this.call = call;
+        }
     }
 
     @Test
-    public void leavesOtherPreviewsAlone() throws Exception {
-        FakeApi api = new FakeApi();
-        assertNull(Imgur.albumPreview("https://ap.syncforreddit.com/image?url=https://tenor.com/view/x", api));
-        assertNull(Imgur.albumPreview("https://ap.syncforreddit.com/image?url=gfycat-x", api));
-        assertNull(Imgur.albumPreview(null, api));
-        assertTrue(api.asked.isEmpty());
+    public void sendsAnUploadOverSyncsClient() throws Exception {
+        SyncRequest request = new SyncRequest(UPLOAD, 200, IMAGE_JSON);
+        NetworkResponse answer = request.answer();
+        assertEquals(200, answer.statusCode);
+        assertArrayEquals(IMAGE_JSON.getBytes(StandardCharsets.UTF_8), answer.data);
+        assertEquals("no-store", answer.headers.get("cache-control"));
+        okhttp3.Request sent = request.sent.get(0);
+        assertEquals("POST https://api.imgur.com/3/image", sent.method() + " " + sent.url());
+        assertEquals("Client-ID FixtureOnly", sent.header("Authorization"));
+        assertEquals(Http.systemUserAgent(), sent.header("User-Agent"));
+        assertEquals("application/x-www-form-urlencoded; charset=UTF-8", String.valueOf(sent.body().contentType()));
+        assertEquals(request.getBody().length, sent.body().contentLength());
+        assertEquals(Arrays.asList(60_000), request.readTimeouts);
+        assertSame(sent, request.call.request());
     }
 
-    @Test(expected = IllegalArgumentException.class)
-    public void rejectsAPreviewWithABadId() throws Exception {
-        Imgur.albumPreview(PREVIEW + "../x", new FakeApi());
+    @Test
+    public void sendsNothingOnceSyncCanceledTheRequest() {
+        SyncRequest request = new SyncRequest(ALBUM + "AbC1234", 200, "{}");
+        request.canceled = true;
+        assertEquals(502, request.answer().statusCode);
+        assertTrue(request.sent.isEmpty());
+        assertTrue(request.call.isCanceled());
+    }
+
+    @Test
+    public void leavesSyncsOtherRequestsToSync() {
+        assertNull(new SyncRequest("https://oauth.reddit.com/hot.json", 200, "{}").answer());
     }
 }

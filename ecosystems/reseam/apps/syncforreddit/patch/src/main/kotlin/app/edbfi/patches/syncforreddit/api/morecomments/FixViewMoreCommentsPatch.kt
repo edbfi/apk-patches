@@ -6,6 +6,7 @@ import app.edbfi.patches.syncforreddit.SyncPatchStrings
 import app.edbfi.patches.syncforreddit.answerRequests
 import app.edbfi.patches.syncforreddit.performRequest
 import app.edbfi.patches.syncforreddit.syncForReddit
+import app.edbfi.patches.syncforreddit.volley
 import app.reseam.patch.method
 import app.reseam.patch.patch
 
@@ -18,6 +19,7 @@ private val moreCommentsRequest = method("Sync more comments request constructor
 val fixViewMoreComments = patch(SyncPatchStrings.fixViewMoreComments) {
     description(SyncPatchStrings.fixViewMoreCommentsDescription)
     compatibleWith(syncForReddit)
+    dependsOn(volley)
 
     execute {
         moreCommentsRequest.method
