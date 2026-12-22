@@ -153,9 +153,8 @@ private fun adapterTypeEdit(): Edit {
 }
 
 /**
- * Corrects the post model of a Gfycat post saved before the patch, which its card and cached comment threads read: its
- * type as in [adapterTypeEdit], and no preview where the saved one is the link itself or the app's thumbs.gfycat.com
- * poster.
+ * Corrects the type and preview of the post model of a Gfycat post saved before the patch, which its card and cached
+ * comment threads read. The runtime's `GfycatPreviews` holds the rules.
  */
 private fun modelEdits(): List<Edit> {
     val description = PostModelFingerprint.matchSingle()
