@@ -65,7 +65,7 @@ copies in the same PR. Both toolchains must run the tests.
 - Runtime may use Android, compile-only OkHttp and app classes from `runtime/stubs/<app>/`, one stub set per app.
   It gets options and app callbacks as parameters or small interfaces.
 - Neither uses `app.morphe` or `app.reseam`, `@Export`, Kotlin or patch options. Hooks reject `app.morphe.`,
-  `app.reseam.` and `@Export` in their Java, any Kotlin file, and Android, OkHttp or runtime imports in `behaviour/`.
+  `app.reseam.` and `@Export` in their Java, any Kotlin file, and other imports in `behaviour/`.
   Keep hooks, switches and facades in the editions.
 - Patched apps support Android 7.0 (API 24) or later in both editions: Reseam compiles its extensions for API 24, and
   Morphe signs only for it. Morphe still builds and lints against each app's own minimum (21 for rif, 23 for Sync), so
@@ -116,9 +116,10 @@ Paths in the Morphe and Reseam sections are relative to each edition unless stat
 - Call app extensions through generated bindings. Reseam adds an extension module to the app as one DEX file once a
   patch uses it, so there are three: `shared/common/` for what both apps use and `apps/<app>/extensions/app/` for the
   rest. Add a behaviour or runtime leaf to the list in one module's build file. Keep a leaf only one app uses out of
-  `shared/common/`: a change there changes the update fingerprints of both apps' patches. App extensions use
+  `shared/common/`: a change there changes the update fingerprints of both apps' patches. App extensions take
   `shared:common` as `compileOnly` and wrap shared code with `@Export`. Their `stubs` source set, which is never dexed,
-  points at `runtime/stubs/<app>/`.
+  points at `runtime/stubs/<app>/`. A patch module adds `shared:common` to `reseamExtensions` only to call an export
+  of its own.
 - Set `JAVA_HOME` to a native JDK 17 for Gradle. On arm64 Linux the CLI needs QEMU and an x64 JVM, or supply
   a compatible executable via `RESEAM_BIN`. For direct calls from the repository root on arm64 Linux, run
 

@@ -11,7 +11,6 @@ tasks.processResources {
 }
 
 dependencies {
-    add("reseamExtensions", project(":shared:common"))
     add("testImplementation", libs.junit)
 }
 
