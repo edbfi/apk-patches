@@ -111,6 +111,7 @@ Changes under `runtime/` run the checks of what uses them, in both editions.
   Its failed images stay missing, and appear when it is opened again without the 429 (in rif, from another post:
   the open post page keeps its gallery).
 - `redgifs/api` (`RedgifsClient`): the Redgifs check.
+- `rifisfun/api` (`AppTokenNote`): `AppTokenClient` in rif.
 - `rifisfun/imgur` (`ImgurLoader`): `ImgurAlbums` in rif.
 - `rifisfun/links` (`ShareLinkOpener`): `ShareLinks` in rif.
 - `rifisfun/media` (`RedditVideoCache`): `MediaLinks` in rif. **Proxy** — hold each `DASHPlaylist.mpd` 3 s and open

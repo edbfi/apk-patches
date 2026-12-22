@@ -2,7 +2,12 @@
 
 // Everything the patches add to rif beyond :shared:common, in one DEX file: this edition's hooks and the runtime/ leaves
 // only rif uses, with their tests.
-for (leaf in listOf("runtime/rifisfun/imgur", "runtime/rifisfun/links", "runtime/rifisfun/media")) {
+for (leaf in listOf(
+    "runtime/rifisfun/api",
+    "runtime/rifisfun/imgur",
+    "runtime/rifisfun/links",
+    "runtime/rifisfun/media",
+)) {
     val source = rootDir.resolve("../../$leaf")
     the<SourceSetContainer>().named("main") { java.srcDir(source.resolve("src/main/java")) }
     the<SourceSetContainer>().named("test") { java.srcDir(source.resolve("src/test/java")) }
