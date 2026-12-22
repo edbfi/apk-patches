@@ -78,8 +78,7 @@ val disableAds = patch(RifPatchStrings.disableAds) {
         allowBanner.method
         allowNativeThreadAds.method
         startConsentSdk.method
-        val savedRow = savedAdRow.method
-        check(savedRow.registersSize >= 2) { "rif's saved ad row reader has no parameter register" }
+        savedAdRow.method
         stockPreferenceScreen("security_privacy_preferences").use { privacy ->
             val revokeConsent = privacy.requirePreference(REVOKE_CONSENT, "Preference")
             manifest.edit {
@@ -99,13 +98,13 @@ val disableAds = patch(RifPatchStrings.disableAds) {
         startConsentSdk.alwaysReturn()
         // A list saved before an update that added this patch can hold an ad row, for which rif's list would crash asking
         // the missing helper for its view. rif loads a list it can't read again.
-        val input = savedRow.registersSize - 1
-        savedRow.insertInstructions(
+        savedAdRow.method.insertInstructions(
             0,
             buildInstructions {
-                newInstance(input, IO_EXCEPTION)
-                invokeDirect(IO_EXCEPTION, "<init>", "()V", input)
-                throwValue(input)
+                // The method ends here, so any register is free.
+                newInstance(0, IO_EXCEPTION)
+                invokeDirect(IO_EXCEPTION, "<init>", "()V", 0)
+                throwValue(0)
             },
         )
     }
