@@ -72,9 +72,10 @@ private fun loaderUri(task: ClassTarget, name: String) = method(name) {
 private val galleryRequestUri = loaderUri(galleryTask, "rif gallery request URI")
 private val videoRequestUri = loaderUri(videoTask, "rif inline video request URI")
 
-// One loader asks for things by name: for a post opened from a link, a post you edited and the reply screen's lock check.
-// A refused answer also makes rif drop the account's token, ask for a new one and send the request again. Replying to a
-// comment asks for the comment and its post together, which the post's page can't answer, so that request stays.
+// One loader asks /api/info.json for things by name: for a post opened from a link, a post you edited and the reply
+// screen's lock check. Reddit refuses it (403), and rif then also drops the account's token, asks for a new one and
+// sends the request again. Replying to a comment asks for the comment and its post together, which the post's page
+// can't answer, so that request stays.
 private val thingsUrl = method("rif lookup of things by name") {
     params("[Ljava/lang/String;")
     returns(URI)
