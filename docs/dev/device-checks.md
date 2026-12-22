@@ -139,8 +139,8 @@ Load the front page logged out on a fresh install.
 ### `PostPage` · both apps · proxy
 
 - Open a multi-image gallery. Verify rif's inline video plays, or that its stream loads in the logs.
-- In rif, open a post from outside the app. It requests `/comments/<post>.json?limit=1`, never `/api/info.json`.
-  **Owner** repeats logged in. Opening the post doesn't refresh the token.
+- In rif, open a link to a post, not a comment, from outside the app. It requests `/comments/<post>.json?limit=1`,
+  never `/api/info.json`. **Owner** repeats logged in with a fresh token. No 403 and no token request follows.
 
 ### `GalleryRepair` · both apps
 

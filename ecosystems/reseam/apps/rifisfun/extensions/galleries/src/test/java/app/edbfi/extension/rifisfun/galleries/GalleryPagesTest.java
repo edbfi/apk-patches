@@ -56,13 +56,14 @@ public final class GalleryPagesTest {
     }
 
     @Test
-    public void readsThePostARefreshAskedForAndLeavesOtherLookupsAlone() throws Exception {
-        InputStream answer = GalleryPages.things(new ByteArrayInputStream(page("abc", "")), URL, url -> false);
+    public void readsThePostALookupAskedForAndLeavesOtherLookupsAlone() throws Exception {
+        InputStream answer = GalleryPages.things(new ByteArrayInputStream(page("abc", "")),
+                "https://www.reddit.com/comments/abc.json?limit=1");
         assertEquals("abc", new JSONObject(new String(GalleryPages.readAll(answer), StandardCharsets.UTF_8))
                 .getJSONObject("data").getJSONArray("children").getJSONObject(0).getJSONObject("data").getString("id"));
         for (String other : new String[] {"https://www.reddit.com/api/info.json?id=t3_abc,t1_def", null}) {
             InputStream body = new ByteArrayInputStream(page("abc", ""));
-            assertSame(body, GalleryPages.things(body, other, url -> false));
+            assertSame(body, GalleryPages.things(body, other));
         }
     }
 
