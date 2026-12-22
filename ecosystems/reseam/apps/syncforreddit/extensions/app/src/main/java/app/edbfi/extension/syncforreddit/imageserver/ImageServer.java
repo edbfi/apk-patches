@@ -8,7 +8,7 @@ import okhttp3.OkHttpClient;
 /**
  * The last of what patches add to Sync's image client: the shared runtime's {@code ImageServer}, which fails the image
  * server links no other part answered. Fix Imgur sends an album preview without a cover here too, and remembers its own
- * failed lookups: its no-cover link, Imgur.NO_COVER (shared/imgur) and COVER_PROXY in FixImgurPatch.kt start with the
+ * failed lookups: its no-cover link, Imgur.NO_COVER (shared/common) and COVER_PROXY in FixImgurPatch.kt start with the
  * runtime's ImageServer.PREFIX, so keep the three in step.
  */
 public final class ImageServer {

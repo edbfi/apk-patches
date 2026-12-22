@@ -103,6 +103,11 @@ repos:
         language: pygrep
         entry: '\bapp\.(morphe|reseam)\.|@Export\b'
         files: ^(behaviour|runtime)/.*\.java$
+      - id: behaviour-java-plain
+        name: No Android, OkHttp or runtime imports in behaviour/
+        language: pygrep
+        entry: '^import (static )?(android|androidx|okhttp3|app\.edbfi\.(runtime|extension))\.'
+        files: ^behaviour/.*\.java$
       - id: shared-java-not-kotlin
         name: No Kotlin in behaviour/ or runtime/
         language: fail
