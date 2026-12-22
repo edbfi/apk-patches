@@ -45,7 +45,10 @@ public final class RequestHook {
         /** Whether the feature's patch turned it on, usually the feature class's {@code isEnabled()}. */
         protected abstract boolean isOn();
 
-        /** Whether the handler takes this request. Runs for every request while it is on: keep it cheap. */
+        /**
+         * Whether the handler takes this request. Runs for every request while it is on: keep it cheap. {@link
+         * Request#form} isn't read yet.
+         */
         protected abstract boolean handles(Request request);
 
         /**
@@ -70,8 +73,11 @@ public final class RequestHook {
         public final String appUrl;
         /** The bearer token the request carries, or null without one. */
         public final String token;
-        /** The POST form fields in order, or null for a request without a form or one whose form didn't read. */
-        public final Map<String, String> form;
+        /**
+         * The POST form fields in order, or null for a request without a form or one whose form didn't read. Null too
+         * until a handler takes the request: most POSTs are the app's own business.
+         */
+        public Map<String, String> form;
         /** The URL to send instead; {@link #appUrl} until a handler changes it. */
         public String url;
         private final Object engine;
@@ -92,6 +98,11 @@ public final class RequestHook {
 
         boolean sendsForm() {
             return !withoutForm;
+        }
+
+        /** Whether the app sends the request from its class {@code name}, as {@link Class#getName} gives it. */
+        public boolean isSentBy(String name) {
+            return engine != null && engine.getClass().getName().equals(name);
         }
 
         /** Whether the app gave up on the request, such as when its screen closed. Safe from any thread. */
@@ -152,8 +163,9 @@ public final class RequestHook {
         for (Handler handler : handlers) {
             try {
                 if (!handler.isOn()) continue;
-                if (request == null) request = new Request(engine, url, token, form(form));
+                if (request == null) request = new Request(engine, url, token, null);
                 if (!handler.handles(request)) continue;
+                request.form = form(form);
                 handler.rewrite(request);
                 CURRENT.set(new Claim(handler, request));
                 return request.url;

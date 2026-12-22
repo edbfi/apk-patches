@@ -3,18 +3,16 @@ package app.edbfi.extension.rifisfun.spoofclient;
 
 import android.app.Application;
 import android.content.Context;
-import android.content.SharedPreferences;
-import app.edbfi.behaviour.reddit.api.AppTokenClient;
 import app.edbfi.behaviour.reddit.api.OAuthRedirect;
+import app.edbfi.runtime.rifisfun.api.AppTokenNote;
 import app.reseam.runtime.Export;
 
 /**
  * The parts of "Spoof client" that run in rif. {@code app.edbfi.behaviour.reddit.api} holds the rules: {@code
- * OAuthRedirect} for the login callback and {@code AppTokenClient} for the logged-out token.
+ * OAuthRedirect} for the login callback and {@code AppTokenClient} for the logged-out token, whose note {@link
+ * AppTokenNote} keeps.
  */
 public final class SpoofClient {
-    private static final String APP_TOKEN_KEY = "app_token_client";
-
     private static volatile Context context;
 
     private SpoofClient() {}
@@ -49,33 +47,12 @@ public final class SpoofClient {
      */
     @Export
     public static long appTokenExpiry(String token, long expiry, String clientId) {
-        try {
-            SharedPreferences preferences = preferences();
-            if (token == null || token.isEmpty() || preferences == null) return expiry;
-            return AppTokenClient.expiryFor(preferences.getString(APP_TOKEN_KEY, null), clientId, token, expiry);
-        } catch (RuntimeException error) {
-            return expiry;
-        }
+        return AppTokenNote.expiry(context, clientId, token, expiry);
     }
 
     /** Notes that the app-only token rif hands out was issued to {@code clientId}. */
     @Export
     public static void appTokenIssued(String token, String clientId) {
-        try {
-            SharedPreferences preferences = preferences();
-            if (token == null || token.isEmpty() || preferences == null) return;
-            String issued = AppTokenClient.issuedTo(clientId, token);
-            if (!issued.equals(preferences.getString(APP_TOKEN_KEY, null))) {
-                preferences.edit().putString(APP_TOKEN_KEY, issued).apply();
-            }
-        } catch (RuntimeException ignored) {
-            // At worst the next request gets a new token.
-        }
-    }
-
-    /** The extension's own preferences, apart from rif's; null before rif started. */
-    private static SharedPreferences preferences() {
-        Context app = context;
-        return app == null ? null : app.getSharedPreferences("app.edbfi.extension.rifisfun", Context.MODE_PRIVATE);
+        AppTokenNote.issued(context, clientId, token);
     }
 }
