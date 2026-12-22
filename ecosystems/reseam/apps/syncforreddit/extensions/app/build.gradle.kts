@@ -6,6 +6,7 @@ for (leaf in listOf(
     "behaviour/app/mlkit/messages",
     "behaviour/app/tenor/api",
     "behaviour/app/web/previews",
+    "runtime/syncforreddit/gfycat",
     "runtime/syncforreddit/links",
     "runtime/syncforreddit/mlkit",
     "runtime/syncforreddit/network",
