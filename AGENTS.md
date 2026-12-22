@@ -112,10 +112,11 @@ Paths in the Morphe and Reseam sections are relative to each edition unless stat
 - Define public top-level patch `val`s in `apps/<app>/patch/`. The Kotlin package and property form the manifest ID.
   Keep both stable. Use unnamed patches for dependencies, English resources in `src/main/strings/values/strings.xml`
   and `compatibleWith` for package and version. Prefer SDK targets, points and typed code blocks.
-- Call app extensions through generated bindings. Compile each app behaviour leaf once in
-  `shared/behaviour-<domain>-<area>/` and each runtime leaf in `shared/runtime-<domain>-<area>/`. Add it once per
-  consuming patch module via `reseamExtensions`. Extensions use `compileOnly` and wrap it with `@Export`.
-  Point an extension's `stubs` source set, which is never dexed, at `runtime/stubs/<app>/`.
+- Call app extensions through generated bindings. Each extension module becomes one more DEX file in the app, so there
+  are three: `shared/common/` for what both apps use and `apps/<app>/extensions/app/` for the rest. Add a behaviour or
+  runtime leaf to the list in one module's build file. Keep a leaf only one app uses out of `shared/common/`: a change
+  there re-patches both apps. App extensions use `shared:common` as `compileOnly` and wrap shared code with `@Export`.
+  The `stubs` source sets, which are never dexed, point at `runtime/stubs/<app>/`.
 - Set `JAVA_HOME` to a native JDK 17 for Gradle. On arm64 Linux the CLI needs QEMU and an x64 JVM, or supply
   a compatible executable via `RESEAM_BIN`. For direct calls from the repository root on arm64 Linux, run
 
