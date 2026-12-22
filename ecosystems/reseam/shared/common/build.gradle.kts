@@ -1,9 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 // What both apps' extensions use, in one module and so one DEX file: the leaves of behaviour/ and runtime/ below,
-// compiled into this edition with their tests, and this edition's own shared code. App extensions take it compileOnly.
-// A leaf only one app uses belongs in that app's extension: Reseam fingerprints a patch by the modules it uses, so a
-// change here re-patches both apps.
+// compiled into this edition with their tests. App extensions take it compileOnly. A leaf only one app uses belongs in
+// that app's extension: Reseam fingerprints a patch by the modules it uses, so a change here re-patches both apps.
 for (leaf in listOf(
     "behaviour/app/imgur/api",
     "behaviour/app/reddit/api",

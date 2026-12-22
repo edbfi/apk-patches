@@ -15,9 +15,13 @@ final class Answers {
 
     /** A JSON response made on the phone. */
     static NetworkResponse json(int status, byte[] body) {
+        return new NetworkResponse(status, body, jsonHeaders(), false, 0);
+    }
+
+    static Map<String, String> jsonHeaders() {
         Map<String, String> headers = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
         headers.put("Content-Type", "application/json");
-        return new NetworkResponse(status, body, headers, false, 0);
+        return headers;
     }
 
     /** A failure, whose empty body Sync's parsers reject. */

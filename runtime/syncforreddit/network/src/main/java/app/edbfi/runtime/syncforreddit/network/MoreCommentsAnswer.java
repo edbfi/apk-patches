@@ -29,11 +29,12 @@ public final class MoreCommentsAnswer {
      * null for the endpoint: Sync's own request would only get Reddit's 403. A failure becomes an error response with
      * an empty body, which Sync's parser rejects before it changes the list, so the "View more" row stays.
      */
-    public static NetworkResponse answer(Request<?> request) {
+    public static NetworkResponse answer(Request<?> request, SyncHttp.Client client) {
         if (!handles(request.getUrl())) return null;
         try {
             MoreComments.Wanted wanted = MoreComments.wanted(MoreComments.form(request.getBody()));
-            return Answers.json(200, CommentPages.answer(wanted, API, FLAGS, null, request.getHeaders(), request::isCanceled));
+            return Answers.json(200, CommentPages.answer(new SyncHttp(client), wanted, API,
+                    FLAGS, null, request.getHeaders(), request::isCanceled));
         } catch (InterruptedException error) {
             // Volley stops its network threads this way.
             Thread.currentThread().interrupt();

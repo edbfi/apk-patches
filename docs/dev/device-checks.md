@@ -111,17 +111,19 @@ Changes under `runtime/` run the checks of what uses them, in both editions.
   Its failed images stay missing, and appear when it is opened again without the 429 (in rif, from another post:
   the open post page keeps its gallery).
 - `redgifs/api` (`RedgifsClient`): the Redgifs check.
+- `rifisfun/imgur` (`ImgurLoader`): `ImgurAlbums` in rif.
 - `rifisfun/links` (`ShareLinkOpener`): `ShareLinks` in rif.
 - `rifisfun/media` (`RedditVideoCache`): `MediaLinks` in rif. **Proxy** — hold each `DASHPlaylist.mpd` 3 s and open
   twelve distinct videos in quick succession. Two playlists load at a time. Videos still waiting after 6 s set up
   without theirs, and open next time from the cache without another request. Held 10 s, the eleventh and twelfth
   set up at once, and the log says “Too many Reddit videos at once”.
 - `syncforreddit/links` (`ShareLinkOpener`): `ShareLinks` in Sync.
-- `syncforreddit/network` (`GalleryResponse`, `MoreCommentsAnswer`, `RedgifsAnswer`): Sync's `PostPage`, `GalleryRepair`,
-  `MoreComments` and Redgifs checks.
+- `syncforreddit/network` (`GalleryResponse`, `MoreCommentsAnswer`, `RedgifsAnswer`, `ImgurAnswer`, `ImgurCovers`,
+  `SyncHttp`): Sync's `PostPage`, `GalleryRepair`, `MoreComments`, Redgifs and `ImgurAlbums` checks. Repeat View more
+  and an Imgur album with DNS over HTTPS on.
 - `syncforreddit/mlkit` (`MlKitSheets`): Sync's Translate and Extract text checks.
 - `syncforreddit/imageserver`, `tenor` or `websitepreviews` (Sync's image client): **Website previews**, the Tenor
-  check and Sync's Imgur album preview. Patch with only Fix Tenor previews and with only Enable Sync Ultra too:
+  check and Sync's Imgur album preview. Patch with only Fix Imgur, Fix Tenor previews or Enable Sync Ultra too:
   each answers its own previews, and every other image server link fails with no request.
 
 ## Shared behaviour checks
@@ -155,7 +157,9 @@ In Sync, swipe to a later image, leave and reopen the gallery. It opens there, w
 ### `ImgurLinks` or `ImgurAlbums` · both apps
 
 Open a titled album, a single-image gallery link, `m.imgur.com`, `/t/<tag>/<id>` and a link ending in junk like `#0`.
-Check rif's album thumbnail in a listing and Sync's titled album preview in a comment.
+Check rif's album thumbnail in a listing and Sync's titled album preview in a comment. In Sync, swipe in an album and
+reopen it: it keeps its place without a request. A link post to an album without a Reddit thumbnail shows the cover, also
+one saved by an earlier Reseam bundle. **Owner** — attach an image to a draft, check its link, and discard the draft.
 
 ### `RedgifsTokens`, `RedgifsApi`, `RedgifsGifs`, `RedgifsRequests` or `RedgifsAutoplay` · both apps · proxy
 

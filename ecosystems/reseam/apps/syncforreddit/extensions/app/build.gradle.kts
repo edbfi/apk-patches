@@ -26,6 +26,8 @@ dependencies {
     compileOnly(project(":shared:common"))
     // Sync bundles OkHttp, so the extension calls the app's copy.
     compileOnly(libs.okhttp)
+    // Sync added OkHttp's Call to its copy of Volley's Request.
+    "stubsCompileOnly"(libs.okhttp)
     testImplementation(project(":shared:common"))
     testImplementation(libs.okhttp)
     testImplementation(libs.org.json)

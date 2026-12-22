@@ -2,6 +2,7 @@
 package com.android.volley;
 
 import java.util.Map;
+import okhttp3.Call;
 
 /** Stand-in for the Volley request class bundled in Sync, compiled against and used in tests, never shipped. */
 public abstract class Request<T> {
@@ -24,6 +25,11 @@ public abstract class Request<T> {
     }
 
     public boolean isCanceled() {
+        throw new UnsupportedOperationException("stub");
+    }
+
+    /** Sync's own addition: canceling the request cancels the call. */
+    public void setCall(Call call) {
         throw new UnsupportedOperationException("stub");
     }
 

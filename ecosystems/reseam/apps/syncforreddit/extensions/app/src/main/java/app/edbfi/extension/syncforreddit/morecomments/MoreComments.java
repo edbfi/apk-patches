@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 package app.edbfi.extension.syncforreddit.morecomments;
 
+import app.edbfi.extension.syncforreddit.volley.Volley;
 import app.edbfi.runtime.syncforreddit.network.MoreCommentsAnswer;
 import app.reseam.runtime.Export;
 import com.android.volley.NetworkResponse;
@@ -13,6 +14,6 @@ public final class MoreComments {
     /** {@link MoreCommentsAnswer#answer}. */
     @Export
     public static NetworkResponse answer(Request<?> request) {
-        return MoreCommentsAnswer.answer(request);
+        return MoreCommentsAnswer.answer(request, Volley::client);
     }
 }

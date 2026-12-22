@@ -14,3 +14,8 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 }
+
+dependencies {
+    // Sync added OkHttp's Call to its copy of Volley's Request.
+    compileOnly(libs.okhttp)
+}

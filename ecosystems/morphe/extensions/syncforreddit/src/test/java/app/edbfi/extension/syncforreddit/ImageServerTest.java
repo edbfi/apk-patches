@@ -32,7 +32,7 @@ public class ImageServerTest {
                     .body(ResponseBody.create(new byte[0], null)).build();
         }).build();
         for (String link : new String[] {"imgur-album-SrvAlb8", "https://tenor.com/view/x-gif-1", "https://example.org/"}) {
-            try (Response response = client.newCall(new Request.Builder().url(ImageServer.PREFIX + link).build()).execute()) {
+            try (Response response = client.newCall(new Request.Builder().url(app.edbfi.runtime.syncforreddit.imageserver.ImageServer.PREFIX + link).build()).execute()) {
                 fail("Expected a failure for " + link + ", got " + response.code());
             } catch (IOException expected) {
                 // The image server's link fails on the phone.

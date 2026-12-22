@@ -24,23 +24,24 @@ public final class CommentPages {
 
     /**
      * The endpoint's answer for {@code wanted}, from comment pages on {@code origin}, the one the app sent its token to,
-     * requested with {@code headers}, the token and Reddit's User-Agent among them. {@code flags} is the query the app's
+     * requested over {@code transport} with {@code headers}, the token and Reddit's User-Agent among them. {@code flags} is the query the app's
      * own comment requests start with, and {@code firstPage} the first wanted comment's page when the app already has
      * it; either may be null. Blocks for at most {@link MoreComments#ANSWER_DEADLINE_MS}. Throws when no comment could be
      * loaded, and {@link java.util.concurrent.CancellationException} once the app has given up.
      */
-    public static byte[] answer(MoreComments.Wanted wanted, String origin, String flags, byte[] firstPage,
-            Map<String, String> headers, MoreComments.Canceled canceled) throws Exception {
+    public static byte[] answer(Http.Transport transport, MoreComments.Wanted wanted, String origin, String flags,
+            byte[] firstPage, Map<String, String> headers, MoreComments.Canceled canceled) throws Exception {
         String host = URI.create(origin).getHost();
         JSONArray first = firstPage == null ? null : new JSONArray(new String(firstPage, StandardCharsets.UTF_8));
-        return MoreComments.answer(wanted, origin, flags, first, url -> page(url, host, headers), canceled, POOL,
+        return MoreComments.answer(wanted, origin, flags, first, url -> page(transport, url, host, headers), canceled, POOL,
                 MoreComments.ANSWER_DEADLINE_MS).toString().getBytes(StandardCharsets.UTF_8);
     }
 
     /** One comment page, following redirects only on {@code host} ({@link RedditApi}). */
-    private static MoreComments.Page page(String url, String host, Map<String, String> headers) throws IOException {
+    private static MoreComments.Page page(Http.Transport transport, String url, String host,
+            Map<String, String> headers) throws IOException {
         try {
-            Http.Reply reply = RedditApi.get(Http.NETWORK, url, host, headers, MoreComments.PAGE_TIMEOUT_MS);
+            Http.Reply reply = RedditApi.get(transport, url, host, headers, MoreComments.PAGE_TIMEOUT_MS);
             if (reply.status != 200) Log.w(TAG, "Reddit returned " + reply.status + " for " + url);
             return new MoreComments.Page(reply.status, reply.header("X-Ratelimit-Remaining"),
                     reply.header("X-Ratelimit-Reset"), reply.body);
