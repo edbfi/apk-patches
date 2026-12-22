@@ -19,8 +19,8 @@ import org.json.JSONException;
 import org.json.JSONObject;
 
 /**
- * rif's gallery and inline-video requests, sent to the post's page and read back as the listing rif expects. A
- * gallery's images Reddit marks as failed are repaired by {@link GalleryRepair}. rif parses each answer once, so the
+ * rif's gallery, inline-video and post refresh requests, sent to the post's page and read back as the listing rif
+ * expects. A gallery's images Reddit marks as failed are repaired by {@link GalleryRepair}. rif parses each answer once, so the
  * probe remembers nothing.
  */
 public final class GalleryPages {
@@ -59,6 +59,17 @@ public final class GalleryPages {
         String requestUrl = request == null ? null : request.toString();
         if (PostPage.pagePostId(requestUrl) == null) throw new IOException("Not a post page: " + requestUrl);
         return new ByteArrayInputStream(listing(readAll(body), requestUrl, PROBE));
+    }
+
+    /** As {@link #galleryListing(InputStream, Uri)} for a request for one post. Any other request's answer is unchanged. */
+    @Export
+    public static InputStream thingsListing(InputStream body, Uri request) throws IOException {
+        return things(body, request == null ? null : request.toString(), PROBE);
+    }
+
+    static InputStream things(InputStream body, String requestUrl, GalleryRepair.Probe probe) throws IOException {
+        if (PostPage.pagePostId(requestUrl) == null) return body;
+        return new ByteArrayInputStream(listing(readAll(body), requestUrl, probe));
     }
 
     static byte[] listing(byte[] body, String requestUrl) throws IOException {
