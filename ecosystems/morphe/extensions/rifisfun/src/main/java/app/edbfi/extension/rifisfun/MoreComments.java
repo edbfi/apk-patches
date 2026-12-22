@@ -52,7 +52,8 @@ public final class MoreComments {
             JSONArray firstPage = new JSONArray(new String(page, StandardCharsets.UTF_8));
             final Thread caller = Thread.currentThread();
             JSONObject answer = app.edbfi.behaviour.reddit.api.MoreComments.answer(wanted, origin(request.appUrl),
-                    null, firstPage, url -> page(request, url), caller::isInterrupted, pool(),
+                    null, firstPage, url -> page(request, url),
+                    () -> request.isCancelled() || caller.isInterrupted(), pool(),
                     app.edbfi.behaviour.reddit.api.MoreComments.ANSWER_DEADLINE_MS);
             return new ByteArrayInputStream(answer.toString().getBytes(StandardCharsets.UTF_8));
         }

@@ -173,6 +173,8 @@ Save in rif, peek and download in Sync. Verify Enhanced autoplay plays the video
 
 Expand nested, sibling and top-level “more” rows in a large thread. **Owner** repeats logged in.
 Only `/comments/<post>/_/<id>.json` pages load, never `morechildren`. Failed rows remain tappable.
+Hold every page but the first, tap a large top-level row (Sync loads the last one on scrolling to it) and leave the
+post. No further pages are requested.
 
 ### `MarkdownLinks` · rif · proxy
 
