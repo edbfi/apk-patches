@@ -6,10 +6,12 @@ for (leaf in listOf(
     "behaviour/app/mlkit/messages",
     "behaviour/app/tenor/api",
     "behaviour/app/web/previews",
+    "runtime/syncforreddit/gfycat",
     "runtime/syncforreddit/links",
     "runtime/syncforreddit/mlkit",
     "runtime/syncforreddit/network",
     "runtime/syncforreddit/imageserver",
+    "runtime/syncforreddit/settingssearch",
     "runtime/syncforreddit/tenor",
     "runtime/syncforreddit/websitepreviews",
     // Tests only (no main sources): ImageClientTest, the image client as both editions' hooks build it.
