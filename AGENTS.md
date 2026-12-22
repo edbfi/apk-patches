@@ -22,16 +22,17 @@ Coordinate with other agents. **Run only one build, patch run or device boot at 
 ## Test device
 
 - Use `just device-guest` (`ANDROID_SERIAL=127.0.0.1:5601`) for fresh installs, comparisons and all checks except
-  logged-in owner checks. It reuses a running guest. `just device-guest-remove` deletes only the guest and its data.
+  those that need the shared device's own login. It reuses a running guest. `just device-guest-remove` deletes only the guest and its data.
 - `just device` (`ANDROID_SERIAL=127.0.0.1:5600`) is shared and persistent. Take turns. **Never uninstall, clear
   or log out of the owner's apps, or change anything on their accounts:** no posts, edits, votes, messages,
   subscriptions or settings. Only run `just device-reset` at the owner's explicit request.
   On a shared device, verify the Android guest user's ID with `adb shell pm list users`. Clear only that user's data with
   `adb shell pm clear --user <guest-id> <package>`.
-- Log in to the test Reddit account without asking. Its `username` and `password` files are in
-  `${XDG_DATA_HOME:-~/.local/share}/apk-patches/accounts/reddit-test/`, outside Git. Pass them through standard input and
-  keep them out of commands, logs and evidence. If they are missing, ask through a private prompt and store them there.
-  Test new logins on the guest.
+- Log in to the test Reddit account without asking, new logins on the guest. Change nothing on it either. Its
+  `username` and `password` files are in `${XDG_DATA_HOME:-~/.local/share}/apk-patches/accounts/reddit-test/`, outside
+  Git. If they are missing, ask through a private prompt and store them there, the directory with mode 700 and the
+  files with 600. Enter any other credentials only when the owner supplies them through a private prompt. Pass all
+  credentials through standard input and keep them out of commands, logs and evidence.
 - The owner can also log in through scrcpy. Preserve **Spoof client** options and verify the APK signing certificate
   matches the installed app before `adb install -r`. Both editions use `just test-keystore`. Back up the file it
   prints privately and restore it before patching on a replacement host.
