@@ -2,16 +2,13 @@
 package app.edbfi.extension.rifisfun;
 
 import app.edbfi.behaviour.reddit.api.PostPage;
+import app.edbfi.behaviour.reddit.media.GalleryListing;
 import app.edbfi.behaviour.reddit.media.GalleryRepair;
 import app.edbfi.runtime.net.http.Http;
 import app.edbfi.runtime.reddit.api.RedditApi;
 import app.edbfi.runtime.reddit.media.ImageProbe;
 import java.io.ByteArrayInputStream;
 import java.io.InputStream;
-import java.nio.charset.StandardCharsets;
-import org.json.JSONArray;
-import org.json.JSONException;
-import org.json.JSONObject;
 
 /**
  * Answers the app's requests for one post from {@code /api/info.json?id=t3_<post>}, which Reddit refuses (403) for
@@ -57,21 +54,8 @@ public final class Galleries {
         @Override
         protected InputStream response(RequestHook.Request request, InputStream body) throws Exception {
             byte[] page = Http.read(body, RedditApi.MAX_BYTES);
-            GalleryRepair.Probe probe = request.isSentBy(viewerRequest()) ? PROBE : null;
-            return new ByteArrayInputStream(answer(page, PostPage.postId(request.appUrl), probe));
+            GalleryRepair.Probe probe = request.isSentBy(viewerRequest()) ? PROBE.lookup() : null;
+            return new ByteArrayInputStream(GalleryListing.read(page, PostPage.postId(request.appUrl), probe));
         }
-    }
-
-    /**
-     * The answer {@code /api/info} would give from the post's page: its listing, with a gallery repaired through {@code
-     * probe}, or as it is for none.
-     */
-    static byte[] answer(byte[] body, String post, GalleryRepair.Probe probe) throws JSONException {
-        JSONObject listing = PostPage.listing(new JSONArray(new String(body, StandardCharsets.UTF_8)), post);
-        if (probe != null) {
-            GalleryRepair.repair(listing.getJSONObject("data").getJSONArray("children").getJSONObject(0)
-                    .getJSONObject("data"), probe);
-        }
-        return listing.toString().getBytes(StandardCharsets.UTF_8);
     }
 }

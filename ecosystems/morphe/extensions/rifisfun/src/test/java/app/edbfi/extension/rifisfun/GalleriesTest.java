@@ -6,6 +6,7 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
+import app.edbfi.behaviour.reddit.media.GalleryListing;
 import app.edbfi.behaviour.reddit.media.GalleryRepair;
 import app.edbfi.runtime.net.http.Http;
 import java.io.ByteArrayInputStream;
@@ -69,7 +70,7 @@ public class GalleriesTest {
         String page = "[{\"kind\":\"Listing\",\"data\":{\"children\":[" + post + "]}},"
                 + "{\"kind\":\"Listing\",\"data\":{\"children\":[{\"kind\":\"t1\",\"data\":{\"id\":\"c\"}}]}}]";
         FakeProbe probe = new FakeProbe("https://i.redd.it/b.png");
-        byte[] answer = Galleries.answer(page.getBytes(StandardCharsets.UTF_8), "1xnx8tw", probe);
+        byte[] answer = GalleryListing.read(page.getBytes(StandardCharsets.UTF_8), "1xnx8tw", probe);
         // The listing the app's parsers read, as /api/info sends it: data.children[0].data, without the comments.
         JSONObject listing = new JSONObject(new String(answer, StandardCharsets.UTF_8));
         JSONArray children = listing.getJSONObject("data").getJSONArray("children");
@@ -98,7 +99,7 @@ public class GalleriesTest {
     public void refusesAnAnswerAboutAnotherPost() {
         String page = "[{\"kind\":\"Listing\",\"data\":{\"children\":[{\"kind\":\"t3\",\"data\":{\"id\":\"other\"}}]}}]";
         try {
-            Galleries.answer(page.getBytes(StandardCharsets.UTF_8), "abc", new FakeProbe());
+            GalleryListing.read(page.getBytes(StandardCharsets.UTF_8), "abc", new FakeProbe());
             fail("Answered for another post");
         } catch (JSONException expected) {
             // The app treats the request as failed.
