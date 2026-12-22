@@ -41,6 +41,8 @@ public final class ImgurCoversTest {
                 Request request = chain.request();
                 boolean api = request.url().toString().startsWith(API);
                 (api ? asked : sent).add(request);
+                // Only Imgur's API gives up early: the image keeps the client's time.
+                assertEquals(api ? 4_000 : 10_000, chain.readTimeoutMillis());
                 if (api && apiStatus < 0) throw new IOException("offline");
                 return new Response.Builder().request(request).protocol(Protocol.HTTP_1_1).code(api ? apiStatus : imageStatus)
                         .message("").body(ResponseBody.create(api ? apiBody : "image", null)).build();

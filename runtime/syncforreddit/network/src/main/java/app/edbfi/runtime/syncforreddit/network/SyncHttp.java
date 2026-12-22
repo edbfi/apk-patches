@@ -43,16 +43,22 @@ public final class SyncHttp implements Http.Transport {
             throw new IOException("Bad request to " + url, refused);
         }
         try (Response response = http.newCall(request.build()).execute()) {
-            return reply(response, maxBytes);
+            // The body of a redirect the caller follows itself is never read.
+            boolean redirect = !followRedirects && response.isRedirect() && response.header("Location") != null;
+            return redirect ? reply(response, new byte[0]) : reply(response, maxBytes);
         }
     }
 
     /** The whole answer, with every value of each header. Throws {@link Http.TooLarge} for a body over the limit. */
     static Http.Reply reply(Response response, int maxBytes) throws IOException {
+        return reply(response, Http.read(response.body().byteStream(), maxBytes));
+    }
+
+    private static Http.Reply reply(Response response, byte[] body) {
         Map<String, List<String>> fields = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
         fields.putAll(response.headers().toMultimap());
         Map<String, String> first = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
         for (Map.Entry<String, List<String>> field : fields.entrySet()) first.put(field.getKey(), field.getValue().get(0));
-        return new Http.Reply(response.code(), Http.read(response.body().byteStream(), maxBytes), first, fields);
+        return new Http.Reply(response.code(), body, first, fields);
     }
 }

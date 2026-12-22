@@ -146,6 +146,16 @@ public class ImgurAnswerTest {
     }
 
     @Test
+    public void keepsTheAlbumsCachePolicyWhenNeitherExists() throws Exception {
+        Map<String, List<String>> fields = new HashMap<>();
+        fields.put("Cache-Control", Arrays.asList("public", "max-age=60"));
+        FakeApi api = new FakeApi().answer("album/AbC1234", 404, "{}", fields).answer("image/AbC1234", 404, "{}");
+        Http.Reply reply = ImgurAnswer.reply(ALBUM + "AbC1234", null, null, api);
+        assertEquals(404, reply.status);
+        assertEquals("public, max-age=60", reply.header("Cache-Control"));
+    }
+
+    @Test
     public void keepsTheAlbumsAnswerWhenNeitherExists() throws Exception {
         FakeApi api = new FakeApi().answer("album/AbC1234", 404, "{\"data\":{\"error\":\"album not found\"}}");
         Http.Reply reply = ImgurAnswer.reply(ALBUM + "AbC1234", null, null, api);

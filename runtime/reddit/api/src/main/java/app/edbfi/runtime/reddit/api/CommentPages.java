@@ -24,10 +24,10 @@ public final class CommentPages {
 
     /**
      * The endpoint's answer for {@code wanted}, from comment pages on {@code origin}, the one the app sent its token to,
-     * requested over {@code transport} with {@code headers}, the token and Reddit's User-Agent among them. {@code flags} is the query the app's
-     * own comment requests start with, and {@code firstPage} the first wanted comment's page when the app already has
-     * it; either may be null. Blocks for at most {@link MoreComments#ANSWER_DEADLINE_MS}. Throws when no comment could be
-     * loaded, and {@link java.util.concurrent.CancellationException} once the app has given up.
+     * requested over {@code transport} with {@code headers}, the token and Reddit's User-Agent among them. {@code flags}
+     * is the query the app's own comment requests start with, and {@code firstPage} the first wanted comment's page when
+     * the app already has it; either may be null. Blocks for at most {@link MoreComments#ANSWER_DEADLINE_MS}. Throws
+     * when no comment could be loaded, and {@link java.util.concurrent.CancellationException} once the app has given up.
      */
     public static byte[] answer(Http.Transport transport, MoreComments.Wanted wanted, String origin, String flags,
             byte[] firstPage, Map<String, String> headers, MoreComments.Canceled canceled) throws Exception {

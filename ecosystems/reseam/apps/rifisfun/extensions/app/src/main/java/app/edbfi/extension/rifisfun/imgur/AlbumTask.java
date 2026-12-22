@@ -15,7 +15,10 @@ public final class AlbumTask {
      */
     @Export
     public static Object load(Object task, String proxyUrl, String clientId) {
-        InputStream album = ImgurLoader.album(proxyUrl, clientId);
+        return parse(task, ImgurLoader.album(proxyUrl, clientId));
+    }
+
+    static Object parse(Object task, InputStream album) {
         if (album == null) return null;
         try {
             return ((AlbumParser) task).parseImgurAlbum(album);

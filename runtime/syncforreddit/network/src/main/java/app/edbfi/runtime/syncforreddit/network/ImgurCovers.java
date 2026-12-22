@@ -7,6 +7,7 @@ import app.edbfi.runtime.net.http.Http;
 import app.edbfi.runtime.syncforreddit.imageserver.ImageServer;
 import app.edbfi.runtime.syncforreddit.imageserver.RecentFailures;
 import java.io.IOException;
+import java.util.concurrent.TimeUnit;
 import okhttp3.Interceptor;
 import okhttp3.OkHttpClient;
 import okhttp3.Request;
@@ -22,6 +23,9 @@ public final class ImgurCovers implements Interceptor {
     private static final String PREVIEW = ImageServer.PREFIX + "imgur-album-";
     // The cover an earlier Reseam bundle gave posts. Sync keeps a post's thumbnail URL in its database.
     private static final String SAVED_COVER = "https://imgur.com/a/";
+
+    // Glide's few threads wait for a cover, up to two requests each: a hanging Imgur must not hold other images up.
+    private static final int API_TIMEOUT_S = 4;
 
     private final String clientId;
     private final RecentFailures failed = new RecentFailures();
@@ -85,7 +89,8 @@ public final class ImgurCovers implements Interceptor {
 
     /** One request to Imgur's API. Too large an answer is Imgur's, not a lost connection. */
     private ImgurAlbums.Reply ask(Chain chain, String path) throws IOException {
-        try (Response response = chain.proceed(ImgurAnswer.request(path, clientId).build())) {
+        Chain api = chain.withConnectTimeout(API_TIMEOUT_S, TimeUnit.SECONDS).withReadTimeout(API_TIMEOUT_S, TimeUnit.SECONDS);
+        try (Response response = api.proceed(ImgurAnswer.request(path, clientId).build())) {
             return new ImgurAlbums.Reply(response.code(),
                     Http.read(response.body().byteStream(), ImgurAlbums.MAX_REPLY_BYTES));
         } catch (Http.TooLarge tooLarge) {
