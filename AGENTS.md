@@ -22,7 +22,8 @@ Coordinate with other agents. **Run only one build, patch run or device boot at 
 ## Test device
 
 - Use `just device-guest` (`ANDROID_SERIAL=127.0.0.1:5601`) for fresh installs, comparisons and all checks except
-  those that need the shared device's own login. It reuses a running guest. `just device-guest-remove` deletes only the guest and its data.
+  those that need the shared device's own login. It reuses a running guest. `just device-guest-remove` deletes only
+  the guest and its data.
 - `just device` (`ANDROID_SERIAL=127.0.0.1:5600`) is shared and persistent. Take turns. **Never uninstall, clear
   or log out of the owner's apps, or change anything on their accounts:** no posts, edits, votes, messages,
   subscriptions or settings. Only run `just device-reset` at the owner's explicit request.
