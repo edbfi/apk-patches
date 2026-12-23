@@ -31,7 +31,7 @@ public final class SyncHttp implements Http.Transport {
     @Override
     public Http.Reply send(String method, String url, Map<String, String> headers, byte[] body, boolean followRedirects,
             int timeoutMs, int maxBytes) throws IOException {
-        // As HttpURLConnection, never follows a redirect from https to http.
+        // As HttpURLConnection, never follows a redirect between http and https.
         OkHttpClient http = client.get().newBuilder().followRedirects(followRedirects).followSslRedirects(false)
                 .connectTimeout(timeoutMs, TimeUnit.MILLISECONDS).readTimeout(timeoutMs, TimeUnit.MILLISECONDS)
                 .writeTimeout(timeoutMs, TimeUnit.MILLISECONDS).build();

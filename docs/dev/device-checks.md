@@ -124,8 +124,9 @@ Changes under `runtime/` run the checks of what uses them, in both editions.
 - `syncforreddit/network` (`GalleryResponse`, `MoreCommentsAnswer`, `RedgifsAnswer`, `ImgurAnswer`, `ImgurCovers`,
   `SyncHttp`): Sync's `PostPage`, `GalleryRepair`, `MoreComments`, Redgifs, `ImgurAlbums`, Tenor and `ShareLinks`
   checks. **Proxy** — repeat View more, an Imgur album, a Redgifs link, the gallery with failed images, a Tenor share
-  link and a `/s/` link with DNS over HTTPS off and on, restarting Sync after each change. When on, `dns.google` is
-  asked for their hosts and the system's DNS for none, except where Sync's own player loads a video.
+  link and a `/s/` link with DNS over HTTPS off and on, restarting Sync after each change. For what it looks up, set no
+  proxy in Android and watch the network instead: when on, `dns.google` is asked for their hosts and the system's DNS
+  for none, except where Sync's own player loads a video. Signed in, Sync keeps the setting per account.
 - `syncforreddit/gfycat` (`GfycatPreviews`): **Hide Gfycat link previews**.
 - `syncforreddit/mlkit` (`MlKitSheets`): Sync's Translate and Extract text checks.
 - `syncforreddit/settingssearch` (`RetiredRows`): the Settings Search step of **Enable Sync Ultra**.
