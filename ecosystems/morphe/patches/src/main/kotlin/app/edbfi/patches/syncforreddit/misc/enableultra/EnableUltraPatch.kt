@@ -143,9 +143,7 @@ private fun returnUnlessBought(
     method: MutableMethod,
     hasPurchase: MethodReference,
 ): Edit {
-    if (method.prototype != "()V" || AccessFlags.STATIC.isSet(method.accessFlags)) {
-        throw PatchException("${method.name} isn't an instance method taking nothing and returning void")
-    }
+    requirePlain(method)
     return method.insert(
         0,
         """
@@ -156,6 +154,13 @@ private fun returnUnlessBought(
         """,
         locals = 1,
     )
+}
+
+/** Checks that [method] is an instance method taking nothing and returning void. */
+private fun requirePlain(method: MutableMethod) {
+    if (method.prototype != "()V" || AccessFlags.STATIC.isSet(method.accessFlags)) {
+        throw PatchException("${method.name} isn't an instance method taking nothing and returning void")
+    }
 }
 
 /**
@@ -187,6 +192,7 @@ private fun showOnlyIfBought(
     find: MethodReference,
     setVisible: MethodReference,
 ): Edit {
+    requirePlain(method)
     val code = method.instructions
     val resetKey = code.mapNotNull { it.getReference<FieldReference>() }
         .singleOrNull { it.definingClass.endsWith("/UltraResetPreference;") && it.type == "Ljava/lang/String;" }
