@@ -107,7 +107,7 @@ public class CommentRequestTest {
         CountDownLatch release = new CountDownLatch(1);
         Canceled interruptFromWorker = () -> {
             if (Thread.currentThread() == caller) return false;
-            // Keep the worker's result pending so the caller must handle the interrupt in Future.get.
+            // Keep the worker's result pending so the interrupt reaches the caller while it waits.
             caller.interrupt();
             try {
                 release.await();

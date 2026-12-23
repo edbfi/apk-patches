@@ -39,37 +39,33 @@ public final class GfycatPreviews {
         return post != null && isGfycat(sync, post.optString("url")) ? LINK : type;
     }
 
-    /**
-     * The type in {@code column} of the post list's row, which picks the post's holder. Only the types Sync gives a
-     * holder with an image need correcting here.
-     */
+    /** The type in {@code column} of the post list's row, which picks the post's holder. */
     public static int rowType(Links sync, Cursor row, int column) {
         int type = row.getInt(column);
-        if (type != VIDEO && type != LINK_WITH_PREVIEW) return type;
-        if (!isGfycat(sync, text(row, "raw_url"))) return type;
+        if (!showsImage(type) || !isGfycat(sync, text(row, "raw_url"))) return type;
         return linkType(sync, text(row, "preview_url"));
     }
 
     /** The type of a post read from a saved row, given its link and saved preview. */
     public static int type(Links sync, int type, String link, String preview) {
-        return mayBeGfycat(type) && isGfycat(sync, link) ? linkType(sync, preview) : type;
+        return showsImage(type) && isGfycat(sync, link) ? linkType(sync, preview) : type;
     }
 
-    /** The preview of a post read from a saved row, or null for a Gfycat post saved with one of Sync's own. */
+    /**
+     * The preview of a post read from a saved row, or null for a Gfycat post saved with one of Sync's own. A plain link
+     * may have one too: marking a post as a spoiler in Sync makes it a plain link and leaves its preview.
+     */
     public static String preview(Links sync, int type, String link, String preview) {
-        return mayBeGfycat(type) && isGfycat(sync, preview) && isGfycat(sync, link) ? null : preview;
+        return (type == LINK || showsImage(type)) && isGfycat(sync, preview) && isGfycat(sync, link) ? null : preview;
     }
 
     private static int linkType(Links sync, String preview) {
         return preview == null || preview.isEmpty() || isGfycat(sync, preview) ? LINK : LINK_WITH_PREVIEW;
     }
 
-    /**
-     * Whether Sync saves Gfycat posts with this type. Marking a post as a spoiler in Sync makes it a plain link and
-     * leaves its preview.
-     */
-    private static boolean mayBeGfycat(int type) {
-        return type == LINK || type == VIDEO || type == LINK_WITH_PREVIEW;
+    /** Whether Sync saves Gfycat posts with this type and shows them with an image. */
+    private static boolean showsImage(int type) {
+        return type == VIDEO || type == LINK_WITH_PREVIEW;
     }
 
     /**

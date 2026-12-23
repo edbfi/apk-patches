@@ -6,6 +6,7 @@ import java.io.UnsupportedEncodingException;
 import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
@@ -13,9 +14,11 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
-import java.util.concurrent.Callable;
 import java.util.concurrent.CancellationException;
+import java.util.concurrent.CompletionService;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutionException;
+import java.util.concurrent.ExecutorCompletionService;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
@@ -55,9 +58,11 @@ public final class MoreComments {
     private static final int COMMENT_LIMIT = 50;
     // Requests left in Reddit's rate-limit window that are kept for the app's own requests.
     private static final int RESERVE = 20;
+    // How often a wait for pages asks whether the app has given up.
+    private static final long CANCEL_CHECK_NANOS = TimeUnit.MILLISECONDS.toNanos(100);
 
-    // From the last comment page that had them, or null before the first.
-    private static volatile RateLimit rateLimit;
+    // By account, from its last comment page that had them.
+    private static final Map<Integer, RateLimit> RATE_LIMITS = new ConcurrentHashMap<>();
 
     private MoreComments() {}
 
@@ -167,14 +172,15 @@ public final class MoreComments {
 
     /**
      * The endpoint's answer for {@code wanted}, from comment pages on {@code origin}. {@code firstPage} is the first
-     * wanted comment's page when the app already fetched it, which costs no request, or null. Pages are fetched on the
-     * pool, so the calling thread waits no longer than {@code timeoutMs}. Throws when no comment could be loaded, and
-     * {@link CancellationException} once the app has given up.
+     * wanted comment's page when the app already fetched it, which costs no request, or null. {@code account} tells
+     * apart the credentials {@code transport} sends, as each has its own rate limit. Pages are fetched on the pool, so
+     * the calling thread waits no longer than {@code timeoutMs}. Throws when no comment could be loaded, and
+     * {@link CancellationException} soon after the app gives up.
      */
     public static JSONObject answer(Wanted wanted, String origin, String flags, JSONArray firstPage,
-            Transport transport, Canceled canceled, ExecutorService pool, long timeoutMs) throws Exception {
+            Transport transport, int account, Canceled canceled, ExecutorService pool, long timeoutMs) throws Exception {
         JSONObject first = firstPage == null ? null : focus(firstPage, wanted.ids.get(0));
-        Source reddit = new Reddit(wanted, origin, flags, firstPage != null, first, transport, canceled);
+        Source reddit = new Reddit(wanted, origin, flags, firstPage != null, first, transport, account, canceled);
         return envelope(things(wanted.link, wanted.ids, reddit, firstPage != null, pool, timeoutMs));
     }
 
@@ -215,9 +221,9 @@ public final class MoreComments {
      * without it and with no budget, nothing is sent. Comments Reddit no longer has are left out.
      * Pages are fetched on the pool, so the calling thread waits no longer than {@code timeoutMs}.
      */
-    static JSONArray things(String link, List<String> ids, final Source source, boolean firstInHand,
+    static JSONArray things(String link, List<String> ids, Source source, boolean firstInHand,
             ExecutorService pool, long timeoutMs) throws Exception {
-        long deadline = System.currentTimeMillis() + timeoutMs;
+        long deadline = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(timeoutMs);
         int budget = source.budget();
         if (budget <= 0 && !firstInHand) throw new IOException("Reddit's rate limit is used up");
         int limit = Math.max(1, Math.min(BATCH, budget));
@@ -225,71 +231,55 @@ public final class MoreComments {
         Set<String> gone = new HashSet<>();
         int sent = 0;
         String parent = null;
-        // A failure here fails the whole answer: nothing could be loaded.
-        for (String id : ids) {
-            if (sent >= limit || System.currentTimeMillis() >= deadline) break;
-            checkCanceled(source);
-            JSONObject comment = fetch(source, id, false, pool, deadline);
-            sent++;
+        // The first comment alone, as it usually tells the parent. Removed ones often come together: after one, a few at
+        // a time, leaving a request for the parent's page.
+        while (parent == null && sent < ids.size() && sent < limit && System.nanoTime() - deadline < 0) {
+            int next = sent == 0 ? 1 : Math.max(1, Math.min(THREADS, Math.min(ids.size(), limit - 1) - sent));
+            List<String> tried = ids.subList(sent, sent + next);
+            Exception failure = collect(tried, fetchAll(source, tried, false, pool, deadline), found, gone);
+            sent += next;
             // Each page tells how much of the rate limit is left.
             limit = Math.min(limit, sent + Math.max(0, source.budget()));
-            if (comment == null) {
-                gone.add(id);
-                continue;
+            for (String id : tried) {
+                if (parent == null && found.containsKey(id)) {
+                    parent = found.get(id).getJSONObject("data").getString("parent_id");
+                }
             }
-            found.put(id, comment);
-            parent = comment.getJSONObject("data").getString("parent_id");
-            break;
+            // This fails the whole answer: nothing could be loaded.
+            if (parent == null && failure != null) throw failure;
         }
+        int looked = sent;
         if (parent != null && parent.startsWith("t1_") && sent < limit && found.size() + gone.size() < ids.size()
-                && System.currentTimeMillis() < deadline) {
-            checkCanceled(source);
+                && System.nanoTime() - deadline < 0) {
             sent++;
+            List<String> above = Collections.singletonList(parent.substring(3));
+            Map<String, JSONObject> page = new HashMap<>();
+            collect(above, fetchAll(source, above, true, pool, deadline), page, new HashSet<String>());
+            // Without that page, the replies are loaded one by one instead.
             try {
-                JSONObject page = fetch(source, parent.substring(3), true, pool, deadline);
-                if (page != null) {
-                    Set<String> wanted = new HashSet<>(ids);
-                    for (JSONObject reply : replies(page)) {
+                Set<String> wanted = new HashSet<>(ids);
+                for (JSONObject comment : page.values()) {
+                    for (JSONObject reply : replies(comment)) {
                         if (!"t1".equals(reply.optString("kind"))) continue;
                         String id = reply.getJSONObject("data").optString("id");
                         if (wanted.contains(id) && !found.containsKey(id)) found.put(id, reply);
                     }
                 }
-            } catch (InterruptedException | CancellationException error) {
-                throw error;
-            } catch (Exception error) {
-                // The replies are loaded one by one instead.
+            } catch (JSONException unreadable) {
+                // As without the page.
             }
             limit = Math.min(limit, sent + Math.max(0, source.budget()));
         }
 
+        // The ones looked at above aren't asked for twice.
         List<String> rest = new ArrayList<>();
-        for (String id : ids) {
+        for (String id : ids.subList(looked, ids.size())) {
             if (sent + rest.size() >= limit) break;
             if (!found.containsKey(id) && !gone.contains(id)) rest.add(id);
         }
-        long timeLeft = deadline - System.currentTimeMillis();
-        if (!rest.isEmpty() && timeLeft > 0) {
-            checkCanceled(source);
-            List<Callable<JSONObject>> fetches = new ArrayList<>();
-            for (final String id : rest) {
-                fetches.add(() -> {
-                    checkCanceled(source);
-                    return source.comment(id, false);
-                });
-            }
-            // Pages not back by the deadline are canceled and come back in the "more" thing.
-            List<Future<JSONObject>> results = pool.invokeAll(fetches, timeLeft, TimeUnit.MILLISECONDS);
-            checkCanceled(source);
-            for (int i = 0; i < rest.size(); i++) {
-                try {
-                    JSONObject comment = results.get(i).get();
-                    if (comment == null) gone.add(rest.get(i));
-                    else found.put(rest.get(i), comment);
-                } catch (ExecutionException | CancellationException error) {
-                    // Failed, or past the deadline: left for the next tap.
-                }
-            }
+        if (!rest.isEmpty() && System.nanoTime() - deadline < 0) {
+            // Any that failed or aren't back by the deadline are left for the next tap.
+            collect(rest, fetchAll(source, rest, false, pool, deadline), found, gone);
         }
 
         JSONArray things = new JSONArray();
@@ -312,25 +302,54 @@ public final class MoreComments {
     }
 
     /**
-     * One page, waited for no later than the deadline; a page still loading then is canceled. Throws
-     * {@link CancellationException} without a request if the app gives up before a pool thread is free.
+     * Puts the comments whose {@code pages} hold them in {@code found} and the ones Reddit no longer has in {@code gone}.
+     * Returns the first failure, a TimeoutException for a page not back by the deadline, or null for none.
      */
-    private static JSONObject fetch(final Source source, final String id, final boolean parent, ExecutorService pool,
-            long deadline) throws Exception {
-        long timeLeft = deadline - System.currentTimeMillis();
-        if (timeLeft <= 0) throw new TimeoutException("No time left for comment " + id);
-        Future<JSONObject> page = pool.submit(() -> {
-            checkCanceled(source);
-            return source.comment(id, parent);
-        });
+    private static Exception collect(List<String> ids, List<Future<JSONObject>> pages, Map<String, JSONObject> found,
+            Set<String> gone) throws InterruptedException {
+        Exception failure = null;
+        for (int i = 0; i < ids.size(); i++) {
+            Exception failed;
+            try {
+                JSONObject comment = pages.get(i).get();
+                if (comment == null) gone.add(ids.get(i));
+                else found.put(ids.get(i), comment);
+                continue;
+            } catch (CancellationException error) {
+                failed = new TimeoutException("No time left for comment " + ids.get(i));
+            } catch (ExecutionException error) {
+                failed = error.getCause() instanceof Exception ? (Exception) error.getCause() : error;
+            }
+            if (failure == null) failure = failed;
+        }
+        return failure;
+    }
+
+    /**
+     * The comments' pages, in order, once all are back or the {@link System#nanoTime} deadline passes. Pages not back
+     * when the wait ends are canceled, so none waiting for a thread is sent. Throws {@link CancellationException} soon
+     * after the app gives up.
+     */
+    private static List<Future<JSONObject>> fetchAll(final Source source, List<String> ids, final boolean parent,
+            ExecutorService pool, long deadline) throws InterruptedException {
+        CompletionService<JSONObject> back = new ExecutorCompletionService<>(pool);
+        List<Future<JSONObject>> pages = new ArrayList<>();
+        for (final String id : ids) {
+            pages.add(back.submit(() -> {
+                checkCanceled(source);
+                return source.comment(id, parent);
+            }));
+        }
         try {
-            return page.get(timeLeft, TimeUnit.MILLISECONDS);
-        } catch (TimeoutException | InterruptedException error) {
-            page.cancel(true);
-            throw error;
-        } catch (ExecutionException error) {
-            Throwable cause = error.getCause();
-            throw cause instanceof Exception ? (Exception) cause : error;
+            int waiting = pages.size();
+            while (true) {
+                checkCanceled(source);
+                long timeLeft = deadline - System.nanoTime();
+                if (waiting == 0 || timeLeft <= 0) return pages;
+                if (back.poll(Math.min(timeLeft, CANCEL_CHECK_NANOS), TimeUnit.NANOSECONDS) != null) waiting--;
+            }
+        } finally {
+            for (Future<JSONObject> page : pages) page.cancel(true);
         }
     }
 
@@ -419,18 +438,20 @@ public final class MoreComments {
         private final String origin;
         private final String flags;
         private final Transport transport;
+        private final int account;
         private final Canceled canceled;
         private boolean firstInHand;
         private JSONObject first;
 
         Reddit(Wanted wanted, String origin, String flags, boolean firstInHand, JSONObject first, Transport transport,
-                Canceled canceled) {
+                int account, Canceled canceled) {
             this.wanted = wanted;
             this.origin = origin;
             this.flags = flags;
             this.firstInHand = firstInHand;
             this.first = first;
             this.transport = transport;
+            this.account = account;
             this.canceled = canceled;
         }
 
@@ -453,14 +474,14 @@ public final class MoreComments {
             Page page = transport.get(url);
             RateLimit reading = rateLimit(page.remaining, page.reset, System.currentTimeMillis());
             // Without one, the last reading stays.
-            if (reading != null) rateLimit = reading;
+            if (reading != null) RATE_LIMITS.put(account, reading);
             if (page.status != 200) throw new IOException("Reddit returned " + page.status + " for " + url);
             return focus(new JSONArray(new String(page.body, StandardCharsets.UTF_8)), id);
         }
 
         @Override
         public int budget() {
-            return MoreComments.budget(rateLimit, System.currentTimeMillis());
+            return MoreComments.budget(RATE_LIMITS.get(account), System.currentTimeMillis());
         }
     }
 }

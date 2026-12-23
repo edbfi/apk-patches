@@ -42,7 +42,7 @@ public class GfycatPreviewsTest {
             // Marked as a spoiler in Sync, which makes the post a plain link and leaves its preview.
             {3, GFYCAT, GFYCAT, 3, null, 3},
             {3, GFYCAT, POSTER, 3, null, 3},
-            {3, GFYCAT, REDDIT, 9, REDDIT, 3},
+            {3, GFYCAT, REDDIT, 3, REDDIT, 3},
             // A video, as Sync saves it without the patch.
             {4, GFYCAT, null, 3, null, 3},
             {4, GFYCAT, "", 3, "", 3},

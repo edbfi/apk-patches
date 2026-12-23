@@ -82,15 +82,14 @@ public final class CommentRequest {
     /** The endpoint's answer from the first page in {@code body} and the other pages. */
     public InputStream answer(InputStream body, String userAgent, MoreComments.Canceled canceled) throws IOException {
         if (wanted == null) return body;
-        final Thread caller = Thread.currentThread();
         Map<String, String> headers = new LinkedHashMap<>();
         headers.put("User-Agent", userAgent);
         if (token != null && !token.isEmpty()) headers.put("Authorization", "bearer " + token);
         try {
             return new ByteArrayInputStream(CommentPages.answer(Http.NETWORK, wanted, origin, null,
-                    Http.read(body, RedditApi.MAX_BYTES), headers, () -> canceled.canceled() || caller.isInterrupted()));
+                    Http.read(body, RedditApi.MAX_BYTES), headers, canceled));
         } catch (InterruptedException error) {
-            caller.interrupt();
+            Thread.currentThread().interrupt();
             throw new IOException("More comments canceled", error);
         } catch (CancellationException error) {
             throw new IOException("More comments canceled", error);

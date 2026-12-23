@@ -107,7 +107,10 @@ public final class ImageProbe implements GalleryRepair.Probe {
                 startedNanos = now;
             }
             try {
-                if (now - startedNanos > limitNanos) throw new IOException("No time left to look up " + url);
+                if (now - startedNanos > limitNanos) {
+                    Log.w(TAG, "Gallery search ran out of time at " + url);
+                    throw new IOException("No time left to look up " + url);
+                }
                 return ImageProbe.this.exists(url);
             } catch (IOException error) {
                 failed = true;
