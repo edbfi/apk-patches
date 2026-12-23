@@ -182,6 +182,7 @@ public class MoreCommentsTest {
         List<String> rows = rows(MoreComments.things(LINK, ids(4), pages, POOL, TIMEOUT));
 
         assertEquals(Arrays.asList("c1 under t3_post", "c3 under t3_post", "more c2 under t3_post"), rows);
+        assertEquals(1, Collections.frequency(pages.requested, "c2"));
     }
 
     @Test
@@ -326,13 +327,15 @@ public class MoreCommentsTest {
     public void afterAGoneFirstCommentAFewAtOnceTellTheParent() throws Exception {
         Pages pages = new Pages().with(comment("p", LINK, comment("a", "t1_p"), comment("b", "t1_p"), comment("c", "t1_p")));
         List<String> ids = Arrays.asList("gone", "a", "gone1", "gone2", "b", "c");
+        // Enough for these and the parent's page, but not for four at once.
+        pages.budget = 5;
 
         List<String> rows = rows(MoreComments.things(LINK, ids, pages, POOL, TIMEOUT));
 
         assertEquals(Arrays.asList("a under t1_p", "b under t1_p", "c under t1_p"), rows);
         assertEquals("gone", pages.requested.get(0));
-        assertEquals(new HashSet<>(Arrays.asList("a", "gone1", "gone2", "b")), new HashSet<>(pages.requested.subList(1, 5)));
-        assertEquals(Arrays.asList("p (parent)"), pages.requested.subList(5, pages.requested.size()));
+        assertEquals(new HashSet<>(Arrays.asList("a", "gone1", "gone2")), new HashSet<>(pages.requested.subList(1, 4)));
+        assertEquals(Arrays.asList("p (parent)"), pages.requested.subList(4, pages.requested.size()));
     }
 
     @Test
@@ -484,21 +487,21 @@ public class MoreCommentsTest {
 
     @Test
     public void readsRedditsRateLimitHeaders() {
-        MoreComments.RateLimit reading = MoreComments.rateLimit(ACCOUNT, "299.0", "120", 1_000);
+        MoreComments.RateLimit reading = MoreComments.rateLimit("299.0", "120", 1_000);
         assertEquals(299, reading.remaining);
         assertEquals(121_000, reading.windowEnd);
-        assertNull(MoreComments.rateLimit(ACCOUNT, null, "120", 1_000));
-        assertNull(MoreComments.rateLimit(ACCOUNT, "299", null, 1_000));
-        assertNull(MoreComments.rateLimit(ACCOUNT, "many", "120", 1_000));
+        assertNull(MoreComments.rateLimit(null, "120", 1_000));
+        assertNull(MoreComments.rateLimit("299", null, 1_000));
+        assertNull(MoreComments.rateLimit("many", "120", 1_000));
     }
 
     @Test
     public void theBudgetKeepsTheReserveUntilTheWindowEnds() {
-        MoreComments.RateLimit reading = MoreComments.rateLimit(ACCOUNT, "25", "60", 0);
-        assertEquals(MoreComments.BATCH, MoreComments.budget(null, ACCOUNT, 0));
-        assertEquals(5, MoreComments.budget(reading, ACCOUNT, 59_999));
-        assertEquals(-5, MoreComments.budget(MoreComments.rateLimit(ACCOUNT, "15", "60", 0), ACCOUNT, 1_000));
-        assertEquals(MoreComments.BATCH, MoreComments.budget(reading, ACCOUNT, 60_000));
+        MoreComments.RateLimit reading = MoreComments.rateLimit("25", "60", 0);
+        assertEquals(MoreComments.BATCH, MoreComments.budget(null, 0));
+        assertEquals(5, MoreComments.budget(reading, 59_999));
+        assertEquals(-5, MoreComments.budget(MoreComments.rateLimit("15", "60", 0), 1_000));
+        assertEquals(MoreComments.BATCH, MoreComments.budget(reading, 60_000));
     }
 
     @Test
@@ -636,7 +639,7 @@ public class MoreCommentsTest {
         };
         int low = ACCOUNT + 1;
         int other = ACCOUNT + 2;
-        for (int account : new int[] {low, low, other}) {
+        for (int account : new int[] {low, low, other, low}) {
             try {
                 MoreComments.answer(MoreComments.wanted(appForm("a")), "https://oauth.reddit.com", null, null, usedUp,
                         account, () -> false, POOL, TIMEOUT);
@@ -644,7 +647,7 @@ public class MoreCommentsTest {
                 assertEquals(low, account);
             }
         }
-        // The low account's second answer sent nothing.
+        // The low account's later answers sent nothing, also once another account had a reading.
         assertEquals(2, urls.size());
     }
 

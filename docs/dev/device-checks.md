@@ -195,7 +195,7 @@ Expand nested, sibling and top-level “more” rows in a large thread. **Logged
 Only `/comments/<post>/_/<id>.json` pages load, never `morechildren`. Failed rows remain tappable.
 Hold every page but the first, tap a large top-level row (Sync loads the last one on scrolling to it) and leave the
 post. No further pages are requested.
-Answer a page after the first with `X-Ratelimit-Remaining: 0`. The next row sends nothing and stays (in rif, only its
+Answer every page after the first with `X-Ratelimit-Remaining: 0`. The next row sends nothing and stays (in rif, only its
 first comment loads). After switching to another account or logging out, rows load in full.
 
 ### `MarkdownLinks` · rif · proxy

@@ -16,6 +16,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.CancellationException;
 import java.util.concurrent.CompletionService;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorCompletionService;
 import java.util.concurrent.ExecutorService;
@@ -60,19 +61,17 @@ public final class MoreComments {
     // How often a wait for pages asks whether the app has given up.
     private static final long CANCEL_CHECK_NANOS = TimeUnit.MILLISECONDS.toNanos(100);
 
-    // From the last comment page that had them, or null before the first.
-    private static volatile RateLimit rateLimit;
+    // By account, from its last comment page that had them.
+    private static final Map<Integer, RateLimit> RATE_LIMITS = new ConcurrentHashMap<>();
 
     private MoreComments() {}
 
-    /** The account a page was requested as, Reddit's X-Ratelimit-Remaining for it and the time its window ends. */
+    /** Reddit's X-Ratelimit-Remaining and the time its window ends. */
     static final class RateLimit {
-        final int account;
         final int remaining;
         final long windowEnd;
 
-        RateLimit(int account, int remaining, long windowEnd) {
-            this.account = account;
+        RateLimit(int remaining, long windowEnd) {
             this.remaining = remaining;
             this.windowEnd = windowEnd;
         }
@@ -191,21 +190,17 @@ public final class MoreComments {
                 .put("data", new JSONObject().put("things", things)));
     }
 
-    /**
-     * Requests {@code account} may still send: all of a batch with no current reading of its own, else what's left above
-     * the reserve.
-     */
-    static int budget(RateLimit last, int account, long now) {
-        if (last == null || last.account != account || now >= last.windowEnd) return BATCH;
+    /** Requests that may still be sent: all of a batch with no current reading, else what's left above the reserve. */
+    static int budget(RateLimit last, long now) {
+        if (last == null || now >= last.windowEnd) return BATCH;
         return last.remaining - RESERVE;
     }
 
     /** Reddit's rate-limit headers read at {@code now}, or null if either is missing or not a number. */
-    static RateLimit rateLimit(int account, String remaining, String reset, long now) {
+    static RateLimit rateLimit(String remaining, String reset, long now) {
         if (remaining == null || reset == null) return null;
         try {
-            return new RateLimit(account, (int) Double.parseDouble(remaining),
-                    now + (long) (Double.parseDouble(reset) * 1000));
+            return new RateLimit((int) Double.parseDouble(remaining), now + (long) (Double.parseDouble(reset) * 1000));
         } catch (NumberFormatException error) {
             return null;
         }
@@ -477,16 +472,16 @@ public final class MoreComments {
             }
             String url = pageUrl(origin, flags, wanted.post, id, parent, wanted.sort);
             Page page = transport.get(url);
-            RateLimit reading = rateLimit(account, page.remaining, page.reset, System.currentTimeMillis());
+            RateLimit reading = rateLimit(page.remaining, page.reset, System.currentTimeMillis());
             // Without one, the last reading stays.
-            if (reading != null) rateLimit = reading;
+            if (reading != null) RATE_LIMITS.put(account, reading);
             if (page.status != 200) throw new IOException("Reddit returned " + page.status + " for " + url);
             return focus(new JSONArray(new String(page.body, StandardCharsets.UTF_8)), id);
         }
 
         @Override
         public int budget() {
-            return MoreComments.budget(rateLimit, account, System.currentTimeMillis());
+            return MoreComments.budget(RATE_LIMITS.get(account), System.currentTimeMillis());
         }
     }
 }
