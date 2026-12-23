@@ -20,22 +20,22 @@ import app.reseam.patch.points
 import app.reseam.patch.reserveLocal
 import app.reseam.patch.types.NewField
 
-// The comment-sort enum is obfuscated in 5.6.22. Both signatures below take that same enum.
-private const val COMMENT_SORT = "n2.q"
 private const val URI = "android.net.Uri"
 private const val INPUT_STREAM = "java.io.InputStream"
 
 private val requestArguments = method("morechildren request arguments") {
     strings("link_id", "api_type", "children", "sort")
     returns("java.util.ArrayList")
-    params("com.andrewshu.android.reddit.things.objects.ThreadThing", Type.String, "[Ljava/lang/String;", COMMENT_SORT)
+    paramCount(4)
+    param(0, "com.andrewshu.android.reddit.things.objects.ThreadThing")
+    param(1, Type.String)
+    param(2, "[Ljava/lang/String;")
 }
 
 private val requestConstructor = method("morechildren loader constructor") {
     name("<init>")
     calls(requestArguments)
-    params("android.app.Activity", "com.andrewshu.android.reddit.things.objects.CommentThing",
-        "com.andrewshu.android.reddit.things.objects.ThreadThing", COMMENT_SORT)
+    paramCount(4)
 }
 
 // The loader's call of its request superclass's constructor with the endpoint and the form.

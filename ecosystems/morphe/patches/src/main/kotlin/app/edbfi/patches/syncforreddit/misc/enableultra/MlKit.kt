@@ -5,14 +5,17 @@ import app.edbfi.behaviour.syncforreddit.ultra.MlKitSheetsCall
 import app.edbfi.behaviour.syncforreddit.ultra.TranslationCredit
 import app.edbfi.patches.shared.Edit
 import app.edbfi.patches.shared.addToClass
+import app.edbfi.patches.shared.callee
 import app.edbfi.patches.shared.fillStandIn
 import app.edbfi.patches.shared.insert
 import app.edbfi.patches.shared.isCallTo
 import app.edbfi.patches.shared.localRegisters
 import app.edbfi.patches.shared.newMethod
+import app.edbfi.patches.shared.one
 import app.edbfi.patches.shared.parameterList
 import app.edbfi.patches.shared.prototype
 import app.edbfi.patches.shared.remove
+import app.edbfi.patches.shared.replaceBody
 import app.edbfi.patches.shared.rewriteStrings
 import app.edbfi.patches.shared.smali
 import app.edbfi.patches.shared.string
@@ -21,6 +24,7 @@ import app.edbfi.patches.syncforreddit.misc.extension.EXTENSION
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.util.getMutableMethod
 import app.morphe.patcher.util.getReference
 import app.morphe.patcher.util.matchSingle
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
@@ -134,27 +138,7 @@ private fun languageDetectionEdits(
     val init = constructors.singleOrNull() ?: throw PatchException("$listener has no constructor taking the sheet and the text")
     if (FRAGMENT !in superclasses(sheet)) throw PatchException("$sheet isn't a fragment")
 
-    // `static void edbfiDetectionFailed(sheet, failure)` on the failure listener.
-    val helper = newMethod(
-        failed.definingClass,
-        "edbfiDetectionFailed",
-        listOf(sheet, EXCEPTION),
-        "V",
-        AccessFlags.STATIC.value,
-        locals = 3,
-        """
-            invoke-virtual { p0 }, ${view.smali()}
-            move-result-object v0
-            new-instance v1, $listener
-            const-string v2, ""
-            invoke-direct { v1, p0, v2 }, ${init.smali()}
-            invoke-static { p0, v0, v1, p1 }, $ML_KIT->languageDetectionFailed(Ljava/lang/Object;Landroid/view/View;$ON_SUCCESS$EXCEPTION)V
-            return-void
-        """,
-    )
-
     return listOf(
-        helper.addToClass(),
         detected.insert(
             notice,
             """
@@ -172,14 +156,18 @@ private fun languageDetectionEdits(
             locals = 0,
             "picker" to notice + 2,
         ),
-        failed.insert(
-            0,
+        failed.replaceBody(
             """
                 iget-object v0, p0, ${sheetField.smali()}
-                invoke-static { v0, p1 }, ${helper.smali()}
+                invoke-virtual { v0 }, ${view.smali()}
+                move-result-object v1
+                new-instance v2, $listener
+                const-string v3, ""
+                invoke-direct { v2, v0, v3 }, ${init.smali()}
+                invoke-static { v0, v1, v2, p1 }, $ML_KIT->languageDetectionFailed(Ljava/lang/Object;Landroid/view/View;$ON_SUCCESS$EXCEPTION)V
                 return-void
             """,
-            locals = 1,
+            locals = 4,
         ),
     )
 }
@@ -240,10 +228,10 @@ private fun translateAllEdit(): Edit {
 
 /**
  * Extract text's sheet loads the image with Glide into a target that only handles success, recognizes its text and
- * shows it, or closes with a message. Each step now does nothing once the sheet is no longer live: dismissed, or
+ * shows it, or closes with a message. A result now does nothing once the sheet is no longer live: dismissed, or
  * recreated by a rotation, when closing it crashed. Every close, on a failure or no text found, goes through the
- * extension once the sheet has settled: an image Glide holds in memory is recognized while the sheet still slides in,
- * when closing it left it spinning.
+ * extension, which waits until the sheet has settled: an image Glide holds in memory is recognized while the sheet still
+ * slides in, when closing it left it spinning.
  */
 private fun extractTextEdits(
     isLive: MethodReference,
@@ -261,38 +249,11 @@ private fun extractTextEdits(
     val failedSheet = instanceField(failed.definingClass) { it.type == sheet }
     val succeededSheet = instanceField(succeeded.definingClass) { it.type == sheet }
 
-    // `close(sheet, message)`: Sync's toast, then dismissing the sheet.
-    val code = failed.instructions
-    val notice = code.indices.singleOrNull { code[it].string == EXTRACTION_FAILED }
-        ?: throw PatchException("Expected one \"$EXTRACTION_FAILED\" in ${failed.definingClass}->${failed.name}")
-    val closeCall = code.getOrNull(notice + 1)
-    val close = closeCall?.getReference<MethodReference>()
-    if (closeCall?.opcode != Opcode.INVOKE_STATIC || (closeCall as FiveRegisterInstruction).registerCount != 2 ||
-        closeCall.registerD != (code[notice] as OneRegisterInstruction).registerA || close?.definingClass != sheet ||
-        close.prototype != "($sheet$STRING)V"
-    ) {
-        throw PatchException("${failed.definingClass}->${failed.name} doesn't close the sheet with \"$EXTRACTION_FAILED\"")
-    }
-    // `close` is the sheet's package-private accessor to its private close, which the extension, in another package,
-    // can't call: it calls what that close does, Sync's toast and then the sheet's dismiss, both public.
-    val (toast, dismiss) = closeCalls(sheet, close)
-
-    // `close(sheet, "No text found")`: the message is in one register, the sheet in another, and the call returns.
-    val found = succeeded.instructions
-    val noText = found.indices.singleOrNull { found[it].string == NO_TEXT }
-        ?: throw PatchException("Expected one \"$NO_TEXT\" in ${succeeded.definingClass}->${succeeded.name}")
-    val noTextCall = found.getOrNull(noText + 1) as? FiveRegisterInstruction
-    if (noTextCall == null || found[noText + 1].opcode != Opcode.INVOKE_STATIC || noTextCall.registerCount != 2 ||
-        noTextCall.registerD != (found[noText] as OneRegisterInstruction).registerA || noTextCall.registerC == noTextCall.registerD ||
-        found[noText + 1].getReference<MethodReference>() != close
-    ) {
-        throw PatchException("${succeeded.definingClass}->${succeeded.name} doesn't close the sheet with \"$NO_TEXT\"")
-    }
-    val noTextSheet = noTextCall.registerC
-    val noTextMessage = noTextCall.registerD
-    // The added code returns, so it may overwrite any other register.
-    val noTextView = (0 until (succeeded.implementation?.registerCount ?: 0)).firstOrNull { it != noTextSheet && it != noTextMessage && it < 16 }
-        ?: throw PatchException("${succeeded.definingClass}->${succeeded.name} has no register for the sheet's view")
+    // Both listeners close the sheet with `close(sheet, message)`, its static accessor to its private close.
+    val accessor = listOf(failed, succeeded).map { listener ->
+        listener.callee("close of $sheet", Opcode.INVOKE_STATIC) { it.definingClass == sheet && it.prototype == "($sheet$STRING)V" }
+    }.distinct().one("close of $sheet for a failure and for no text")
+    val (close, toast, dismiss) = closeCalls(sheet, accessor)
 
     // The Glide target the sheet loads its image into: the one class it creates that extends Glide's BaseTarget.
     val loadFailed = GlideLoadFailedFingerprint.matchSingle().originalMethod
@@ -342,31 +303,24 @@ private fun extractTextEdits(
             """,
             locals = 1,
         ),
-        succeeded.insert(
-            noText + 1,
+        close.replaceBody(
             """
-                invoke-virtual { v$noTextSheet }, ${view.smali()}
-                move-result-object v$noTextView
-                invoke-static { v$noTextSheet, v$noTextView, v$noTextMessage }, $ML_KIT->closeExtractText(Ljava/lang/Object;Landroid/view/View;$STRING)V
-                return-void
-            """,
-        ),
-        failed.insert(
-            0,
-            """
-                iget-object v0, p0, ${failedSheet.smali()}
-                invoke-virtual { v0 }, ${isLive.smali()}
-                move-result p0
-                if-eqz p0, :gone
-                invoke-static { p1 }, $ML_KIT->textRecognitionFailed($EXCEPTION)$STRING
-                move-result-object p1
-                invoke-virtual { v0 }, ${view.smali()}
-                move-result-object p0
-                invoke-static { v0, p0, p1 }, $ML_KIT->closeExtractText(Ljava/lang/Object;Landroid/view/View;$STRING)V
-                :gone
+                invoke-virtual { p0 }, ${view.smali()}
+                move-result-object v0
+                invoke-static { p0, v0, p1 }, $ML_KIT->closeExtractText(Ljava/lang/Object;Landroid/view/View;$STRING)V
                 return-void
             """,
             locals = 1,
+        ),
+        failed.replaceBody(
+            """
+                iget-object v0, p0, ${failedSheet.smali()}
+                invoke-static { p1 }, $ML_KIT->textRecognitionFailed($EXCEPTION)$STRING
+                move-result-object v1
+                invoke-static { v0, v1 }, ${accessor.smali()}
+                return-void
+            """,
+            locals = 2,
         ),
         newMethod(
             target,
@@ -377,14 +331,8 @@ private fun extractTextEdits(
             locals = 2,
             """
                 iget-object v0, p0, ${targetSheet.smali()}
-                invoke-virtual { v0 }, ${isLive.smali()}
-                move-result v1
-                if-eqz v1, :gone
-                invoke-virtual { v0 }, ${view.smali()}
-                move-result-object v1
-                const-string p1, "$EXTRACTION_FAILED"
-                invoke-static { v0, v1, p1 }, $ML_KIT->closeExtractText(Ljava/lang/Object;Landroid/view/View;$STRING)V
-                :gone
+                const-string v1, "$EXTRACTION_FAILED"
+                invoke-static { v0, v1 }, ${accessor.smali()}
                 return-void
             """,
         ).addToClass(),
@@ -392,37 +340,34 @@ private fun extractTextEdits(
 }
 
 /**
- * The toast and the dismiss that Extract text's [sheet] closes with, through its static accessor [close] to its private
- * close: `close(message)` shows the message with a public static toast, then dismisses the sheet with a public method.
+ * The private close of Extract text's [sheet], behind its static [accessor], and the two calls that are all it does: a
+ * public static toast of the message, then the sheet's public dismiss. The extension makes both itself once the sheet has
+ * settled.
  */
 private fun closeCalls(
     sheet: String,
-    close: MethodReference,
-): Pair<MethodReference, MethodReference> {
-    fun body(reference: MethodReference?) = classDefByOrNull(sheet)?.methods?.singleOrNull {
-        isCallTo(reference, it)
-    }?.implementation?.instructions?.toList().orEmpty()
+    accessor: MethodReference,
+): Triple<MutableMethod, MethodReference, MethodReference> {
+    fun method(reference: MethodReference?) = classDefByOrNull(reference?.definingClass ?: "")?.methods?.singleOrNull { isCallTo(reference, it) }
     fun isPublic(
         reference: MethodReference,
         static: Boolean,
     ): Boolean {
-        val owner = classDefByOrNull(reference.definingClass) ?: return false
-        val method = owner.methods.singleOrNull { isCallTo(reference, it) } ?: return false
-        return AccessFlags.PUBLIC.isSet(owner.accessFlags) && AccessFlags.PUBLIC.isSet(method.accessFlags) && AccessFlags.STATIC.isSet(method.accessFlags) == static
+        val flags = method(reference)?.accessFlags ?: return false
+        return AccessFlags.PUBLIC.isSet(classDefByOrNull(reference.definingClass)!!.accessFlags) && AccessFlags.PUBLIC.isSet(flags) && AccessFlags.STATIC.isSet(flags) == static
     }
-    val accessor = body(close)
-    val closeTarget = accessor.firstOrNull()?.takeIf { it.opcode == Opcode.INVOKE_DIRECT && accessor.size == 2 }?.getReference<MethodReference>()
-    val code = body(closeTarget)
-    val toast = code.getOrNull(0)?.takeIf { it.opcode == Opcode.INVOKE_STATIC }?.getReference<MethodReference>()
-    val dismiss = code.getOrNull(1)?.takeIf { it.opcode == Opcode.INVOKE_VIRTUAL }?.getReference<MethodReference>()
-    if (closeTarget?.definingClass != sheet || code.size != 3 || code[2].opcode != Opcode.RETURN_VOID ||
-        toast == null || toast.prototype != "($STRING)V" || !isPublic(toast, static = true) ||
-        dismiss == null || dismiss.prototype != "()V" || !isPublic(dismiss, static = false) ||
-        dismiss.definingClass !in superclasses(sheet)
+    val reach = method(accessor)?.implementation?.instructions?.toList().orEmpty()
+    val close = method(reach.firstOrNull()?.takeIf { it.opcode == Opcode.INVOKE_DIRECT && reach.size == 2 }?.getReference<MethodReference>())
+    val code = close?.implementation?.instructions?.toList().orEmpty()
+    val toast = code.getOrNull(0)?.getReference<MethodReference>()
+    val dismiss = code.getOrNull(1)?.getReference<MethodReference>()
+    if (close?.definingClass != sheet || code.map { it.opcode } != listOf(Opcode.INVOKE_STATIC, Opcode.INVOKE_VIRTUAL, Opcode.RETURN_VOID) ||
+        toast?.prototype != "($STRING)V" || !isPublic(toast, static = true) ||
+        dismiss?.prototype != "()V" || !isPublic(dismiss, static = false) || dismiss.definingClass !in superclasses(sheet)
     ) {
-        throw PatchException("$sheet doesn't close with a public toast and dismiss through ${close.name}")
+        throw PatchException("$sheet doesn't close with a public toast and dismiss through ${accessor.name}")
     }
-    return toast to dismiss
+    return Triple(close.getMutableMethod(), toast, dismiss)
 }
 
 /** The `const-string` of [literal] in [method] and its register, which the next instruction passes to a toast. */
@@ -431,8 +376,7 @@ private fun toastOf(
     literal: String,
 ): Pair<Int, Int> {
     val code = method.instructions
-    val notice = code.indices.singleOrNull { code[it].string == literal }
-        ?: throw PatchException("Expected one \"$literal\" in ${method.definingClass}->${method.name}")
+    val notice = code.indices.filter { code[it].string == literal }.one("\"$literal\" in ${method.definingClass}->${method.name}")
     val register = (code[notice] as OneRegisterInstruction).registerA
     val call = code.getOrNull(notice + 1)
     val toast = call?.getReference<MethodReference>()
@@ -450,7 +394,7 @@ private fun instanceField(
     matches: (Field) -> Boolean,
 ): Field {
     val fields = (classDefByOrNull(type)?.fields?.toList() ?: emptyList()).filter { !AccessFlags.STATIC.isSet(it.accessFlags) && matches(it) }
-    return fields.singleOrNull() ?: throw PatchException("Expected one such field in $type, found ${fields.size}")
+    return fields.one("such field in $type")
 }
 
 /** [type] and its superclasses, nearest first, as far as the app holds them. */

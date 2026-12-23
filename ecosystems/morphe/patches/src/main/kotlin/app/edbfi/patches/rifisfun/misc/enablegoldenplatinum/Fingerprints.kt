@@ -3,6 +3,7 @@ package app.edbfi.patches.rifisfun.misc.enablegoldenplatinum
 
 import app.edbfi.patches.shared.hasFlags
 import app.edbfi.patches.shared.isCallTo
+import app.edbfi.patches.shared.one
 import app.edbfi.patches.shared.prototype
 import app.edbfi.patches.shared.string
 import app.morphe.patcher.Fingerprint
@@ -45,7 +46,7 @@ internal fun settingGetter(key: String): Method {
         } ?: return@mapNotNull null
         method to setter
     }
-    val (reader, setter) = readers.singleOrNull() ?: throw PatchException("Expected one method that reads the setting $key, found ${readers.size}")
+    val (reader, setter) = readers.one("method that reads the setting $key")
     val settings = classDefByOrNull(reader.definingClass) ?: throw PatchException("No class ${reader.definingClass}")
     val setterCode = settings.methods.singleOrNull { isCallTo(setter, it) }?.implementation?.instructions?.toList()
     val field = setterCode?.takeIf { c -> c.map { it.opcode } == listOf(Opcode.IPUT_BOOLEAN, Opcode.RETURN_VOID) }?.get(0)?.getReference<FieldReference>()
@@ -55,7 +56,7 @@ internal fun settingGetter(key: String): Method {
         method.prototype == "()Z" && !AccessFlags.STATIC.isSet(method.accessFlags) &&
             getter?.map { it.opcode } == listOf(Opcode.IGET_BOOLEAN, Opcode.RETURN) && getter[0].getReference<FieldReference>() == field
     }
-    val getter = getters.singleOrNull() ?: throw PatchException("Expected one getter of $key, found ${getters.size}")
+    val getter = getters.one("getter of $key")
     return getter
 }
 
@@ -153,7 +154,7 @@ internal fun builtWithAdsChecks(): List<Pair<MutableMethod, Int>> = BuiltWithAds
             val reference = code[it].getReference<MethodReference>()
             reference?.definingClass == "Landroid/content/res/Resources;" && reference.name == "getBoolean"
         }
-        val read = reads.singleOrNull() ?: throw PatchException("Expected one built_with_ads read in ${method.definingClass}->${method.name}, found ${reads.size}")
+        val read = reads.one("built_with_ads read in ${method.definingClass}->${method.name}")
         if (code.getOrNull(read + 1)?.opcode != Opcode.MOVE_RESULT) throw PatchException("${method.definingClass}->${method.name} drops built_with_ads")
         method to read + 1
     }

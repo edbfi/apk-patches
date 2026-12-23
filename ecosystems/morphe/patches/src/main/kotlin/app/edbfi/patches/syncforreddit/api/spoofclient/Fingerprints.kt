@@ -20,17 +20,13 @@ internal const val AUTHORIZE_PREFIX = "${SSL_API}authorize.compact?"
 /** Whether the method loads a string literal that [predicate] accepts. */
 private fun Method.holdsString(predicate: (String) -> Boolean) = implementation?.instructions?.any { it.string?.let(predicate) == true } == true
 
-/** A public static `()String` of `OAuthLoginHelper` holding [string]. */
-internal open class LoginHelperStringFingerprint(string: String) :
-    Fingerprint(
-        returnType = "Ljava/lang/String;",
-        parameters = listOf(),
-        strings = listOf(string),
-        custom = declaredIn("OAuthLoginHelper.java") { it.hasFlags(AccessFlags.PUBLIC, AccessFlags.STATIC) },
-    )
-
 /** `OAuthLoginHelper` returns the redirect URI used by the authorize URL, the WebView catch and the token exchange. */
-internal object RedirectUriFingerprint : LoginHelperStringFingerprint("http://redditsync/auth")
+internal object RedirectUriFingerprint : Fingerprint(
+    returnType = "Ljava/lang/String;",
+    parameters = listOf(),
+    strings = listOf("http://redditsync/auth"),
+    custom = declaredIn("OAuthLoginHelper.java") { it.hasFlags(AccessFlags.PUBLIC, AccessFlags.STATIC) },
+)
 
 /** `OAuthLoginHelper` checks whether a URL the login WebView loads is the redirect URI: whether it starts with it. */
 internal object RedirectCheckFingerprint : Fingerprint(
@@ -61,8 +57,11 @@ internal object CodeExchangeFingerprint : Fingerprint(
     custom = declaredIn("OAuthAccessTokenRequest.java"),
 )
 
-/** `OAuthLoginHelper` builds the Basic authorization header every token request sends. */
-internal object BasicAuthFingerprint : LoginHelperStringFingerprint("Basic ")
+/** `OAuthLoginHelper` builds the Basic authorization header every token request sends: apart from OkHttp, nothing else makes one. */
+internal object BasicAuthFingerprint : Fingerprint(
+    strings = listOf("Basic "),
+    custom = { _, owner -> !owner.type.startsWith("Lokhttp3/") },
+)
 
 /** `OAuthLoginHelper` builds the authorize URL that carries the client ID. */
 internal object AuthorizeUrlFingerprint : Fingerprint(

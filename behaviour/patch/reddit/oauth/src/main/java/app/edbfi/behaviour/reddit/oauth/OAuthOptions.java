@@ -90,13 +90,8 @@ public final class OAuthOptions {
         if (problems.length() > 0) throw new IllegalArgumentException(problems.toString());
     }
 
-    /** The Basic credentials of an installed app's client, which has no secret: {@code <id>:} in Base64. */
-    public static String basicCredentials(String clientId) {
-        return Base64.getEncoder().encodeToString((clientId + ":").getBytes(StandardCharsets.US_ASCII));
-    }
-
-    /** The {@code Authorization} header of the client's token requests. */
+    /** The {@code Authorization} header of the token requests of an installed app's client, which has no secret. */
     public static String basicAuthorization(String clientId) {
-        return "Basic " + basicCredentials(clientId);
+        return "Basic " + Base64.getEncoder().encodeToString((clientId + ":").getBytes(StandardCharsets.US_ASCII));
     }
 }

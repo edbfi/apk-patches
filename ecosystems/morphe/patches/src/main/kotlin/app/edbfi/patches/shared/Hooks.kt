@@ -151,6 +151,27 @@ internal fun MutableMethod.checkNoBranchTo(index: Int) {
     if (placeOf(index).labels.isNotEmpty()) throw PatchException("A branch lands on instruction $index of $definingClass->$name")
 }
 
+/**
+ * Gives the method a new body, [code], which must [assemble], with [locals] registers before its parameters. Only for a
+ * method no other patch changes, as their edits would go with the old body: this refuses one whose code already calls our
+ * extension or changed since this edit was prepared, but can't see an earlier rewrite of a string or an early return.
+ */
+internal fun MutableMethod.replaceBody(
+    code: String,
+    locals: Int = 0,
+): Edit {
+    val changed = PatchException("Another patch changes $definingClass->$name")
+    val stock = instructions.toList()
+    if (stock.any { it.getReference<MethodReference>()?.definingClass?.startsWith("Lapp/edbfi/") == true }) throw changed
+    val body = newMethod(definingClass, name, parameterTypes.map { it.toString() }, returnType, accessFlags, locals, code).implementation
+    val replacement = ImmutableMethod(definingClass, name, parameters, returnType, accessFlags, annotations, hiddenApiRestrictions, body).toMutable()
+    return Edit {
+        val current = mutableClassDefBy(definingClass).methods.singleOrNull { it == this }?.instructions
+        if (current?.size != stock.size || current.zip(stock).any { (now, before) -> now !== before }) throw changed
+        replacement.putInClass()
+    }
+}
+
 /** A method for the class [type], of [code], which must [assemble], with [locals] registers before its parameters. */
 internal fun newMethod(
     type: String,

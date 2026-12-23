@@ -3,14 +3,14 @@ package app.edbfi.patches.syncforreddit.api.spoofclient
 
 import app.edbfi.behaviour.reddit.oauth.OAuthOptions
 import app.edbfi.patches.shared.Edit
-import app.edbfi.patches.shared.checkKeeps
-import app.edbfi.patches.shared.ignoreInvalidResponses
+import app.edbfi.patches.shared.callee
+import app.edbfi.patches.shared.fillStandIn
 import app.edbfi.patches.shared.insert
 import app.edbfi.patches.shared.isCallTo
+import app.edbfi.patches.shared.one
 import app.edbfi.patches.shared.parameterList
 import app.edbfi.patches.shared.prototype
-import app.edbfi.patches.shared.queryParameterRead
-import app.edbfi.patches.shared.resultOfOneCall
+import app.edbfi.patches.shared.replaceBody
 import app.edbfi.patches.shared.returnEarlyEdit
 import app.edbfi.patches.shared.rewriteStrings
 import app.edbfi.patches.shared.smali
@@ -73,11 +73,21 @@ val spoofClientPatch =
             val basic = OAuthOptions.basicAuthorization(id)
 
             val redirectMethod = RedirectUriFingerprint.matchSingle().method
-            // The login WebView's callback: Reddit's answer at the redirect URI's address only, and an error only with
-            // the login's state.
+            // The login WebView's callback takes Reddit's answer at the redirect URI's address only.
             val redirectCheck = RedirectCheckFingerprint.matchSingle().method
-            val checkRedirect = redirectCheck.matchEndpoint(redirectMethod)
-            val checkCallback = LoginCallbackFingerprint.matchSingle().method.checkCallback(redirectCheck, redirectMethod.definingClass)
+            val checkRedirect = redirectCheck.replaceBody(
+                """
+                    invoke-static { }, ${redirectMethod.smali()}
+                    move-result-object v0
+                    invoke-static { p0, v0 }, $SPOOF->matchesEndpoint(Ljava/lang/String;Ljava/lang/String;)Z
+                    move-result p0
+                    return p0
+                """,
+                locals = 1,
+            )
+            val callback = LoginCallbackFingerprint.matchSingle().method
+            callback.callee("redirect URI check", Opcode.INVOKE_STATIC) { isCallTo(it, redirectCheck) }
+            val ignoreForged = callback.ignoreForgedAnswers(redirectMethod, redirectMethod.definingClass)
 
             val edits =
                 listOf(
@@ -86,7 +96,7 @@ val spoofClientPatch =
                     redirectMethod.returnEarlyEdit(redirectUri!!),
                     BasicAuthFingerprint.matchSingle().method.returnEarlyEdit(basic),
                     UserAgentFingerprint.matchSingle().method.returnEarlyEdit(OAuthOptions.userAgent(userAgent!!)),
-                ) + checkCallback
+                ) + ignoreForged
 
             // The client ID is a literal in the authorize URL; the redirect URI is appended from the method above.
             val withClientId = AuthorizeUrlFingerprint.matchSingle().method.rewriteStrings { it.withClientId(id) }.expect(1, "authorize URL")
@@ -107,58 +117,37 @@ private fun String.withClientId(id: String) = if (startsWith(AUTHORIZE_PREFIX)) 
 private fun String.onWwwApi() = if (startsWith(SSL_API)) WWW_API + removePrefix(SSL_API) else null
 
 /**
- * Replaces the redirect check's body, a prefix check, with SpoofClient.matchesEndpoint of the URL and the redirect URI
- * that [redirect] returns.
+ * Makes the login WebView's callback stay on the page when [redirect], the redirect URI's method, and SpoofClient say a
+ * navigation can't be this login's answer. [helper] is `OAuthLoginHelper`, which holds the login's state.
  */
-private fun MutableMethod.matchEndpoint(redirect: MutableMethod): Edit = insert(
-    0,
-    """
-        invoke-static { }, ${redirect.smali()}
-        move-result-object v0
-        invoke-static { p0, v0 }, $SPOOF->matchesEndpoint(Ljava/lang/String;Ljava/lang/String;)Z
-        move-result v0
-        return v0
-    """,
-    locals = 1,
-)
-
-/**
- * Makes the login WebView's callback ignore a navigation to the redirect URI that isn't Reddit's answer, and an error
- * whose state isn't the login's. A code with another state still gets Sync's own error. [helper] is
- * `OAuthLoginHelper`, which holds the login's state and [redirectCheck].
- */
-private fun MutableMethod.checkCallback(
-    redirectCheck: MutableMethod,
+private fun MutableMethod.ignoreForgedAnswers(
+    redirect: MethodReference,
     helper: String,
 ): List<Edit> {
-    val endpoint = resultOfOneCall("redirect URI check") { _, reference -> isCallTo(reference, redirectCheck) }
-    val url = getInstruction<FiveRegisterInstruction>(endpoint - 1).registerC
-    if (url != implementation!!.registerCount - 1) throw PatchException("$name doesn't check its URL")
-    val ignoreInvalid = ignoreInvalidResponses(endpoint, url, "$SPOOF->validResponse(Ljava/lang/String;)Z")
-
-    // OAuthLoginHelper compares the URL's state with the login's, before reading the code or the error.
-    val (stateRead, uri) = queryParameterRead("state")
-    val stateOk =
-        resultOfOneCall("state check") { instruction, reference ->
-            instruction.opcode == Opcode.INVOKE_STATIC && reference.definingClass == helper &&
-                reference.prototype == "(Landroid/content/Context;Ljava/lang/String;)Z"
-        }
-    if (stateOk <= endpoint || stateRead >= stateOk) throw PatchException("$name doesn't check the state after the URL")
-    checkKeeps(uri, stateRead..stateOk)
-    val result = getInstruction<OneRegisterInstruction>(stateOk).registerA
-    val ignoreError = insert(
-        stateOk + 1,
-        // The check's result register is 0 on the way to the error.
-        """
-            if-nez v$result, :original
-            invoke-static/range { v$uri .. v$uri }, $SPOOF->hasError(Landroid/net/Uri;)Z
-            move-result v$result
-            if-eqz v$result, :original
-            const/4 v$result, 0x1
-            return v$result
-        """,
+    val stateCheck = callee("state check", Opcode.INVOKE_STATIC) { it.definingClass == helper && it.prototype == "(Landroid/content/Context;Ljava/lang/String;)Z" }
+    return listOf(
+        fillStandIn(
+            "$SPOOF->isLoginState(Landroid/content/Context;Ljava/lang/String;)Z",
+            locals = 0,
+            """
+                invoke-static { p0, p1 }, ${stateCheck.smali()}
+                move-result p0
+                return p0
+            """,
+        ),
+        insert(
+            0,
+            """
+                invoke-static { }, ${redirect.smali()}
+                move-result-object v0
+                invoke-static { p1, p2, v0 }, $SPOOF->ignores(Landroid/webkit/WebView;Ljava/lang/String;Ljava/lang/String;)Z
+                move-result v0
+                if-eqz v0, :original
+                return v0
+            """,
+            locals = 1,
+        ),
     )
-    return listOf(ignoreInvalid, ignoreError)
 }
 
 /** Encodes the login code between the token form's one read of it, from the request's field, and its append. */
@@ -168,7 +157,7 @@ private fun MutableMethod.encodeCode(): Edit {
             instruction.opcode == Opcode.IGET_OBJECT &&
                 instruction.getReference<FieldReference>()?.let { it.definingClass == definingClass && it.type == "Ljava/lang/String;" } == true
         }
-    val read = reads.singleOrNull()?.index ?: throw PatchException("Expected one read of the login code in $name, found ${reads.size}")
+    val read = reads.one("read of the login code in $name").index
     val code = getInstruction<OneRegisterInstruction>(read).registerA
     val append = getInstruction<Instruction>(read + 1)
     val appended = append.getReference<MethodReference>()

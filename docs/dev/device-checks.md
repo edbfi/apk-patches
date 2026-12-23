@@ -118,6 +118,7 @@ Changes under `runtime/` or `facades/` run the checks of what uses them, in both
   without theirs, and open next time from the cache without another request. Held 10 s, the eleventh and twelfth
   set up at once, and the log says “Too many Reddit videos at once”.
 - `rifisfun/redgifs` (`RedgifsLookup`): the Redgifs check in rif.
+- `rifisfun/settingssearch` (`HiddenRows`): the Settings Search step of **Enable golden platinum**.
 - `syncforreddit/links` (`ShareLinkOpener`): `ShareLinks` in Sync.
 - `syncforreddit/network` (`GalleryResponse`, `MoreCommentsAnswer`, `RedgifsAnswer`, `ImgurAnswer`, `ImgurCovers`,
   `SyncHttp`): Sync's `PostPage`, `GalleryRepair`, `MoreComments`, Redgifs, `ImgurAlbums`, Tenor and `ShareLinks`

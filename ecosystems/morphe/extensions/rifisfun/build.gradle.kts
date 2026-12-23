@@ -36,6 +36,7 @@ extensions.configure<com.android.build.api.dsl.ApplicationExtension> {
         "rifisfun/links",
         "rifisfun/media",
         "rifisfun/redgifs",
+        "rifisfun/settingssearch",
     )
     for (leaf in runtimeLeaves) {
         val runtime = rootDir.resolve("../../runtime/$leaf")

@@ -218,14 +218,14 @@ internal fun PatchRuntime.resolveMlKitEdits(): () -> Unit {
             returns(Type.Void)
         }
     }.single().callee()
-    val noText = recognized.points("Close the sheet when no text is found") {
+    val noTextClose = recognized.points("Close the sheet when no text is found") {
         invokeStatic {
             owner(resultSheet.descriptor)
             params(resultSheet.descriptor, Type.String)
             returns(Type.Void)
         }
         argument(1) { string(NO_TEXT) }
-    }.single()
+    }.single().callee()
     val loadBitmap = resultSheet.methods("Request the image for text recognition") {
         flags(AccessFlags.PUBLIC)
         params()
@@ -262,7 +262,7 @@ internal fun PatchRuntime.resolveMlKitEdits(): () -> Unit {
     listOf(text, listenerSheet, failedSheet, results, failureSheet, successSheet, bitmapTargetSheet).forEach { it.ref }
     closes.forEach { it.index }
     bulkNotice.index
-    check(noText.callee().descriptor == close.descriptor) { "Expected \"$NO_TEXT\" to close the sheet as \"$EXTRACTION_FAILED\" does" }
+    check(noTextClose.descriptor == close.descriptor) { "Expected \"$NO_TEXT\" to close the sheet as \"$EXTRACTION_FAILED\" does" }
     // closeSheet does all of Sync's close, from the extension's package: only public calls, and nothing else.
     check(privateClose.method.instructions.map { it.opcode } == listOf(Opcode.INVOKE_STATIC, Opcode.INVOKE_VIRTUAL, Opcode.RETURN_VOID)) {
         "Expected Sync's close of Extract text to show a toast and dismiss the sheet, and nothing else"
@@ -296,21 +296,16 @@ internal fun PatchRuntime.resolveMlKitEdits(): () -> Unit {
         recognized.before { whenFalse(thisObject.field(successSheet).call(isLive)) { returnVoid() } }
         // Every close, on a failure or no text found, waits until the sheet has settled: an image Glide holds in memory
         // is recognized while the sheet still slides in, when closing it left it spinning.
-        noText.before {
-            val sheet = thisObject.field(successSheet)
-            MlKit.closeExtractText(sheet, sheet.call(currentView), string(NO_TEXT))
+        privateClose.replace {
+            MlKit.closeExtractText(thisObject, thisObject.call(currentView), param(0))
             returnVoid()
         }
         recognitionFailed.replace {
-            val sheet = thisObject.field(failureSheet)
-            whenFalse(sheet.call(isLive)) { returnVoid() }
-            MlKit.closeExtractText(sheet, sheet.call(currentView), MlKit.textRecognitionFailed(param(0)))
+            call(close, thisObject.field(failureSheet), MlKit.textRecognitionFailed(param(0)))
             returnVoid()
         }
         bitmapTarget.addMethod(loadFailed.name, loadFailed.proto, AccessFlags.PUBLIC) {
-            val sheet = thisObject.field(bitmapTargetSheet)
-            whenFalse(sheet.call(isLive)) { returnVoid() }
-            MlKit.closeExtractText(sheet, sheet.call(currentView), string(EXTRACTION_FAILED))
+            call(close, thisObject.field(bitmapTargetSheet), string(EXTRACTION_FAILED))
             returnVoid()
         }
         MlKit.closeSheet.implement {

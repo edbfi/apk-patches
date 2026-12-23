@@ -2,18 +2,16 @@
 package app.edbfi.patches.syncforreddit.misc.volley
 
 import app.edbfi.patches.shared.Edit
+import app.edbfi.patches.shared.callee
 import app.edbfi.patches.shared.fillStandIn
 import app.edbfi.patches.shared.insert
 import app.edbfi.patches.shared.prototype
 import app.edbfi.patches.shared.smali
 import app.edbfi.patches.syncforreddit.misc.extension.EXTENSION
 import app.edbfi.patches.syncforreddit.misc.extension.extensionPatch
-import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.patch
-import app.morphe.patcher.util.getReference
 import app.morphe.patcher.util.matchSingle
 import com.android.tools.smali.dexlib2.Opcode
-import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
 /** Gives the extension the client Volley sends Sync's requests with, for the patches whose code sends its own. */
 internal val volleyPatch =
@@ -23,9 +21,7 @@ internal val volleyPatch =
         execute {
             // performRequest asks Sync's helper for its client just before it sends.
             val performRequest = PerformRequestFingerprint.matchSingle().originalMethod
-            val getters = performRequest.implementation!!.instructions.filter { it.opcode == Opcode.INVOKE_STATIC }
-                .mapNotNull { it.getReference<MethodReference>() }.filter { it.prototype == "()Lokhttp3/OkHttpClient;" }
-            val getter = getters.singleOrNull() ?: throw PatchException("Expected one client getter in performRequest, found ${getters.size}")
+            val getter = performRequest.callee("client getter", Opcode.INVOKE_STATIC) { it.prototype == "()Lokhttp3/OkHttpClient;" }
 
             fillStandIn(
                 "$EXTENSION/Volley;->client()Lokhttp3/OkHttpClient;",

@@ -83,8 +83,7 @@ public class OAuthOptionsTest {
     }
 
     @Test
-    public void basicCredentialsHaveNoSecret() {
-        assertEquals("eUgwYVRuSkV0NnFVZ0duODM1QjR2Zzo=", OAuthOptions.basicCredentials(OAuthOptions.DEFAULT_CLIENT_ID));
+    public void basicAuthorizationHasNoSecret() {
         assertEquals("Basic eUgwYVRuSkV0NnFVZ0duODM1QjR2Zzo=", OAuthOptions.basicAuthorization(OAuthOptions.DEFAULT_CLIENT_ID));
     }
 }

@@ -21,6 +21,11 @@ public interface XmlNode {
 
     void set(String attribute, String value);
 
+    /** Sets a boolean, which compiled XML holds as one and Android doesn't read from text. */
+    void setBoolean(String attribute, boolean value);
+
+    void removeAttribute(String attribute);
+
     /** Moves an attribute's value to another name. A reference to a resource stays one. */
     void rename(String from, String to);
 

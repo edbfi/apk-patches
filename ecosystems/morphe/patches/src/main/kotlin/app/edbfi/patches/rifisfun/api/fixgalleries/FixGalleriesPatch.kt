@@ -7,6 +7,7 @@ import app.edbfi.patches.rifisfun.misc.extension.extensionPatch
 import app.edbfi.patches.shared.Edit
 import app.edbfi.patches.shared.hasFlags
 import app.edbfi.patches.shared.insert
+import app.edbfi.patches.shared.one
 import app.edbfi.patches.shared.prototype
 import app.edbfi.patches.shared.smali
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
@@ -61,7 +62,7 @@ private fun MutableMethod.requestPage(): Edit {
     val builds = instructions.withIndex().filter { (_, instruction) ->
         instruction.getReference<MethodReference>()?.let { it.definingClass == "Landroid/net/Uri\$Builder;" && it.name == "build" } == true
     }
-    val result = (builds.singleOrNull() ?: throw PatchException("Expected one URI built in $definingClass->$name, found ${builds.size}")).index + 1
+    val result = (builds.one("URI built in $definingClass->$name")).index + 1
     if (getInstruction<Instruction>(result).opcode != Opcode.MOVE_RESULT_OBJECT) throw PatchException("$definingClass->$name keeps no URI")
     val uri = getInstruction<OneRegisterInstruction>(result).registerA
     return insert(
@@ -93,7 +94,7 @@ private fun readRequestUri(task: String): String {
         .flatMap { it.methods }
         .filter { it.hasFlags(AccessFlags.PROTECTED, AccessFlags.FINAL) && it.prototype == "()$URI" }
         .toList()
-    val getter = getters.singleOrNull() ?: throw PatchException("Expected one request URI getter in $task, found ${getters.size}")
+    val getter = getters.one("request URI getter in $task")
     return """
         invoke-virtual { p0 }, ${getter.smali()}
         move-result-object v0
@@ -104,6 +105,6 @@ private fun readRequestUri(task: String): String {
 private fun readLoaderUri(loader: String): String {
     val requestLoader = classDefByOrNull(loader)?.superclass?.let { classDefByOrNull(it) } ?: throw PatchException("No superclass of $loader")
     val fields = requestLoader.instanceFields.filter { it.type == URI }
-    val field = fields.singleOrNull() ?: throw PatchException("Expected one request URI in ${requestLoader.type}, found ${fields.size}")
+    val field = fields.one("request URI in ${requestLoader.type}")
     return "iget-object v0, p0, ${field.smali()}"
 }

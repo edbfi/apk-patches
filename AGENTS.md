@@ -93,6 +93,7 @@ package and supported versions. Expose patches, keep helpers internal and let ea
 hook: no switches at runtime.
 
 Match stable strings, types, flags and opcodes. Explain unavoidable obfuscated names in comments.
+Hook where one call, or one instruction in place of another, is enough, and let shared Java decide the rest.
 **Resolve every target uniquely and validate every edit before changing the app.**
 
 Keep each edition's Gradle wrapper, build, scripts, tests and `recipes.just` together under `ecosystems/`.
@@ -111,8 +112,9 @@ Paths in the Morphe and Reseam sections are relative to each edition unless stat
   or ambiguous matches. Never take the first match. Fingerprint `accessFlags` match exactly. For subsets use
   `hasFlags` in `custom`. Morphe keeps changes already applied if a patch fails, dependencies' included: collect
   `Edit`s and apply them once every check has passed.
-- Change methods with the helpers in `shared/`: `insert`, or `insertOnEveryPath` where branches land, `replace` and
-  `newMethod`. They check branches, registers and every extension method the code calls before the first change.
+- Change methods with the helpers in `shared/`: `insert`, or `insertOnEveryPath` where branches land, `replace`,
+  `replaceBody` and `newMethod`. They check branches, registers and every extension method the code calls before the
+  first change. Use `replaceBody` only for a method no other patch changes.
   `remove` finds its instructions again, but the patch checks for branches to them.
   Morphe alone quietly rewrites code whose registers don't fit. Compare references with `prototype` or `isCallTo`.
 - Bundles share a class loader. Use `patches/src/main/resources/edbfi/<app>/<feature>/` and name the extension

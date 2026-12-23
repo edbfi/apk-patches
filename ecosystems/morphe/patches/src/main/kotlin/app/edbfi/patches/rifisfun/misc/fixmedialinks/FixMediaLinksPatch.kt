@@ -8,6 +8,7 @@ import app.edbfi.patches.rifisfun.misc.fixslinks.LinkOpenerFingerprint
 import app.edbfi.patches.shared.fillStandIn
 import app.edbfi.patches.shared.insert
 import app.edbfi.patches.shared.prototype
+import app.edbfi.patches.shared.replaceBody
 import app.edbfi.patches.shared.smali
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
@@ -47,7 +48,7 @@ val fixMediaLinksPatch =
             val key = VideoKeyFingerprint.matchSingle().originalMethod
             val lookup = CachedVideoFingerprint(key.definingClass).matchSingle().method
             // The lookup keys the link, reads the cache map, gets the key's entry and returns it, and nothing more: a
-            // new start does all that in the extension, which also needs the link the key came from.
+            // new body does all that in the extension, which also needs the link the key came from.
             val code = lookup.instructions
             val keyCall = code.getOrNull(0)?.getReference<MethodReference>()
             val mapRead = code.getOrNull(2)?.getReference<FieldReference>()
@@ -111,18 +112,16 @@ val fixMediaLinksPatch =
                         return-void
                     """,
                 ),
-                // Keeps the key in a local, then reuses `this` for the map.
-                lookup.insert(
-                    0,
+                lookup.replaceBody(
                     """
                         invoke-direct { p0, p1 }, ${key.smali()}
                         move-result-object v0
-                        iget-object p0, p0, ${mapRead.smali()}
-                        invoke-static { p0, v0, p1 }, $MEDIA_LINKS->cachedVideo(Ljava/util/HashMap;Ljava/lang/String;Ljava/lang/String;)$REDDIT_VIDEO
+                        iget-object v1, p0, ${mapRead.smali()}
+                        invoke-static { v1, v0, p1 }, $MEDIA_LINKS->cachedVideo(Ljava/util/HashMap;Ljava/lang/String;Ljava/lang/String;)$REDDIT_VIDEO
                         move-result-object v0
                         return-object v0
                     """,
-                    locals = 1,
+                    locals = 2,
                 ),
             )
             edits.forEach { it.apply() }

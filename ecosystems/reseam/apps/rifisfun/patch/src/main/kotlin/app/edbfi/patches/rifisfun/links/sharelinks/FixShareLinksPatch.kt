@@ -35,15 +35,15 @@ private fun onCreate(activity: String): MethodTarget = method("$activity.onCreat
     returns(Type.Void)
 }
 
-// The activity that takes /u/ and /user/ links from other apps; it opens them once super.onCreate has run.
-private val startUserPath = onCreate("UserPathDummyActivity").points("launch stock profile or post activity") {
-    invokeVirtual { owner("android.content.Context"); name("startActivity"); params("android.content.Intent") }
-}.single()
-
-// The invisible activity that routes a Reddit URL to the activity for its type.
-private val routerCreated = onCreate("RedditMailClickDummyActivity").points("router super.onCreate") {
+private fun created(activity: String) = onCreate(activity).points("$activity's super.onCreate") {
     invoke(Opcode.INVOKE_SUPER) { name("onCreate"); params("android.os.Bundle") }
 }.single()
+
+// The activity that takes /u/ and /user/ links from other apps.
+private val userPathCreated = created("UserPathDummyActivity")
+
+// The invisible activity that routes a Reddit URL to the activity for its type.
+private val routerCreated = created("RedditMailClickDummyActivity")
 
 val fixShareLinks = patch(RifPatchStrings.fixShareLinks) {
     description(RifPatchStrings.fixShareLinksDescription)
@@ -51,7 +51,7 @@ val fixShareLinks = patch(RifPatchStrings.fixShareLinks) {
     execute {
         openLink.method
         dispatchIncoming.method
-        startUserPath.instruction
+        userPathCreated.instruction
         routerCreated.instruction
         userAgent.method
 
@@ -62,7 +62,7 @@ val fixShareLinks = patch(RifPatchStrings.fixShareLinks) {
         dispatchIncoming.before {
             whenTrue(ShareLinks.forward(thisObject)) { returnVoid() }
         }
-        startUserPath.before {
+        userPathCreated.after {
             whenTrue(ShareLinks.forward(thisObject)) { returnVoid() }
         }
         routerCreated.after {

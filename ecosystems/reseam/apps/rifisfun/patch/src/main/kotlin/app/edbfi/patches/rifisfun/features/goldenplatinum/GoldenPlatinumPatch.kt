@@ -2,13 +2,16 @@
 
 package app.edbfi.patches.rifisfun.features.goldenplatinum
 
+import app.edbfi.behaviour.rifisfun.platinum.ProScreens
 import app.edbfi.behaviour.rifisfun.platinum.ProTexts
+import app.edbfi.extension.rifisfun.bindings.SettingsSearch
 import app.edbfi.patches.rifisfun.RifPatchStrings
 import app.edbfi.patches.rifisfun.checkStockPreferenceScreen
 import app.edbfi.patches.rifisfun.editStockPreferenceScreen
-import app.edbfi.patches.rifisfun.requirePreference
 import app.edbfi.patches.rifisfun.rifIsFun
 import app.edbfi.patches.rifisfun.stockPreferenceScreen
+import app.edbfi.patches.shared.xml.node
+import app.edbfi.patches.shared.xml.rootNode
 import app.reseam.patch.MethodTarget
 import app.reseam.patch.PatchRuntime
 import app.reseam.patch.Type
@@ -28,6 +31,7 @@ import app.reseam.patch.methodTarget
 import app.reseam.patch.methods
 import app.reseam.patch.patch
 import app.reseam.patch.points
+import app.reseam.patch.redirectTo
 
 private const val RIF = "com.andrewshu.android.reddit."
 private const val SETTINGS = RIF + "settings."
@@ -40,13 +44,6 @@ private const val PAID_PACKAGE = "com.andrewshu.android.redditdonation"
 // their scripts, moderator tools, Reddit's visited-links sync, synccit and new post notifications.
 private const val PRO_CHECKS = 24
 
-private const val ADS = "ADS_ENABLED"
-private const val SYNCCIT = "SYNCCIT_ENABLED"
-private const val SYNCCIT_SETTINGS = "SYNCCIT_PREFS"
-private const val NEW_POSTS = "ENABLE_NEW_POST_NOTIFICATIONS"
-private const val MANAGE_NEW_POSTS = "MANAGE_NEW_POST_NOTIFICATIONS"
-private const val APP_NAMESPACE = "http://schemas.android.com/apk/res-auto"
-private const val HIDDEN = "app:isPreferenceVisible"
 private const val PREFERENCES = "android.content.SharedPreferences"
 
 /**
@@ -79,9 +76,9 @@ private fun settingGetter(key: String): MethodTarget {
     }
 }
 
-private val adsEnabled = settingGetter(ADS)
-private val synccitEnabled = settingGetter(SYNCCIT)
-private val newPostsEnabled = settingGetter(NEW_POSTS)
+private val adsEnabled = settingGetter(ProScreens.ADS)
+private val synccitEnabled = settingGetter(ProScreens.SYNCCIT)
+private val newPostsEnabled = settingGetter(ProScreens.NEW_POSTS)
 
 /**
  * Every method that compares the package name to [PAID_PACKAGE] and calls [adsEnabled], the getter of the "Ads & pro
@@ -99,7 +96,7 @@ private val proMethods = methods("Check for the paid build or ads on") {
  * fragment, whose names R8 kept, that reads "ADS_ENABLED" and asks Resources.getBoolean once.
  */
 private val builtWithAdsMethods = methods("Grey out the pro settings while ads are off") {
-    strings(ADS)
+    strings(ProScreens.ADS)
     calls { owner("android.content.res.Resources"); name("getBoolean") }
     custom { owner.startsWith("L${SETTINGS.replace('.', '/')}") && owner.endsWith("SettingsFragment;") }
 }
@@ -193,16 +190,16 @@ val goldenPlatinum = patch(RifPatchStrings.enableGoldenPlatinum) {
         newPostsEnabled.method
         newPostPushAvailable.method
         themeShopRequest.method
-        // `parser.getName().endsWith("Preference")`: the parser is the getName call's object.
-        val isPreference = searchParser.points("Read the element's tag") {
-            invokeInterface { owner("org.xmlpull.v1.XmlPullParser"); name("getName") }
-        }.single().captureArgumentAs("parser", 0, "android.util.AttributeSet").next {
+        // `parser.getName().endsWith("Preference")`: the extension reads Search the tag of those alone that show.
+        val tag = searchParser.points("Check that the element is a preference") {
             invokeVirtual { owner("java.lang.String"); name("endsWith") }
             argument(1) { string("Preference") }
-            then { opcode(Opcode.MOVE_RESULT) }
-        }.captureAs("preference", Type.Boolean)
+        }.single().let { isPreference ->
+            isPreference.previous { invokeInterface { owner("org.xmlpull.v1.XmlPullParser"); name("getName") } }
+                .also { check(it.index == isPreference.index - 3) { "Settings Search no longer checks the tag it reads" } }
+        }
         // Points resolve when first read: resolve each now, before the first edit.
-        (paid + builtWithAds + isPreference).forEach { it.index }
+        (paid + builtWithAds + tag).forEach { it.index }
         val settings = editSettings()
 
         paid.forEach { it.after { capture("paid").assign(bool(true)) } }
@@ -219,96 +216,42 @@ val goldenPlatinum = patch(RifPatchStrings.enableGoldenPlatinum) {
         // The theme list stays empty, so the screen asks redditthemes.com for nothing.
         themeShopRequest.alwaysReturn()
         // Settings Search leaves out what the settings screens hide, as it leaves out an element that isn't a preference.
-        isPreference.after {
-            val preference = capture("preference")
-            whenTrue(preference) {
-                preference.assign(
-                    capture("parser").callInterface(
-                        "android.util.AttributeSet",
-                        "getAttributeBooleanValue",
-                        "(Ljava/lang/String;Ljava/lang/String;Z)Z",
-                        string(APP_NAMESPACE),
-                        string("isPreferenceVisible"),
-                        bool(true),
-                    ),
-                )
-            }
-        }
+        tag.redirectTo(SettingsSearch.tag)
         settings()
     }
 }
 
 /** Checks the settings, theme screen and their texts, and returns the edit that hides and rewords them. */
 private fun PatchRuntime.editSettings(): () -> Unit {
-    val checkbox = SETTINGS + "CheckIfEnabledCheckBoxPreference"
     val requiresAds = resources.names("string").mapNotNull { name ->
         resources.getString(name)?.let(ProTexts::withoutRequiresAds)?.let { name to it }
     }
-    check(requiresAds.size == 7) { "Expected 7 settings that say they need ads on, found ${requiresAds.size}" }
+    check(requiresAds.size == ProTexts.REQUIRE_ADS) { "Expected ${ProTexts.REQUIRE_ADS} settings that say they need ads on, found ${requiresAds.size}" }
     listOf("pref_ads_enabled", "pref_ads_enabled_summary").forEach { checkNotNull(resources.getString(it)) { "No string $it" } }
     checkNotNull(resources.id("attr", "isPreferenceVisible")) { "No attr isPreferenceVisible" }
-    listOf("general_preferences", "about_preferences", "history_preferences", "notification_preferences").forEach {
-        checkStockPreferenceScreen(it, "app", APP_NAMESPACE)
+    ProScreens.SCREENS.forEach { name ->
+        checkStockPreferenceScreen(name, "app", ProScreens.APP_NAMESPACE)
+        stockPreferenceScreen(name).use { ProScreens.edit(name, it.rootNode()) }
     }
-    stockPreferenceScreen("general_preferences").use { general ->
-        val dependency = general.requirePreference("MODERATOR_ENABLED", checkbox)["android:dependency"]
-        check(dependency == ADS) { "MODERATOR_ENABLED depends on $dependency, not $ADS" }
+    val views = ProScreens.SHOP_VIEWS.map { checkNotNull(resources.id("id", it)) { "No view $it" } }
+    val refresh = checkNotNull(resources.id("id", ProScreens.SHOP_REFRESH)) { "No item ${ProScreens.SHOP_REFRESH}" }
+    fun shop(use: (Runnable) -> Unit) = resources.xml("layout", "theme_activity").use { themes ->
+        resources.xml("menu", "themeshop").use { menu ->
+            use(ProScreens.hideShop(views.map { themes.withId(it).node() }, menu.withId(refresh).node()))
+        }
     }
-    stockPreferenceScreen("about_preferences").use { it.requirePreference("UPGRADE", "Preference") }
-    stockPreferenceScreen("history_preferences").use { history ->
-        history.requirePreference(SYNCCIT, checkbox)
-        history.requirePreference(SYNCCIT_SETTINGS, "Preference")
-    }
-    stockPreferenceScreen("notification_preferences").use { it.newPostRows() }
-    val shopIds = listOf("downloadable_themes_heading", "theme_count", "grid_for_sale").map { checkNotNull(resources.id("id", it)) }
-    val refreshId = checkNotNull(resources.id("id", "menu_refresh"))
-    resources.xml("layout", "theme_activity").use { themes ->
-        val shop = shopIds.map { themes.withId(it) }
-        check(shop.none { it["android:visibility"] != null }) { "The theme list already sets its visibility" }
-    }
-    resources.xml("menu", "themeshop").use { it.withId(refreshId) }
+    shop {}
 
     return {
         check(resources.setString("pref_ads_enabled", ProTexts.ADS_TITLE))
         check(resources.setString("pref_ads_enabled_summary", ProTexts.ADS_SUMMARY))
         requiresAds.forEach { (name, text) -> check(resources.setString(name, text)) }
-        stockPreferenceScreen("general_preferences").use { general ->
-            general.requirePreference("MODERATOR_ENABLED", checkbox).removeAttribute("android:dependency")
+        ProScreens.SCREENS.forEach { name ->
+            editStockPreferenceScreen(name, "app", ProScreens.APP_NAMESPACE) { ProScreens.edit(name, rootNode()).run() }
+            // Read again, as AndroidX and Settings Search will.
+            stockPreferenceScreen(name).use { ProScreens.checkHidden(name, it.rootNode()) }
         }
-        // Opens the paid app's Play Store page.
-        hide("about_preferences") { listOf(requirePreference("UPGRADE", "Preference")) }
-        hide("history_preferences") { listOf(requirePreference(SYNCCIT, checkbox), requirePreference(SYNCCIT_SETTINGS, "Preference")) }
-        // Settings Search lists preferences, not categories: hiding the category doesn't keep its rows out.
-        hide("notification_preferences") { newPostRows().let { (category, rows) -> listOf(category) + rows } }
-        // The theme screen's list of downloadable themes, and its menu's only item, which refreshes it, come from
-        // redditthemes.com, which has no address: the list says "Refreshing theme list…" for good.
-        resources.xml("layout", "theme_activity").use { themes -> shopIds.forEach { themes.withId(it)["android:visibility"] = "gone" } }
-        resources.xml("menu", "themeshop").use { it.withId(refreshId).setBool("android:visible", false) }
-    }
-}
-
-/** The new post notifications category, and its two rows: the switch and its subscriptions. */
-private fun XmlDocument.newPostRows(): Pair<XmlElement, List<XmlElement>> {
-    val category = requirePreference(NEW_POSTS, SETTINGS + "CheckIfEnabledCheckBoxPreference").parent
-    check(category?.tag == "PreferenceCategory") { "New post notifications have no category of their own" }
-    val rows = category.children
-    check(rows.map { it["android:key"] }.toSet() == setOf(NEW_POSTS, MANAGE_NEW_POSTS)) {
-        "The new post notifications category holds more than its switch and subscriptions"
-    }
-    return category to rows
-}
-
-/**
- * Hides the preferences [select] finds on screen [name], which code can still look up by their key, then reads the
- * screen again to check AndroidX and Settings Search will see them hidden.
- */
-private fun PatchRuntime.hide(name: String, select: XmlDocument.() -> List<XmlElement>) {
-    editStockPreferenceScreen(name, "app", APP_NAMESPACE) { select().forEach { it.setBool(HIDDEN, false) } }
-    stockPreferenceScreen(name).use { screen ->
-        screen.select().forEach {
-            val hidden = it[HIDDEN]
-            check(hidden == "false") { "${it["android:key"] ?: it.tag} on $name reads $HIDDEN=$hidden after hiding it" }
-        }
+        shop { it.run() }
     }
 }
 

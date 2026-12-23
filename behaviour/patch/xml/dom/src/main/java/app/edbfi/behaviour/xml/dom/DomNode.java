@@ -46,6 +46,16 @@ public final class DomNode implements XmlNode {
     }
 
     @Override
+    public void setBoolean(String attribute, boolean value) {
+        element.setAttribute(attribute, Boolean.toString(value));
+    }
+
+    @Override
+    public void removeAttribute(String attribute) {
+        element.removeAttribute(attribute);
+    }
+
+    @Override
     public void rename(String from, String to) {
         if (!element.hasAttribute(from)) throw new IllegalStateException(tag() + " has no " + from);
         element.setAttribute(to, element.getAttribute(from));

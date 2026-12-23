@@ -11,6 +11,7 @@ import app.edbfi.patches.shared.checkNoBranchTo
 import app.edbfi.patches.shared.insert
 import app.edbfi.patches.shared.insertOnEveryPath
 import app.edbfi.patches.shared.isCallTo
+import app.edbfi.patches.shared.one
 import app.edbfi.patches.shared.parameterList
 import app.edbfi.patches.shared.prototype
 import app.edbfi.patches.shared.remove
@@ -19,16 +20,14 @@ import app.edbfi.patches.shared.returnEarlyEdit
 import app.edbfi.patches.shared.rewriteStrings
 import app.edbfi.patches.shared.smali
 import app.edbfi.patches.shared.string
+import app.edbfi.patches.shared.withDocuments
 import app.edbfi.patches.syncforreddit.SYNC_FOR_REDDIT
 import app.edbfi.patches.syncforreddit.SourceStringsFingerprint
-import app.edbfi.patches.syncforreddit.misc.extension.EXTENSION
 import app.edbfi.patches.syncforreddit.misc.extension.extensionPatch
 import app.edbfi.patches.syncforreddit.misc.imageclient.addToImageClient
 import app.edbfi.patches.syncforreddit.misc.imageclient.imageClientHookPatch
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.classDefByOrNull
-import app.morphe.patcher.patch.document
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.getReference
 import app.morphe.patcher.util.matchSingle
@@ -44,7 +43,7 @@ import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 // The image server URL the image client answers for website previews.
 private const val IMAGE_SERVER = "https://ap.syncforreddit.com/image?url="
 
-private const val PREFERENCE = "Landroidx/preference/Preference;"
+internal const val PREFERENCE = "Landroidx/preference/Preference;"
 
 // Sync's build obfuscates the AndroidX preference click listener interface.
 private const val CLICK_LISTENER = "Landroidx/preference/Preference\$d;"
@@ -100,21 +99,17 @@ val enableUltraPatch =
             edits += stopBeforeCloudBackup(backupSetup, backupExists)
             edits += backupExists.returnEarlyEdit()
 
-            val searchable = SearchableKeyFingerprint.matchSingle()
-            edits += hideRetiredRowsInSearch(searchable.method)
-            edits += skipHiddenRowsInSearch(SearchIndexFingerprint(searchable.originalMethod).matchSingle().method, searchable.originalMethod, setVisible)
+            val searchable = SearchableKeyFingerprint.matchSingle().originalMethod
+            edits += skipRowsInSearch(SearchIndexFingerprint(searchable).matchSingle().method, searchable, setVisible)
 
             // Website previews: the app shows them for Ultra, from this URL, which the image client answers from the linked page.
             methodIn("WebsitePreviewHelper.java", IMAGE_SERVER)
             edits += addToImageClient("WebsitePreviews")
 
-            document("res/xml/${UltraScreens.BACKUP}.xml").use { backup ->
-                document("res/xml/${UltraScreens.ULTRA}.xml").use { ultra ->
-                    document("res/xml/${UltraScreens.SETTINGS}.xml").use { settings ->
-                        UltraScreens.edit(DomNode(backup.documentElement), DomNode(ultra.documentElement), DomNode(settings.documentElement)).run()
-                        edits.forEach { it.apply() }
-                    }
-                }
+            withDocuments(listOf(UltraScreens.BACKUP, UltraScreens.ULTRA, UltraScreens.SETTINGS).map { "res/xml/$it.xml" }) { screens ->
+                val (backup, ultra, settings) = screens.map { DomNode(it.documentElement) }
+                UltraScreens.edit(backup, ultra, settings).run()
+                edits.forEach { it.apply() }
             }
         }
     }
@@ -168,8 +163,7 @@ private fun requirePlain(method: MutableMethod) {
  */
 private fun cloudSectionVisibility(method: MutableMethod): Pair<MethodReference, MethodReference> {
     val code = method.instructions
-    val section = code.indices.singleOrNull { code[it].string == UltraScreens.SUBSCRIBER_SECTION }
-        ?: throw PatchException("Expected one \"${UltraScreens.SUBSCRIBER_SECTION}\" in ${method.name}")
+    val section = code.indices.filter { code[it].string == UltraScreens.SUBSCRIBER_SECTION }.one("\"${UltraScreens.SUBSCRIBER_SECTION}\" in ${method.name}")
     val find = code.getOrNull(section + 1)?.getReference<MethodReference>()
     val setVisible = code.getOrNull(section + 3)?.getReference<MethodReference>()
     if (find?.prototype != "(Ljava/lang/CharSequence;)$PREFERENCE") {
@@ -220,8 +214,7 @@ private fun removeCloudShortcut(
     find: MethodReference,
 ): Edit {
     val code = method.instructions
-    val start = code.indices.singleOrNull { code[it].string == UltraScreens.CLOUD_SHORTCUT }
-        ?: throw PatchException("Expected one \"${UltraScreens.CLOUD_SHORTCUT}\" in ${method.name}")
+    val start = code.indices.filter { code[it].string == UltraScreens.CLOUD_SHORTCUT }.one("\"${UltraScreens.CLOUD_SHORTCUT}\" in ${method.name}")
     val registration = (start until start + SHORTCUT_REGISTRATION).map { code.getOrNull(it) }
     val (lookup, result, listener, init, register) = registration.drop(1)
     val listenerType = (listener?.getReference<TypeReference>())?.type
@@ -248,103 +241,17 @@ private fun stopBeforeCloudBackup(
     backupExists: MutableMethod,
 ): Edit {
     val code = setup.instructions
-    fun only(key: String) = code.indices.singleOrNull { code[it].string == key }
-        ?: throw PatchException("Expected one \"$key\" in ${setup.name}")
+    fun only(key: String) = code.indices.filter { code[it].string == key }.one("\"$key\" in ${setup.name}")
     val local = UltraScreens.LOCAL_BACKUP.map(::only)
     val cloud = only(UltraScreens.CLOUD_BACKUP.first())
     // Every other cloud row is looked up after the first, so the early return skips them all.
     val laterCloud = (UltraScreens.CLOUD_BACKUP.drop(1) + UltraScreens.CLOUD_BACKUP_DIVIDER).map(::only)
     val calls = code.indices.filter { isCallTo(code[it].getReference<MethodReference>(), backupExists) }
-    val status = calls.singleOrNull() ?: throw PatchException("Expected one backup check in ${setup.name}, found ${calls.size}")
+    val status = calls.one("backup check in ${setup.name}")
     if (setup.returnType != "V" || backupExists.definingClass != setup.definingClass || (local + cloud + status).zipWithNext().any { (a, b) -> a >= b } ||
         laterCloud.any { it <= cloud }
     ) {
         throw PatchException("Unexpected backup preference setup order in ${setup.name}")
     }
     return setup.insert(cloud, "return-void")
-}
-
-/** Makes Settings Search's key check refuse the rows [SettingsSearch] retires, whatever it would say. */
-private fun hideRetiredRowsInSearch(method: MutableMethod): Edit {
-    if (AccessFlags.STATIC.isSet(method.accessFlags)) throw PatchException("${method.name} is static")
-    return method.insert(
-        0,
-        """
-            invoke-static { p1 }, $EXTENSION/SettingsSearch;->isRetired(Ljava/lang/String;)Z
-            move-result v0
-            if-eqz v0, :original
-            const/4 v0, 0x0
-            return v0
-        """,
-        locals = 1,
-    )
-}
-
-/**
- * Makes Settings Search leave out a row hidden in its layout, or in a hidden category: it reads each screen's layout
- * without the screen's own code, so only the layout's visibility counts. [setVisible] is `Preference.setVisible`; the
- * getter of the flag it writes is `isVisible`, renamed by R8 like `getParent`.
- */
-private fun skipHiddenRowsInSearch(
-    method: MutableMethod,
-    searchable: MethodReference,
-    setVisible: MethodReference,
-): List<Edit> {
-    val preference = classDefByOrNull(PREFERENCE) ?: throw PatchException("No class $PREFERENCE")
-    val setter = preference.methods.singleOrNull { isCallTo(setVisible, it) } ?: throw PatchException("No ${setVisible.smali()}")
-    val flags = setter.implementation?.instructions?.filter { it.opcode == Opcode.IPUT_BOOLEAN }?.mapNotNull { it.getReference<FieldReference>() }
-    val flag = flags?.distinct()?.singleOrNull()?.takeIf { it.definingClass == PREFERENCE }
-        ?: throw PatchException("${setVisible.smali()} doesn't write one flag of a preference")
-    val getters = preference.methods.filter { method ->
-        val code = method.implementation?.instructions?.toList()
-        AccessFlags.PUBLIC.isSet(method.accessFlags) && !AccessFlags.STATIC.isSet(method.accessFlags) && method.prototype == "()Z" &&
-            code?.map { it.opcode } == listOf(Opcode.IGET_BOOLEAN, Opcode.RETURN) &&
-            code[0].getReference<FieldReference>().let { it?.name == flag.name && it.definingClass == flag.definingClass && it.type == flag.type }
-    }
-    val isVisible = getters.singleOrNull() ?: throw PatchException("Expected one getter of a preference's visibility, found ${getters.size}")
-    val parents = preference.methods.filter {
-        AccessFlags.PUBLIC.isSet(it.accessFlags) && !AccessFlags.STATIC.isSet(it.accessFlags) &&
-            it.prototype == "()Landroidx/preference/PreferenceGroup;"
-    }
-    val getParent = parents.singleOrNull() ?: throw PatchException("Expected one getter of a preference's group, found ${parents.size}")
-
-    // `if (searchable(row.getKey()))`, once for each row of the screen and once for each row of a category.
-    val code = method.instructions
-    val calls = code.indices.filter { isCallTo(code[it].getReference<MethodReference>(), searchable) }
-    if (calls.size != 2) throw PatchException("Expected two Settings Search key checks in ${method.name}, found ${calls.size}")
-    return calls.map { call ->
-        val getKey = code.getOrNull(call - 2) as? FiveRegisterInstruction
-        val keyReference = getKey?.getReference<MethodReference>()
-        val key = code.getOrNull(call - 1) as? OneRegisterInstruction
-        val result = code.getOrNull(call + 1) as? OneRegisterInstruction
-        val branch = code.getOrNull(call + 2)
-        val check = code[call] as? FiveRegisterInstruction
-        if (getKey?.opcode != Opcode.INVOKE_VIRTUAL || keyReference?.definingClass != PREFERENCE || keyReference.prototype != "()Ljava/lang/String;" ||
-            key?.opcode != Opcode.MOVE_RESULT_OBJECT || check?.registerD != key.registerA ||
-            result?.opcode != Opcode.MOVE_RESULT || branch?.opcode != Opcode.IF_EQZ || (branch as OneRegisterInstruction).registerA != result.registerA
-        ) {
-            throw PatchException("${method.name} doesn't check a row's key before listing it")
-        }
-        // The added code reads the row after the key check, so neither the key nor the check's result may overwrite it.
-        val row = getKey.registerC
-        val shown = result.registerA
-        if (row == key.registerA || row == shown) throw PatchException("${method.name} doesn't keep a row through its key check")
-        method.insert(
-            call + 2,
-            """
-                if-eqz v$shown, :original
-                invoke-virtual { v$row }, ${isVisible.smali()}
-                move-result v$shown
-                if-eqz v$shown, :original
-                invoke-virtual { v$row }, ${getParent.smali()}
-                move-result-object v$shown
-                if-nez v$shown, :group
-                const/4 v$shown, 0x1
-                goto :original
-                :group
-                invoke-virtual { v$shown }, ${isVisible.smali()}
-                move-result v$shown
-            """,
-        )
-    }
 }

@@ -11,6 +11,7 @@ for (leaf in listOf(
     "runtime/rifisfun/links",
     "runtime/rifisfun/media",
     "runtime/rifisfun/redgifs",
+    "runtime/rifisfun/settingssearch",
 )) {
     val source = rootDir.resolve("../../$leaf")
     the<SourceSetContainer>().named("main") { java.srcDir(source.resolve("src/main/java")) }

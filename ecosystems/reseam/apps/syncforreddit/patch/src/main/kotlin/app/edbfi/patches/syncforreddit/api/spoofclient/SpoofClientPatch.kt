@@ -6,9 +6,7 @@ import app.edbfi.behaviour.reddit.oauth.OAuthOptions
 import app.edbfi.extension.syncforreddit.bindings.SpoofClient
 import app.edbfi.patches.syncforreddit.SyncPatchStrings
 import app.edbfi.patches.syncforreddit.syncForReddit
-import app.reseam.patch.PointMatch
 import app.reseam.patch.Type
-import app.reseam.patch.after
 import app.reseam.patch.alwaysReturn
 import app.reseam.patch.before
 import app.reseam.patch.dex.AccessFlags
@@ -20,42 +18,15 @@ import app.reseam.patch.patch
 import app.reseam.patch.points
 import app.reseam.patch.replace
 
-// Send token POSTs directly to www because following the stock host's 301 redirect can turn them into GETs.
-private const val STOCK_API = "https://ssl.reddit.com/api/v1"
-private const val REDDIT_API = "https://www.reddit.com/api/v1"
-private const val AUTHORIZE = "/authorize.compact?"
-private const val TOKEN = "/access_token"
-private const val AUTHORIZE_PREFIX = STOCK_API + AUTHORIZE + "client_id="
+// The stock host answers 301 to www.reddit.com, which turns the token POSTs into GETs.
+private const val STOCK_API = "https://ssl.reddit.com/api/v1/"
+private const val REDDIT_API = "https://www.reddit.com/api/v1/"
 private const val STOCK_REDIRECT = "http://redditsync/auth"
 
 private val loginHelper = klass("Sync OAuth login helper") { sourceFile("OAuthLoginHelper.java") }
 
-private val authorize = method("Sync Reddit authorization URL") {
-    inClass(loginHelper)
-    flags(AccessFlags.STATIC)
-    params("android.content.Context")
-    returns(Type.String)
-    strings("&redirect_uri=")
-}
-
-private val authorizeClient = authorize.points("authorization client ID prefix") {
-    stringContains(AUTHORIZE_PREFIX)
-}.single().captureAs("prefix", Type.String)
-
-private val loginProgress = method("Sync OAuth authorization page progress") {
-    inClass(klass("Sync OAuth WebChromeClient") {
-        sourceFile("OAuthLoginFragment.java")
-        extends("android.webkit.WebChromeClient")
-    })
-    name("onProgressChanged")
-    params("android.webkit.WebView", Type.Int)
-    returns(Type.Void)
-    strings(STOCK_API + AUTHORIZE)
-}
-
-private val loginPagePrefix = loginProgress.points("authorization page checked by the WebView") {
-    string(STOCK_API + AUTHORIZE)
-}.single().captureAs("prefix", Type.String)
+/** The login's methods holding a URL on that host: four token requests, the authorize URL and the login page's check for it. */
+private val apiUrls = methods("Sync login URLs") { stringsStartingWith(STOCK_API) }
 
 private val redirect = method("Sync Reddit redirect URI") {
     inClass(loginHelper)
@@ -86,45 +57,15 @@ private val webCallback = method("Sync login WebView callback") {
     strings("state", "code", "error")
 }
 
-private val callbackEndpoint = webCallback.points("Sync callback endpoint check") {
-    calls(callback)
-}.single().next { resultOf(Type.Boolean) }.captureAs("atEndpoint", Type.Boolean)
-
-private val callbackUri = webCallback.points("Sync OAuth callback state") {
-    invokeVirtual { owner("android.net.Uri"); name("getQueryParameter"); params(Type.String) }
-    argument(1) { string("state") }
-}.single().captureArgumentAs("uri", 0)
-
-private fun PointMatch.stateComparison() =
+/** Sync's comparison of the callback's state with the login's. */
+private val stateCheck = webCallback.points("Sync native OAuth state comparison") {
     invokeStatic { owner(loginHelper.descriptor); params("android.content.Context", Type.String); returns(Type.Boolean) }
+}.single().callee()
 
-// Sync checks the state before it reads the code or the error. Found after the state's URI, so that code there can
-// read it.
-private val callbackState = callbackUri.next { stateComparison() }.next { resultOf(Type.Boolean) }
-    .captureAs("validState", Type.Boolean)
-private val stateComparisons = webCallback.points("Sync native OAuth state comparison") { stateComparison() }
-
+// The header every token request sends: apart from OkHttp, nothing else in Sync makes a Basic authorization.
 private val authHeader = method("Sync Reddit token Authorization header") {
-    inClass(loginHelper)
-    flags(AccessFlags.STATIC)
-    params()
-    returns(Type.String)
     strings("Basic ")
-}
-
-private val tokenHeaders = methods("Sync code exchange, guest token and both refresh headers") {
-    name("getHeaders")
-    params()
-    returns("java.util.Map")
-    strings("Authorization")
-    calls(authHeader)
-}
-
-private val tokenBodies = methods("Sync Reddit token request forms") {
-    name("getBody")
-    params()
-    returns("[B")
-    stringsStartingWith("grant_type=")
+    custom { !owner.startsWith("Lokhttp3/") }
 }
 
 private val codeExchange = method("Sync authorization code form") {
@@ -173,60 +114,32 @@ val spoofClient = patch(SyncPatchStrings.spoofClient) {
         val oauthRedirect = options[redirectUri]!!
         val oauthUserAgent = OAuthOptions.userAgent(options[agent]!!)
 
-        val prefix = checkNotNull(authorizeClient.instruction.stringValue)
-        check(prefix.startsWith(AUTHORIZE_PREFIX) && prefix.endsWith("&response_type=code&state=")) {
-            "Unexpected Sync authorization URL prefix."
-        }
-        authHeader.method
+        check(authHeader.parameterTypes.isEmpty() && authHeader.returnType == Type.String) { "Expected ${authHeader.descriptor} to only make the header" }
         redirect.method
-        callbackEndpoint.instruction
-        callbackUri.instruction
-        callbackState.instruction
-        check(stateComparisons.single().index + 1 == callbackState.index) { "Expected Sync's login callback to check one state." }
+        callback.method
+        webCallback.method
+        stateCheck.method
         exchangeCode.instruction
-        val headers = tokenHeaders.all
-        val forms = tokenBodies.all.filter { target ->
-            target.method.instructions.any { instruction ->
-                instruction.stringValue?.startsWith("grant_type=refresh_token&") == true ||
-                    instruction.stringValue?.startsWith("grant_type=https://oauth.reddit.com/grants/installed_client&") == true
-            }
-        } + codeExchange
-        check(headers.size == 4 && forms.size == 4 && headers.map { it.owner }.toSet() == forms.map { it.owner }.toSet()) {
-            "Expected shared Sync OAuth headers for code exchange, guest and both refresh forms."
-        }
-        val tokenUrls = forms.map { form ->
-            val constructor = method("Sync token request constructor for ${form.owner}") {
-                inClass(klass(form.owner))
-                name("<init>")
-                strings(STOCK_API + TOKEN)
-            }
-            constructor.points("token endpoint in ${form.owner}") {
-                string(STOCK_API + TOKEN)
-            }.single().captureAs("url", Type.String).also { it.instruction }
-        }
-        loginPagePrefix.instruction
         userAgent.method
+        val urls = apiUrls.all.flatMap { holder ->
+            holder.method.instructions.mapNotNull { it.stringValue }.filter { it.startsWith(STOCK_API) }.map { holder to it }
+        }
+        check(urls.size == 6 && urls.distinctBy { it.first.descriptor to it.second }.size == 6 && urls.count { "client_id=" in it.second } == 1) {
+            "Expected 6 ssl.reddit.com API URLs, one with the client ID, found ${urls.map { it.second }}"
+        }
 
-        val configuredPrefix = REDDIT_API + AUTHORIZE + "client_id=" + oauthClientId + "&response_type=code&state="
-        authorizeClient.after { capture("prefix").assign(string(configuredPrefix)) }
-        loginPagePrefix.after { capture("prefix").assign(string(REDDIT_API + AUTHORIZE)) }
-        tokenUrls.forEach { point -> point.after { capture("url").assign(string(REDDIT_API + TOKEN)) } }
+        urls.forEach { (holder, url) ->
+            val ours = REDDIT_API + url.removePrefix(STOCK_API).replace(Regex("client_id=[^&]*"), "client_id=$oauthClientId")
+            check(holder.method.replaceAllStrings(url, ours) == 1)
+        }
         exchangeCode.before { capture("code").assign(SpoofClient.encodeCode(capture("code"))) }
         redirect.alwaysReturn(oauthRedirect)
-        // The login WebView takes Reddit's answer at the redirect URI's address only, and ignores a navigation there
-        // that isn't Reddit's answer.
+        // The login WebView takes Reddit's answer at the redirect URI's address only, and stays on the page when a
+        // navigation can't be this login's answer.
         callback.replace { returnValue(SpoofClient.matchesEndpoint(param(0), string(oauthRedirect))) }
-        callbackEndpoint.after {
-            whenTrue(capture("atEndpoint")) {
-                whenFalse(SpoofClient.validResponse(param(1))) { returnTrue() }
-            }
-        }
-        // It ignores an error whose state isn't the login's, so a forged redirect can't end the login. A code with
-        // another state still gets Sync's own error.
-        callbackState.after {
-            whenFalse(capture("validState")) {
-                whenTrue(SpoofClient.hasError(capture("uri"))) { returnTrue() }
-            }
+        SpoofClient.isLoginState.implement { returnValue(call(stateCheck, param(0), param(1))) }
+        webCallback.before {
+            whenTrue(SpoofClient.ignores(param(0), param(1), string(oauthRedirect))) { returnTrue() }
         }
         authHeader.alwaysReturn(OAuthOptions.basicAuthorization(oauthClientId))
         // Sync's Reddit requests. The login WebView keeps the browser's own, as in Sync.
