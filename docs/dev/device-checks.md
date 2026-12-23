@@ -1,8 +1,8 @@
 # Device checks
 
 Run matching checks in **both editions** on the guest. Follow the [device and signing rules](../../AGENTS.md#test-device).
-**Owner** steps need a logged-in app: the shared device's, or a guest logged in with the stored test account.
-Agents run them under those rules, which forbid changing anything on the account.
+**Logged in** steps are required too. Run them on a guest logged in with the stored test account, or on the shared
+device. Those rules forbid changing anything on either account.
 For updates, install over the stated baseline with `adb install -r`.
 Where marked **proxy**, inspect traffic and inject or delay responses as directed. Watch videos where
 `just device-video-check` passes. Elsewhere keep autoplay off and use downloads and logs.
@@ -28,7 +28,7 @@ Where marked **proxy**, inspect traffic and inject or delay responses as directe
 
 - Instrument inflation of all four layouts in rif's process. Margin replaces padding. Move the caret after typing
   many lines. The last line stays fully visible.
-- **Owner** — Type until the text exceeds the space above the keyboard, then cancel. Try reply, comment edit,
+- **Logged in** — Type until the text exceeds the space above the keyboard, then cancel. Try reply, comment edit,
   self-post edit, new message (markdown bar shown and hidden) and, where moderating, new modmail
   and modmail reply. The typed line stays fully visible. No crash.
 
@@ -142,14 +142,14 @@ Load the front page logged out on a fresh install.
 - Open Login without typing. Verify the authorize host, `client_id` and `redirect_uri`. Navigate the WebView
   to the redirect URI. Forged state with `error=` and malformed replies each leave Login open silently.
   Forged state with `code=` shows the app's login error.
-- **Owner** — Log in if signed out, force a token refresh and verify its Basic header and host through the proxy.
+- **Logged in** — Log in if signed out, force a token refresh and verify its Basic header and host through the proxy.
 
 ### `PostPage` · both apps · proxy
 
 - Open a multi-image gallery. Verify rif's inline video plays, or that its stream loads in the logs.
 - In rif, open a link to a post, not a comment, from outside the app. It requests `/comments/<post>.json?limit=1`,
   never `/api/info.json`. Hold the comments' request (`/comments/<post>/.json`): the title, score and author show
-  before it answers. **Owner** repeats logged in with a fresh token. No 403 and no token request follows.
+  before it answers. **Logged in** — repeat with a fresh token. No 403 and no token request follows.
 
 ### `GalleryRepair` · both apps
 
@@ -162,7 +162,10 @@ In Sync, swipe to a later image, leave and reopen the gallery. It opens there, w
 Open a titled album, a single-image gallery link, `m.imgur.com`, `/t/<tag>/<id>` and a link ending in junk like `#0`.
 Check rif's album thumbnail in a listing and Sync's titled album preview in a comment. In Sync, swipe in an album and
 reopen it: it keeps its place without a request. A link post to an album without a Reddit thumbnail shows the cover, also
-one saved by an earlier Reseam bundle. **Owner** — attach an image to a draft, check its link, and discard the draft.
+one saved by an earlier Reseam bundle.
+
+**Logged in** — in Sync, attach a generated image to a draft and check its link. Discard the draft, then delete the
+image from Imgur with the `deletehash` in its upload response.
 
 ### `RedgifsTokens`, `RedgifsApi`, `RedgifsGifs`, `RedgifsRequests` or `RedgifsAutoplay` · both apps · proxy
 
@@ -187,7 +190,7 @@ Save in rif, peek and download in Sync. Verify Enhanced autoplay plays the video
 
 ### `MoreComments` · both apps · proxy
 
-Expand nested, sibling and top-level “more” rows in a large thread. **Owner** repeats logged in.
+Expand nested, sibling and top-level “more” rows in a large thread. **Logged in** — repeat.
 Only `/comments/<post>/_/<id>.json` pages load, never `morechildren`. Failed rows remain tappable.
 Hold every page but the first, tap a large top-level row (Sync loads the last one on scrolling to it) and leave the
 post. No further pages are requested.
