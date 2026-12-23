@@ -2,7 +2,6 @@
 
 package app.edbfi.extension.syncforreddit.medialinks;
 
-import android.util.Log;
 import app.reseam.runtime.Export;
 
 /**
@@ -12,18 +11,11 @@ import app.reseam.runtime.Export;
  * {@code app.edbfi.behaviour.reddit.links.MediaLinks} holds the rules.
  */
 public final class MediaLinks {
-    private static final String TAG = "edbfi";
-
     private MediaLinks() {}
 
-    /** Called first by Sync's link router. Returns the image or video URL, or the link unchanged. Never throws. */
+    /** Called first by Sync's link router. Returns the image or video URL, or the link unchanged. */
     @Export
     public static String unwrap(String url) {
-        try {
-            return app.edbfi.behaviour.reddit.links.MediaLinks.unwrap(url);
-        } catch (RuntimeException error) {
-            Log.w(TAG, "Fix media links failed", error);
-            return url;
-        }
+        return app.edbfi.behaviour.reddit.links.MediaLinks.unwrap(url);
     }
 }

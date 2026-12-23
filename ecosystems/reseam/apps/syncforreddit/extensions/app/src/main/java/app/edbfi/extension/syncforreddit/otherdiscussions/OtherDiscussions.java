@@ -2,7 +2,6 @@
 
 package app.edbfi.extension.syncforreddit.otherdiscussions;
 
-import android.util.Log;
 import app.reseam.runtime.Export;
 
 /**
@@ -10,21 +9,14 @@ import app.reseam.runtime.Export;
  * {@code app.edbfi.behaviour.syncforreddit.network.OtherDiscussions} holds the rule.
  */
 public final class OtherDiscussions {
-    private static final String TAG = "edbfi";
-
     private OtherDiscussions() {}
 
     /**
      * Called first by Sync's posts URL builder with each of its listing keys. Returns the search key, or the key
-     * unchanged. Never throws.
+     * unchanged.
      */
     @Export
     public static String asSearch(String key) {
-        try {
-            return app.edbfi.behaviour.syncforreddit.network.OtherDiscussions.asSearch(key);
-        } catch (RuntimeException error) {
-            Log.w(TAG, "Fix Other discussions failed", error);
-            return key;
-        }
+        return app.edbfi.behaviour.syncforreddit.network.OtherDiscussions.asSearch(key);
     }
 }

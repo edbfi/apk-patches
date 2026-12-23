@@ -2,7 +2,6 @@
 
 package app.edbfi.extension.rifisfun.medialinks;
 
-import android.util.Log;
 import app.edbfi.runtime.rifisfun.media.RedditVideoCache;
 import app.reseam.runtime.Export;
 import com.andrewshu.android.reddit.things.objects.ThreadMediaRedditVideo;
@@ -15,22 +14,14 @@ import java.util.HashMap;
  * rif's Reddit video cache for videos embedded in comments.
  */
 public final class MediaLinks {
-    private static final String TAG = "edbfi";
     private static final RedditVideoCache.Players PLAYERS = player -> reload(player);
 
     private MediaLinks() {}
 
-    /**
-     * Called first by rif's in-app link opener. Returns the image or video URL, or the link unchanged. Never throws.
-     */
+    /** Called first by rif's in-app link opener. Returns the image or video URL, or the link unchanged. */
     @Export
     public static String unwrap(String url) {
-        try {
-            return app.edbfi.behaviour.reddit.links.MediaLinks.unwrap(url);
-        } catch (RuntimeException error) {
-            Log.w(TAG, "Fix media links failed", error);
-            return url;
-        }
+        return app.edbfi.behaviour.reddit.links.MediaLinks.unwrap(url);
     }
 
     /** Called by rif's Reddit video cache in place of its lookup: {@link RedditVideoCache#cachedVideo}. */

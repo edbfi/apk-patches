@@ -16,6 +16,7 @@ public final class OtherDiscussions {
     /**
      * Called with each listing key Sync's posts URL builder gets. {@code seen###<link>}, whose link Sync URL-encoded,
      * becomes the search {@code url:<link>}, still encoded once; every other key is returned as it was.
+     * Never throws.
      */
     public static String asSearch(String key) {
         if (key == null || !key.regionMatches(true, 0, SEEN, 0, SEEN.length())) return key;

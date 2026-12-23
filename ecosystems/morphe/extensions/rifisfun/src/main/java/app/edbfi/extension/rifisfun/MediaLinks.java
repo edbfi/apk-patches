@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 package app.edbfi.extension.rifisfun;
 
-import android.util.Log;
 import app.edbfi.runtime.rifisfun.media.RedditVideoCache;
 import com.andrewshu.android.reddit.things.objects.ThreadMediaRedditVideo;
 import java.util.HashMap;
@@ -17,16 +16,9 @@ public final class MediaLinks {
 
     private MediaLinks() {}
 
-    /**
-     * Called first by the app's in-app link opener. Returns the image or video URL, or the link unchanged. Never throws.
-     */
+    /** Called first by the app's in-app link opener. Returns the image or video URL, or the link unchanged. */
     public static String unwrap(String url) {
-        try {
-            return app.edbfi.behaviour.reddit.links.MediaLinks.unwrap(url);
-        } catch (RuntimeException error) {
-            Log.w(App.TAG, "Fix media links failed", error);
-            return url;
-        }
+        return app.edbfi.behaviour.reddit.links.MediaLinks.unwrap(url);
     }
 
     /** Called by the app's Reddit video cache in place of its lookup: {@link RedditVideoCache#cachedVideo}. */
