@@ -7,6 +7,7 @@ import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.fail;
 
+import java.net.UnknownHostException;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayDeque;
 import java.util.Deque;
@@ -166,7 +167,12 @@ public class RedgifsTokensTest {
         CountDownLatch answered = new CountDownLatch(1);
         RedgifsTokens.Tokens tokens = new RedgifsTokens.Tokens(() -> {
             asked.countDown();
-            answered.await();
+            try {
+                answered.await();
+            } catch (InterruptedException canceled) {
+                // As OkHttp's DNS over HTTPS reports it.
+                throw (UnknownHostException) new UnknownHostException("api.redgifs.com").initCause(canceled);
+            }
             return new RedgifsTokens.Session("fresh", null);
         });
         Thread canceled = new Thread(lookup(tokens));
