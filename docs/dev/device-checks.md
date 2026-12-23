@@ -119,6 +119,7 @@ Changes under `runtime/` run the checks of what uses them, in both editions.
   twelve distinct videos in quick succession. Two playlists load at a time. Videos still waiting after 6 s set up
   without theirs, and open next time from the cache without another request. Held 10 s, the eleventh and twelfth
   set up at once, and the log says “Too many Reddit videos at once”.
+- `rifisfun/redgifs` (`RedgifsLookup`): the Redgifs check in rif.
 - `syncforreddit/links` (`ShareLinkOpener`): `ShareLinks` in Sync.
 - `syncforreddit/network` (`GalleryResponse`, `MoreCommentsAnswer`, `RedgifsAnswer`, `ImgurAnswer`, `ImgurCovers`,
   `SyncHttp`): Sync's `PostPage`, `GalleryRepair`, `MoreComments`, Redgifs and `ImgurAlbums` checks. Repeat View more

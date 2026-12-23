@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-
-package app.edbfi.extension.rifisfun.redgifs;
+package app.edbfi.runtime.rifisfun.redgifs;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNull;
