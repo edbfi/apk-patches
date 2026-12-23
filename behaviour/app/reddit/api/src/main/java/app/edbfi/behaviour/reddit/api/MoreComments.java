@@ -236,38 +236,37 @@ public final class MoreComments {
         Set<String> gone = new HashSet<>();
         int sent = 0;
         String parent = null;
-        // A failure here fails the whole answer: nothing could be loaded.
-        for (String id : ids) {
-            if (sent >= limit || System.nanoTime() - deadline >= 0) break;
-            JSONObject comment = fetch(source, id, false, pool, deadline);
-            sent++;
+        // The first comment alone, as it usually tells the parent. Removed ones often come together: after one, a few at
+        // a time.
+        while (parent == null && sent < ids.size() && sent < limit && System.nanoTime() - deadline < 0) {
+            int next = sent == 0 ? 1 : Math.min(THREADS, Math.min(ids.size(), limit) - sent);
+            List<String> tried = ids.subList(sent, sent + next);
+            Exception failure = sort(tried, fetchAll(source, tried, false, pool, deadline), found, gone);
+            sent += next;
             // Each page tells how much of the rate limit is left.
             limit = Math.min(limit, sent + Math.max(0, source.budget()));
-            if (comment == null) {
-                gone.add(id);
-                continue;
+            for (String id : tried) {
+                if (parent == null && found.containsKey(id)) {
+                    parent = found.get(id).getJSONObject("data").getString("parent_id");
+                }
             }
-            found.put(id, comment);
-            parent = comment.getJSONObject("data").getString("parent_id");
-            break;
+            // This fails the whole answer: nothing could be loaded.
+            if (parent == null && failure != null) throw failure;
         }
         if (parent != null && parent.startsWith("t1_") && sent < limit && found.size() + gone.size() < ids.size()
                 && System.nanoTime() - deadline < 0) {
             sent++;
-            try {
-                JSONObject page = fetch(source, parent.substring(3), true, pool, deadline);
-                if (page != null) {
-                    Set<String> wanted = new HashSet<>(ids);
-                    for (JSONObject reply : replies(page)) {
-                        if (!"t1".equals(reply.optString("kind"))) continue;
-                        String id = reply.getJSONObject("data").optString("id");
-                        if (wanted.contains(id) && !found.containsKey(id)) found.put(id, reply);
-                    }
+            List<String> above = Collections.singletonList(parent.substring(3));
+            Map<String, JSONObject> page = new HashMap<>();
+            sort(above, fetchAll(source, above, true, pool, deadline), page, new HashSet<String>());
+            // Without that page, the replies are loaded one by one instead.
+            for (JSONObject comment : page.values()) {
+                Set<String> wanted = new HashSet<>(ids);
+                for (JSONObject reply : replies(comment)) {
+                    if (!"t1".equals(reply.optString("kind"))) continue;
+                    String id = reply.getJSONObject("data").optString("id");
+                    if (wanted.contains(id) && !found.containsKey(id)) found.put(id, reply);
                 }
-            } catch (InterruptedException | CancellationException error) {
-                throw error;
-            } catch (Exception error) {
-                // The replies are loaded one by one instead.
             }
             limit = Math.min(limit, sent + Math.max(0, source.budget()));
         }
@@ -278,16 +277,8 @@ public final class MoreComments {
             if (!found.containsKey(id) && !gone.contains(id)) rest.add(id);
         }
         if (!rest.isEmpty() && System.nanoTime() - deadline < 0) {
-            List<Future<JSONObject>> pages = fetchAll(source, rest, false, pool, deadline);
-            for (int i = 0; i < rest.size(); i++) {
-                try {
-                    JSONObject comment = pages.get(i).get();
-                    if (comment == null) gone.add(rest.get(i));
-                    else found.put(rest.get(i), comment);
-                } catch (ExecutionException | CancellationException error) {
-                    // Failed, or not back by the deadline: left for the next tap.
-                }
-            }
+            // Any that failed or aren't back by the deadline are left for the next tap.
+            sort(rest, fetchAll(source, rest, false, pool, deadline), found, gone);
         }
 
         JSONArray things = new JSONArray();
@@ -309,17 +300,28 @@ public final class MoreComments {
         return things;
     }
 
-    /** One page from {@link #fetchAll}. Throws what its request threw, or TimeoutException past the deadline. */
-    private static JSONObject fetch(Source source, String id, boolean parent, ExecutorService pool, long deadline)
-            throws Exception {
-        Future<JSONObject> page = fetchAll(source, Collections.singletonList(id), parent, pool, deadline).get(0);
-        if (page.isCancelled()) throw new TimeoutException("No time left for comment " + id);
-        try {
-            return page.get();
-        } catch (ExecutionException error) {
-            Throwable cause = error.getCause();
-            throw cause instanceof Exception ? (Exception) cause : error;
+    /**
+     * Puts the comments whose {@code pages} hold them in {@code found} and the ones Reddit no longer has in {@code gone}.
+     * Returns the first failure, a TimeoutException for a page not back by the deadline, or null for none.
+     */
+    private static Exception sort(List<String> ids, List<Future<JSONObject>> pages, Map<String, JSONObject> found,
+            Set<String> gone) throws InterruptedException {
+        Exception failure = null;
+        for (int i = 0; i < ids.size(); i++) {
+            Exception failed;
+            try {
+                JSONObject comment = pages.get(i).get();
+                if (comment == null) gone.add(ids.get(i));
+                else found.put(ids.get(i), comment);
+                continue;
+            } catch (CancellationException error) {
+                failed = new TimeoutException("No time left for comment " + ids.get(i));
+            } catch (ExecutionException error) {
+                failed = error.getCause() instanceof Exception ? (Exception) error.getCause() : error;
+            }
+            if (failure == null) failure = failed;
         }
+        return failure;
     }
 
     /**
