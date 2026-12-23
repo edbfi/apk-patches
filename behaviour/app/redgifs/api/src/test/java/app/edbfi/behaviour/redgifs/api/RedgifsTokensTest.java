@@ -160,6 +160,29 @@ public class RedgifsTokensTest {
         assertEquals("later", tokens.get(0, 0).token);
     }
 
+    @Test(timeout = 60_000)
+    public void asksAgainWhenOnlyTheAskingLookupWasCanceled() throws Exception {
+        CountDownLatch asked = new CountDownLatch(1);
+        CountDownLatch answered = new CountDownLatch(1);
+        RedgifsTokens.Tokens tokens = new RedgifsTokens.Tokens(() -> {
+            asked.countDown();
+            answered.await();
+            return new RedgifsTokens.Session("fresh", null);
+        });
+        Thread canceled = new Thread(lookup(tokens));
+        canceled.start();
+        asked.await();
+        FutureTask<String> second = new FutureTask<>(() -> tokens.get(0, 0).token);
+        Thread waiting = new Thread(second);
+        waiting.start();
+        while (waiting.getState() != Thread.State.BLOCKED) Thread.yield();
+        canceled.interrupt();
+        canceled.join();
+        answered.countDown();
+
+        assertEquals("fresh", second.get());
+    }
+
     /** A lookup's failure. */
     private static FutureTask<Exception> lookup(RedgifsTokens.Tokens tokens) {
         return new FutureTask<>(() -> {

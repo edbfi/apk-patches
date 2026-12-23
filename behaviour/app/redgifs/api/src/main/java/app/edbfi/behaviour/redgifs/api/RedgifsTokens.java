@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 package app.edbfi.behaviour.redgifs.api;
 
+import java.io.InterruptedIOException;
+import java.net.SocketTimeoutException;
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import org.json.JSONException;
@@ -36,9 +38,8 @@ public final class RedgifsTokens {
         private final Issuer issuer;
         private Session session;
         private long renewAt;
-        /** The last request's failure, or null once one succeeded, and how many have failed. */
-        private Exception failure;
-        private volatile int failures;
+        /** The last request's failure, or null once one succeeded. */
+        private volatile Exception failure;
 
         public Tokens(Issuer issuer) {
             this.issuer = issuer;
@@ -59,19 +60,19 @@ public final class RedgifsTokens {
          * that token since, the renewed session is returned rather than asked for again.
          */
         public Session get(int previousStatus, String rejected, long now) throws Exception {
-            // Read before the wait for the lock: a different count after it means a request failed meanwhile.
-            int failuresBefore = failures;
+            // Read before the wait for the lock: another one after it means a request failed meanwhile.
+            Exception earlier = failure;
             synchronized (this) {
-                return get(previousStatus, rejected, now, failuresBefore);
+                return get(previousStatus, rejected, now, earlier);
             }
         }
 
-        private Session get(int previousStatus, String rejected, long now, int failuresBefore) throws Exception {
+        private Session get(int previousStatus, String rejected, long now, Exception earlier) throws Exception {
             boolean renewedSince = rejected != null && session != null && !session.token.equals(rejected);
             if (previousStatus != 0 && renewedSince && now < renewAt) return session;
             if (previousStatus != 0 || session == null || now >= renewAt) {
                 session = null;
-                if (failure != null && failures != failuresBefore) throw failure;
+                if (failure != null && failure != earlier) throw failure;
                 Session fresh = issue();
                 long expiry = expiryMs(fresh.token);
                 long renew = expiry > 0 ? expiry - EXPIRY_MARGIN_MS : Long.MAX_VALUE;
@@ -89,14 +90,20 @@ public final class RedgifsTokens {
                 failure = null;
                 return fresh;
             } catch (Exception error) {
-                failure = error;
-                failures++;
+                // One lookup's own cancellation, which interrupts its thread, says nothing about Redgifs.
+                if (!isInterrupt(error)) failure = error;
                 throw error;
             }
         }
     }
 
     private RedgifsTokens() {}
+
+    /** Whether the thread was interrupted. A timeout, which is an InterruptedIOException too, isn't that. */
+    private static boolean isInterrupt(Exception error) {
+        return error instanceof InterruptedException
+                || error instanceof InterruptedIOException && !(error instanceof SocketTimeoutException);
+    }
 
     /**
      * The session in a {@code /v2/auth/temporary} reply, {@code {"token":"…","addr":"…"}}. Throws
