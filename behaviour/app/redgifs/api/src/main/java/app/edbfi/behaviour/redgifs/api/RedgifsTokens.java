@@ -36,6 +36,9 @@ public final class RedgifsTokens {
         private final Issuer issuer;
         private Session session;
         private long renewAt;
+        /** The last request's failure, or null once one succeeded, and how many have failed. */
+        private Exception failure;
+        private volatile int failures;
 
         public Tokens(Issuer issuer) {
             this.issuer = issuer;
@@ -44,9 +47,10 @@ public final class RedgifsTokens {
         /**
          * The session for a lookup. {@code previousStatus} is the HTTP status of the lookup's previous try, 0 for none:
          * the apps try again only when Redgifs rejected the token, so any other value means the cached one is spent and
-         * is dropped before a new one is asked for. Throws when no session could be had.
+         * is dropped before a new one is asked for. Throws when no session could be had, to every lookup that was
+         * waiting by then: each would otherwise wait out a failure of its own, one after another.
          */
-        public synchronized Session get(int previousStatus, long now) throws Exception {
+        public Session get(int previousStatus, long now) throws Exception {
             return get(previousStatus, null, now);
         }
 
@@ -54,12 +58,21 @@ public final class RedgifsTokens {
          * {@link #get(int, long)} for a lookup that knows the token it sent: when another lookup has already renewed
          * that token since, the renewed session is returned rather than asked for again.
          */
-        public synchronized Session get(int previousStatus, String rejected, long now) throws Exception {
+        public Session get(int previousStatus, String rejected, long now) throws Exception {
+            // Read before the wait for the lock: a different count after it means a request failed meanwhile.
+            int failuresBefore = failures;
+            synchronized (this) {
+                return get(previousStatus, rejected, now, failuresBefore);
+            }
+        }
+
+        private Session get(int previousStatus, String rejected, long now, int failuresBefore) throws Exception {
             boolean renewedSince = rejected != null && session != null && !session.token.equals(rejected);
             if (previousStatus != 0 && renewedSince && now < renewAt) return session;
             if (previousStatus != 0 || session == null || now >= renewAt) {
                 session = null;
-                Session fresh = issuer.issue();
+                if (failure != null && failures != failuresBefore) throw failure;
+                Session fresh = issue();
                 long expiry = expiryMs(fresh.token);
                 long renew = expiry > 0 ? expiry - EXPIRY_MARGIN_MS : Long.MAX_VALUE;
                 // Without an expiry in it, or with one already due by this device's clock, keep it until Redgifs
@@ -68,6 +81,18 @@ public final class RedgifsTokens {
                 session = fresh;
             }
             return session;
+        }
+
+        private Session issue() throws Exception {
+            try {
+                Session fresh = issuer.issue();
+                failure = null;
+                return fresh;
+            } catch (Exception error) {
+                failure = error;
+                failures++;
+                throw error;
+            }
         }
     }
 

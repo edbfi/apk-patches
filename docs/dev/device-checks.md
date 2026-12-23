@@ -172,6 +172,8 @@ delete the image from Imgur with the `deletehash` the proxy saw in the upload re
 
 Open a mixed-case Redgifs watch link. Logs and proxy show the API resolving an MP4 with a temporary token.
 Save in rif, peek and download in Sync. Verify Enhanced autoplay plays the video, or resolves it in the logs.
+Hold `/v2/auth/temporary` unanswered from a cold start and open several at once. All fail after one timeout, not one
+after another. Let it through and they load.
 
 ### `TenorLinks` or `TenorThumbnails` · Sync · proxy
 

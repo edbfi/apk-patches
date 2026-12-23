@@ -10,6 +10,8 @@ import static org.junit.Assert.fail;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayDeque;
 import java.util.Deque;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.FutureTask;
 import org.json.JSONException;
 import org.junit.Test;
 
@@ -130,6 +132,43 @@ public class RedgifsTokensTest {
         }
         issuer.tokens.add("later");
         assertEquals("later", tokens.get(0, 2).token);
+    }
+
+    @Test(timeout = 60_000)
+    public void sharesAFailureWithTheLookupsWaitingForIt() throws Exception {
+        CountDownLatch asked = new CountDownLatch(1);
+        CountDownLatch unreachable = new CountDownLatch(1);
+        FakeIssuer issuer = new FakeIssuer();
+        RedgifsTokens.Tokens tokens = new RedgifsTokens.Tokens(() -> {
+            asked.countDown();
+            unreachable.await();
+            return issuer.issue();
+        });
+        FutureTask<Exception> first = lookup(tokens);
+        new Thread(first).start();
+        asked.await();
+        FutureTask<Exception> second = lookup(tokens);
+        Thread waiting = new Thread(second);
+        waiting.start();
+        while (waiting.getState() != Thread.State.BLOCKED) Thread.yield();
+        unreachable.countDown();
+
+        assertSame(first.get(), second.get());
+        assertEquals(1, issuer.issued);
+        // A lookup that comes after the failure asks again.
+        issuer.tokens.add("later");
+        assertEquals("later", tokens.get(0, 0).token);
+    }
+
+    /** A lookup's failure. */
+    private static FutureTask<Exception> lookup(RedgifsTokens.Tokens tokens) {
+        return new FutureTask<>(() -> {
+            try {
+                throw new AssertionError("Got " + tokens.get(0, 0).token);
+            } catch (IllegalStateException error) {
+                return error;
+            }
+        });
     }
 
     @Test
