@@ -10,6 +10,7 @@ import com.android.volley.NetworkResponse;
 import com.android.volley.Request;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.util.HashMap;
 import java.util.Map;
 import java.util.TreeMap;
 import java.util.concurrent.TimeUnit;
@@ -86,7 +87,9 @@ public final class ImgurAnswer {
             }
             RequestBody form = body == null ? null
                     : RequestBody.create(body, contentType == null ? null : MediaType.parse(contentType));
-            Call call = http.newCall(request(path, clientId).method(method, form).build());
+            okhttp3.Request.Builder api = new okhttp3.Request.Builder().url(API + path).method(method, form);
+            for (Map.Entry<String, String> header : headers(clientId).entrySet()) api.header(header.getKey(), header.getValue());
+            Call call = http.newCall(api.build());
             request.setCall(call);
             // Sync cancels the call the request has at that moment, which may have been the one before this.
             if (request.isCanceled()) call.cancel();
@@ -96,10 +99,13 @@ public final class ImgurAnswer {
         };
     }
 
-    /** A request to Imgur's API: the client ID and the system's own User-Agent, never the one Sync sends Reddit. */
-    static okhttp3.Request.Builder request(String path, String clientId) {
-        return new okhttp3.Request.Builder().url(API + path).header("Authorization", "Client-ID " + clientId)
-                .header("Accept", "application/json").header("User-Agent", Http.systemUserAgent());
+    /** What Imgur's API is sent: the client ID and the system's own User-Agent, never the one Sync sends Reddit. */
+    static Map<String, String> headers(String clientId) {
+        Map<String, String> headers = new HashMap<>();
+        headers.put("Authorization", "Client-ID " + clientId);
+        headers.put("Accept", "application/json");
+        headers.put("User-Agent", Http.systemUserAgent());
+        return headers;
     }
 
     /** Imgur's answer to Sync's request: the upload switch, an upload, an image, or an album. */

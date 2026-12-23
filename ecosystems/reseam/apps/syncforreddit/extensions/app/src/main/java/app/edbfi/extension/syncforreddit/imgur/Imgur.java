@@ -28,7 +28,7 @@ public final class Imgur {
     /** Adds album covers to Sync's image client as it is built: {@link ImgurCovers#addTo}. */
     @Export
     public static void addTo(OkHttpClient.Builder builder) {
-        ImgurCovers.addTo(builder, clientId());
+        ImgurCovers.addTo(builder, clientId(), Volley::client);
     }
 
     /** Called by Sync's thumbnail helper before its own rules: {@link ImgurCovers#postThumbnail}. */
