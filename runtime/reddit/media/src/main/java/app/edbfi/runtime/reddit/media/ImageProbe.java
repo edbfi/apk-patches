@@ -29,12 +29,7 @@ public final class ImageProbe implements GalleryRepair.Probe {
     // Null for a probe that remembers nothing.
     private final Map<String, Boolean> answers;
 
-    /** A probe over the network, waiting {@code timeoutMs} to connect and for the answer. */
-    public ImageProbe(int timeoutMs, boolean remember) {
-        this(Http.NETWORK, timeoutMs, remember);
-    }
-
-    /** As {@link #ImageProbe(int, boolean)}, over {@code transport}: a fake in tests. */
+    /** A probe over {@code transport}, waiting {@code timeoutMs} to connect and for the answer. */
     public ImageProbe(final Http.Transport transport, final int timeoutMs, boolean remember) {
         this(new GalleryRepair.Probe() {
             @Override

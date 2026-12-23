@@ -8,6 +8,7 @@ import app.edbfi.patches.syncforreddit.answerRequests
 import app.edbfi.patches.syncforreddit.media.mediaMethods
 import app.edbfi.patches.syncforreddit.performRequest
 import app.edbfi.patches.syncforreddit.syncForReddit
+import app.edbfi.patches.syncforreddit.volley
 import app.reseam.patch.before
 import app.reseam.patch.dex.Opcode
 import app.reseam.patch.klass
@@ -38,6 +39,7 @@ private val plainSource = videoSources.points("Store the plain video source") {
 val fixRedgifs = patch(SyncPatchStrings.fixRedgifs) {
     description(SyncPatchStrings.fixRedgifsDescription)
     compatibleWith(syncForReddit)
+    dependsOn(volley)
 
     execute {
         redgifsRequests.forEach { it.method }

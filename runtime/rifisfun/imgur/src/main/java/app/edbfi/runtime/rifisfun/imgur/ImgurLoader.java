@@ -71,7 +71,8 @@ public final class ImgurLoader {
             headers.put("Authorization", "Client-ID " + clientId);
             headers.put("Accept", "application/json");
             headers.put("User-Agent", Http.systemUserAgent());
-            Http.Reply reply = Http.answer("GET", API + path, headers, null, false, timeoutMs, ImgurAlbums.MAX_REPLY_BYTES);
+            Http.Reply reply = Http.answer(Http.NETWORK, "GET", API + path, headers, false, timeoutMs,
+                    ImgurAlbums.MAX_REPLY_BYTES);
             return new ImgurAlbums.Reply(reply.status, reply.body);
         };
     }

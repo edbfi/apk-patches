@@ -6,9 +6,9 @@ import app.edbfi.behaviour.tenor.api.TenorThumbnails;
 import app.edbfi.runtime.net.http.Http;
 import app.edbfi.runtime.syncforreddit.imageserver.ImageServer;
 import app.edbfi.runtime.syncforreddit.imageserver.RecentFailures;
+import app.edbfi.runtime.syncforreddit.network.SyncHttp;
 import java.io.IOException;
-import java.util.HashMap;
-import java.util.Map;
+import java.util.Collections;
 import okhttp3.Interceptor;
 import okhttp3.OkHttpClient;
 import okhttp3.Request;
@@ -23,28 +23,20 @@ public final class TenorImages implements Interceptor {
     static final String PREFIX = ImageServer.PREFIX;
     static final int TIMEOUT_MS = 10_000;
 
-    /** Tenor over HTTPS on the calling thread, outside Sync's clients: the system's User-Agent, no cache. */
-    public static final TenorThumbnails.Transport TENOR = (method, url, followRedirects) -> {
-        if (!url.startsWith("https://tenor.com/")) throw new IllegalArgumentException("Not Tenor: " + url);
-        Map<String, String> headers = new HashMap<>();
-        headers.put("User-Agent", Http.systemUserAgent());
-        // Never follows a redirect, whatever the caller asks, so the host check above covers every request. Too large
-        // a body is Tenor's answer.
-        Http.Reply reply = Http.answer(method, url, headers, null, false, TIMEOUT_MS, TenorThumbnails.MAX_BODY_BYTES);
-        return new TenorThumbnails.Reply(reply.status, reply.body, reply.headers);
-    };
-
-    private final TenorThumbnails.Transport transport;
+    private final Http.Transport transport;
     private final RecentFailures failed = new RecentFailures();
 
-    /** Answers Tenor links' previews through {@code transport}: {@link #TENOR}, or a fake in tests. */
-    public TenorImages(TenorThumbnails.Transport transport) {
+    /** Asks Tenor for its links' previews over {@code transport}: {@link SyncHttp}, or a fake in tests. */
+    public TenorImages(Http.Transport transport) {
         this.transport = transport;
     }
 
-    /** Adds Tenor previews to Sync's image client as it is built, on both of its paths (with and without DNS over HTTPS). */
-    public static void addTo(OkHttpClient.Builder builder) {
-        builder.addInterceptor(new TenorImages(TENOR));
+    /**
+     * Adds Tenor previews to Sync's image client as it is built, on both of its paths (with and without DNS over HTTPS).
+     * Tenor is asked with Sync's {@code client}: the rest of the image client would follow a share link's redirect.
+     */
+    public static void addTo(OkHttpClient.Builder builder, SyncHttp.Client client) {
+        builder.addInterceptor(new TenorImages(new SyncHttp(client)));
     }
 
     /** Throws only IOException: anything else thrown here would crash Sync on OkHttp's thread. */
@@ -57,7 +49,7 @@ public final class TenorImages implements Interceptor {
         if (!TenorLinks.handles(link)) return chain.proceed(request);
         if (failed.has(url)) throw new IOException("Tenor preview failed recently: " + url);
         try {
-            String image = TenorThumbnails.thumbnail(link, transport);
+            String image = TenorThumbnails.thumbnail(link, this::ask);
             // Sync's interceptor set the User-Agent it sends Reddit; Tenor gets the system's own.
             Response response = chain.proceed(request.newBuilder().url(image).header("User-Agent", Http.systemUserAgent()).build());
             // Glide fails on any other answer: don't ask Tenor again each time the preview scrolls into view.
@@ -71,5 +63,14 @@ public final class TenorImages implements Interceptor {
             failed.add(url);
             throw new IOException("Tenor preview failed: " + url, answer);
         }
+    }
+
+    /** One request to Tenor, sent only the system's User-Agent. Too large a body is Tenor's answer. */
+    TenorThumbnails.Reply ask(String method, String url, boolean followRedirects) throws IOException {
+        if (!url.startsWith("https://tenor.com/")) throw new IllegalArgumentException("Not Tenor: " + url);
+        // Never follows a redirect, whatever the caller asks, so the host check above covers every request.
+        Http.Reply reply = Http.answer(transport, method, url, Collections.singletonMap("User-Agent", Http.systemUserAgent()),
+                false, TIMEOUT_MS, TenorThumbnails.MAX_BODY_BYTES);
+        return new TenorThumbnails.Reply(reply.status, reply.body, reply.headers);
     }
 }

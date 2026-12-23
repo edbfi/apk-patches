@@ -3,6 +3,7 @@ package app.edbfi.runtime.syncforreddit.websitepreviews;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
@@ -64,6 +65,14 @@ public final class WebsitePreviewsTest {
             fail("Expected a failure for " + url);
             return null;
         }
+    }
+
+    @Test
+    public void setsTlsUpOnce() {
+        OkHttpClient.Builder builder = new OkHttpClient.Builder();
+        WebsitePreviews.addTo(builder);
+        // A builder without a socket factory makes one for each client.
+        assertSame(builder.build().sslSocketFactory(), builder.build().sslSocketFactory());
     }
 
     private static Response answer(Request request, int code, String type, String body) {

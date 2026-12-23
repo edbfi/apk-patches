@@ -19,20 +19,24 @@ import java.io.IOException;
  * ({@link RedgifsRequests}), and plays Enhanced autoplay's Redgifs videos ({@link RedgifsAutoplay}).
  */
 public final class RedgifsAnswer {
-    private static final RedgifsApi API = new RedgifsApi(new RedgifsClient(Answers.TIMEOUT_MS));
-    private static final RedgifsAutoplay AUTOPLAY = new RedgifsAutoplay(API::gif);
+    private final RedgifsApi api;
+    private final RedgifsAutoplay autoplay;
 
-    private RedgifsAnswer() {}
+    /** Asks Redgifs with Sync's {@code client}. */
+    public RedgifsAnswer(SyncHttp.Client client) {
+        api = new RedgifsApi(new RedgifsClient(new SyncHttp(client), Answers.TIMEOUT_MS));
+        autoplay = new RedgifsAutoplay(api::gif);
+    }
 
     /**
      * The answer to one of Sync's Redgifs requests, or null for any other request, which Volley then sends itself. Never
      * null for a Redgifs request: Sync's own would send Redgifs its client credentials and the User-Agent it sends to
      * Reddit. A failure becomes an error response, which Sync reports as a failed load.
      */
-    public static NetworkResponse answer(Request<?> request) {
+    public NetworkResponse answer(Request<?> request) {
         String url = request.getUrl();
         if (!RedgifsRequests.handles(url)) return null;
-        RedgifsApi.Reply reply = RedgifsRequests.answer(url, API);
+        RedgifsApi.Reply reply = RedgifsRequests.answer(url, api);
         if (reply.status == RedgifsRequests.FAILURE) {
             Log.w(Answers.TAG, "Redgifs request failed: " + url + ": " + reply.reason);
         }
@@ -44,17 +48,17 @@ public final class RedgifsAnswer {
      * Redgifs' video; every other URL passes through as it was. Sync's video cache sits in front of the wrapped source,
      * so it keeps a played video under Sync's own URL.
      */
-    public static DataSource.Factory autoplay(DataSource.Factory upstream) {
+    public DataSource.Factory autoplay(DataSource.Factory upstream) {
         return new ResolvingDataSource.Factory(upstream, new Resolver());
     }
 
     /** Runs on the player's loading thread. Sync's player ignores errors: a failed video stays a still. */
-    private static final class Resolver implements ResolvingDataSource.Resolver {
+    private final class Resolver implements ResolvingDataSource.Resolver {
         @Override
         public DataSpec resolveDataSpec(DataSpec dataSpec) throws IOException {
             String video;
             try {
-                video = AUTOPLAY.resolve(dataSpec.uri.toString());
+                video = autoplay.resolve(dataSpec.uri.toString());
             } catch (IOException error) {
                 Log.w(Answers.TAG, "Redgifs autoplay failed: " + dataSpec.uri + ": " + error);
                 throw error;

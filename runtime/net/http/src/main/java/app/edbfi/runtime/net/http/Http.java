@@ -61,17 +61,9 @@ public final class Http {
         TooLarge(int maxBytes) {
             super("The answer exceeded the size limit of " + maxBytes + " bytes");
         }
-
-        /**
-         * This as the server's answer, for callers that take IOException to mean there was none, such as a lost
-         * connection, and so would try again.
-         */
-        IllegalStateException asAnswer() {
-            return new IllegalStateException(getMessage(), this);
-        }
     }
 
-    /** Sends one request: the network on the phone, a fake in tests. */
+    /** Sends one request: {@link #NETWORK} or an app's own client on the phone, a fake in tests. */
     public interface Transport {
         /**
          * The reply, whatever its status. A redirect that isn't followed and names a Location comes back as the reply,
@@ -167,16 +159,16 @@ public final class Http {
     }
 
     /**
-     * Sends one request as {@link #send} does, for callers that take IOException to mean there was no answer, such as
-     * a lost connection, and so would try again: a body over {@code maxBytes} is the server's answer, an
-     * IllegalStateException caused by {@link TooLarge}.
+     * Sends one request without a body over {@code transport}, for callers that take IOException to mean there was no
+     * answer, such as a lost connection, and so would try again: a body over {@code maxBytes} is the server's answer,
+     * an IllegalStateException caused by {@link TooLarge}.
      */
-    public static Reply answer(String method, String url, Map<String, String> headers, byte[] body,
+    public static Reply answer(Transport transport, String method, String url, Map<String, String> headers,
             boolean followRedirects, int timeoutMs, int maxBytes) throws IOException {
         try {
-            return send(method, url, headers, body, followRedirects, timeoutMs, maxBytes);
+            return transport.send(method, url, headers, null, followRedirects, timeoutMs, maxBytes);
         } catch (TooLarge tooLarge) {
-            throw tooLarge.asAnswer();
+            throw new IllegalStateException(tooLarge.getMessage(), tooLarge);
         }
     }
 

@@ -4,6 +4,7 @@ package app.edbfi.patches.syncforreddit.links.sharelinks
 import app.edbfi.extension.syncforreddit.sharelinks.bindings.ShareLinks
 import app.edbfi.patches.syncforreddit.SyncPatchStrings
 import app.edbfi.patches.syncforreddit.syncForReddit
+import app.edbfi.patches.syncforreddit.volley
 import app.reseam.patch.Type
 import app.reseam.patch.before
 import app.reseam.patch.dex.AccessFlags
@@ -50,6 +51,7 @@ private val userAgent = method("Sync Reddit request headers") {
 val fixShareLinks = patch(SyncPatchStrings.fixShareLinks) {
     description(SyncPatchStrings.fixShareLinksDescription)
     compatibleWith(syncForReddit)
+    dependsOn(volley)
 
     execute {
         routeLink.method

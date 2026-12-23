@@ -122,8 +122,10 @@ Changes under `runtime/` run the checks of what uses them, in both editions.
 - `rifisfun/redgifs` (`RedgifsLookup`): the Redgifs check in rif.
 - `syncforreddit/links` (`ShareLinkOpener`): `ShareLinks` in Sync.
 - `syncforreddit/network` (`GalleryResponse`, `MoreCommentsAnswer`, `RedgifsAnswer`, `ImgurAnswer`, `ImgurCovers`,
-  `SyncHttp`): Sync's `PostPage`, `GalleryRepair`, `MoreComments`, Redgifs and `ImgurAlbums` checks. Repeat View more
-  and an Imgur album with DNS over HTTPS on.
+  `SyncHttp`): Sync's `PostPage`, `GalleryRepair`, `MoreComments`, Redgifs, `ImgurAlbums`, Tenor and `ShareLinks`
+  checks. **Proxy** — repeat View more, an Imgur album, a Redgifs link, the gallery with failed images, a Tenor share
+  link and a `/s/` link with DNS over HTTPS off and on, restarting Sync after each change. When on, `dns.google` is
+  asked for their hosts and the system's DNS for none.
 - `syncforreddit/gfycat` (`GfycatPreviews`): **Hide Gfycat link previews**.
 - `syncforreddit/mlkit` (`MlKitSheets`): Sync's Translate and Extract text checks.
 - `syncforreddit/settingssearch` (`RetiredRows`): the Settings Search step of **Enable Sync Ultra**.

@@ -3,6 +3,7 @@
 package app.edbfi.extension.syncforreddit.sharelinks;
 
 import android.content.Context;
+import app.edbfi.extension.syncforreddit.volley.Volley;
 import app.edbfi.runtime.syncforreddit.links.ShareLinkOpener;
 import app.reseam.runtime.Export;
 
@@ -18,7 +19,7 @@ public final class ShareLinks {
     /** Called first by Sync's link router: {@link ShareLinkOpener#open}. */
     @Export
     public static boolean resolve(Context context, String link, String userAgent) {
-        return ShareLinkOpener.open(OPENER, context, link, userAgent);
+        return ShareLinkOpener.open(OPENER, Volley::client, context, link, userAgent);
     }
 
     /** Sync's own link opener: FixShareLinksPatch.kt writes its body. */

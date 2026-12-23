@@ -55,10 +55,8 @@ public final class ImgurCovers implements Interceptor {
 
     /** The album ID, not checked, of a preview's or a saved cover's URL, or null for any other URL. */
     static String album(String url) {
-        for (String prefix : new String[] {PREVIEW, SAVED_COVER}) {
-            if (url.startsWith(prefix)) return url.substring(prefix.length());
-        }
-        return null;
+        if (url.startsWith(PREVIEW)) return url.substring(PREVIEW.length());
+        return url.startsWith(SAVED_COVER) ? url.substring(SAVED_COVER.length()) : null;
     }
 
     /** Throws only IOException: anything else thrown here would crash Sync on OkHttp's thread. */

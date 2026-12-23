@@ -30,10 +30,11 @@ public final class GalleryResponseTest {
 
     private final List<String> asked = new ArrayList<>();
     private int status = 200;
-    private final ImageProbe images = new ImageProbe((method, url, headers, body, followRedirects, timeoutMs, maxBytes) -> {
-        asked.add(url);
-        return new Http.Reply(status, new byte[0], Collections.emptyMap());
-    }, 1, true);
+    private final GalleryResponse gallery = new GalleryResponse(new ImageProbe(
+            (method, url, headers, body, followRedirects, timeoutMs, maxBytes) -> {
+                asked.add(url);
+                return new Http.Reply(status, new byte[0], Collections.emptyMap());
+            }, 1, true));
 
     private static Request<?> request(String url) {
         return new Request<Object>() {
@@ -70,7 +71,7 @@ public final class GalleryResponseTest {
     @Test
     public void turnsThePageIntoARepairedListing() throws JSONException {
         Request<?> request = request(PAGE_URL);
-        NetworkResponse read = GalleryResponse.read(request, response(PAGE), images);
+        NetworkResponse read = gallery.read(request, response(PAGE));
         // Sync reads s.u for every item; without it the slide is blank.
         assertEquals("https://i.redd.it/b.jpg", post(read).getJSONObject("media_metadata").getJSONObject("b")
                 .getJSONObject("s").getString("u"));
@@ -83,15 +84,15 @@ public final class GalleryResponseTest {
     @Test
     public void readsACachedListingAsItIsWithThePositionSyncKeptInIt() throws JSONException {
         Request<?> request = request(PAGE_URL);
-        NetworkResponse first = GalleryResponse.read(request, response(PAGE), images);
+        NetworkResponse first = gallery.read(request, response(PAGE));
         asked.clear();
         // What MultiImageActivity does with the cache entry when you leave the gallery.
         NetworkResponse cached = cached(new JSONObject(new String(first.data, StandardCharsets.UTF_8))
                 .put("position", 1).toString());
-        assertSame(cached, GalleryResponse.read(request, cached, images));
+        assertSame(cached, gallery.read(request, cached));
         // A page an earlier bundle cached: Volley's one cache thread must not look its images up.
         NetworkResponse page = cached(PAGE);
-        assertSame(page, GalleryResponse.read(request, page, images));
+        assertSame(page, gallery.read(request, page));
         assertTrue(asked.isEmpty());
     }
 
@@ -99,7 +100,7 @@ public final class GalleryResponseTest {
     public void leavesAGalleryWithAFailedLookupUncached() throws JSONException {
         status = 429;
         Request<?> request = request(PAGE_URL);
-        NetworkResponse read = GalleryResponse.read(request, response(PAGE), images);
+        NetworkResponse read = gallery.read(request, response(PAGE));
         assertEquals(1, post(read).getJSONObject("gallery_data").getJSONArray("items").length());
         assertFalse(request.shouldCache());
     }
@@ -107,12 +108,12 @@ public final class GalleryResponseTest {
     @Test
     public void leavesAnythingElseToSyncsParser() {
         NetworkResponse empty = new NetworkResponse(200, null, HEADERS, false, 0);
-        assertSame(empty, GalleryResponse.read(request(PAGE_URL), empty, images));
+        assertSame(empty, gallery.read(request(PAGE_URL), empty));
         for (String body : new String[] {"", "<html>", "[", "[]", PAGE.replace("\"abc\"", "\"other\"")}) {
             NetworkResponse response = response(body);
-            assertSame(body, response, GalleryResponse.read(request(PAGE_URL), response, images));
+            assertSame(body, response, gallery.read(request(PAGE_URL), response));
         }
         NetworkResponse page = response(PAGE);
-        assertSame(page, GalleryResponse.read(request("https://oauth.reddit.com/r/pics.json"), page, images));
+        assertSame(page, gallery.read(request("https://oauth.reddit.com/r/pics.json"), page));
     }
 }

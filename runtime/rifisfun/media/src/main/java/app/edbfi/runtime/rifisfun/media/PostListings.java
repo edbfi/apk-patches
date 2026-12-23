@@ -19,7 +19,7 @@ import org.json.JSONException;
  */
 public final class PostListings {
     // Match rif's timeout. Each page is read once so the probe needs no cache.
-    private static final ImageProbe IMAGES = new ImageProbe(20_000, false);
+    private static final ImageProbe IMAGES = new ImageProbe(Http.NETWORK, 20_000, false);
 
     private PostListings() {}
 

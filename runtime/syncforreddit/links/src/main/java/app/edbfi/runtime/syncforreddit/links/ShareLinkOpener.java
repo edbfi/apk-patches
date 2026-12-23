@@ -11,6 +11,7 @@ import android.util.Log;
 import android.widget.Toast;
 import app.edbfi.behaviour.reddit.links.ShareLinks;
 import app.edbfi.runtime.net.http.Http;
+import app.edbfi.runtime.syncforreddit.network.SyncHttp;
 import java.io.IOException;
 import java.lang.ref.WeakReference;
 import java.util.Collections;
@@ -40,7 +41,7 @@ public final class ShareLinkOpener {
      * the link over: it then resolves the redirect off the main thread and opens the result through Sync. Sync's own
      * handling reads the share code as a post ID, so on failure it only reports the failure.
      */
-    public static boolean open(Opener opener, Context context, String link, String userAgent) {
+    public static boolean open(Opener opener, SyncHttp.Client client, Context context, String link, String userAgent) {
         if (context == null || !ShareLinks.isShareLink(link)) return false;
         // The caller may be an activity that finishes right away, or that the user leaves before the reply.
         WeakReference<Activity> caller = new WeakReference<>(context instanceof Activity ? (Activity) context : null);
@@ -48,7 +49,7 @@ public final class ShareLinkOpener {
         new Thread(() -> {
             String target = null;
             try {
-                target = ShareLinks.resolve(link, request -> get(request, userAgent));
+                target = ShareLinks.resolve(link, request -> get(new SyncHttp(client), request, userAgent));
             } catch (Exception error) {
                 Log.w(TAG, "Could not resolve " + link, error);
             }
@@ -58,11 +59,14 @@ public final class ShareLinkOpener {
         return true;
     }
 
-    /** One GET of the share link with Sync's Reddit User-Agent, without following the redirect or reading the body. */
-    private static ShareLinks.Reply get(String url, String userAgent) throws IOException {
+    /**
+     * One GET of the share link with Sync's Reddit User-Agent, without following the redirect. Any other answer names no
+     * page: one with a body fails, as too large.
+     */
+    private static ShareLinks.Reply get(Http.Transport transport, String url, String userAgent) throws IOException {
         Map<String, String> headers = userAgent == null ? Collections.<String, String>emptyMap()
                 : Collections.singletonMap("User-Agent", userAgent);
-        Http.Reply reply = Http.headersOnly(url, headers, TIMEOUT_MS);
+        Http.Reply reply = transport.send("GET", url, headers, null, false, TIMEOUT_MS, 0);
         return new ShareLinks.Reply(reply.status, reply.headers("Location"));
     }
 

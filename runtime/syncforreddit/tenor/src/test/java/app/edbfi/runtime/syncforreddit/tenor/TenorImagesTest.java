@@ -2,6 +2,7 @@
 package app.edbfi.runtime.syncforreddit.tenor;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
@@ -30,16 +31,19 @@ public final class TenorImagesTest {
         final List<String> asked = new ArrayList<>();
         final OkHttpClient client;
 
-        Client(TenorThumbnails.Transport tenor, int code) {
+        Client(Http.Transport tenor, int code) {
             Interceptor reddit = chain -> chain.proceed(chain.request().newBuilder().header("User-Agent", "Sync for Reddit").build());
             Interceptor network = chain -> {
                 sent.add(chain.request());
                 return new Response.Builder().request(chain.request()).protocol(Protocol.HTTP_1_1).code(code).message("")
                         .body(ResponseBody.create(new byte[0], null)).build();
             };
-            TenorThumbnails.Transport recorded = (method, url, followRedirects) -> {
+            Http.Transport recorded = (method, url, headers, body, followRedirects, timeoutMs, maxBytes) -> {
                 asked.add(method + " " + url);
-                return tenor.send(method, url, followRedirects);
+                // No header Sync sends Reddit, and never the page behind a share link.
+                assertEquals(Collections.singletonMap("User-Agent", Http.systemUserAgent()), headers);
+                assertFalse(followRedirects);
+                return tenor.send(method, url, headers, body, followRedirects, timeoutMs, maxBytes);
             };
             client = new OkHttpClient.Builder().addInterceptor(reddit).addInterceptor(new TenorImages(recorded))
                     .addInterceptor(network).build();
@@ -61,8 +65,8 @@ public final class TenorImagesTest {
         }
     }
 
-    private static TenorThumbnails.Transport oembed(String thumbnail) {
-        return (method, url, followRedirects) -> new TenorThumbnails.Reply(200,
+    private static Http.Transport oembed(String thumbnail) {
+        return (method, url, headers, body, followRedirects, timeoutMs, maxBytes) -> new Http.Reply(200,
                 ("{\"thumbnail_url\":\"" + thumbnail + "\"}").getBytes(StandardCharsets.UTF_8), Collections.emptyMap());
     }
 
@@ -123,7 +127,7 @@ public final class TenorImagesTest {
 
     @Test
     public void triesALostConnectionAgain() {
-        Client sync = new Client((method, url, followRedirects) -> {
+        Client sync = new Client((method, url, headers, body, followRedirects, timeoutMs, maxBytes) -> {
             throw new IOException("offline");
         }, 200);
         sync.fails(TenorImages.PREFIX + VIEW);
@@ -134,7 +138,7 @@ public final class TenorImagesTest {
     @Test
     public void asksOnlyTenor() throws IOException {
         try {
-            TenorImages.TENOR.send("GET", "https://example.org/oembed", true);
+            new TenorImages(oembed(STILL)).ask("GET", "https://example.org/oembed", true);
             fail("Asked a host other than Tenor");
         } catch (IllegalArgumentException expected) {
             assertTrue(expected.getMessage().contains("example.org"));

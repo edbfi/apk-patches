@@ -4,6 +4,7 @@ package app.edbfi.runtime.rifisfun.redgifs;
 import android.util.Log;
 import app.edbfi.behaviour.redgifs.api.RedgifsApi;
 import app.edbfi.behaviour.redgifs.api.RedgifsGifs;
+import app.edbfi.runtime.net.http.Http;
 import app.edbfi.runtime.redgifs.api.RedgifsClient;
 
 /**
@@ -14,7 +15,7 @@ import app.edbfi.runtime.redgifs.api.RedgifsClient;
 public final class RedgifsLookup {
     private static final String TAG = "edbfi";
     // rif's own requests time out after 20 seconds.
-    private static final RedgifsApi API = new RedgifsApi(new RedgifsClient(20_000));
+    private static final RedgifsApi API = new RedgifsApi(new RedgifsClient(Http.NETWORK, 20_000));
 
     private RedgifsLookup() {}
 
