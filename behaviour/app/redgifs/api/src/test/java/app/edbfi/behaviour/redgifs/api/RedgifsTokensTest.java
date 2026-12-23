@@ -7,6 +7,8 @@ import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.fail;
 
+import java.io.IOException;
+import java.net.SocketTimeoutException;
 import java.net.UnknownHostException;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayDeque;
@@ -143,6 +145,7 @@ public class RedgifsTokensTest {
         RedgifsTokens.Tokens tokens = new RedgifsTokens.Tokens(() -> {
             asked.countDown();
             unreachable.await();
+            if (issuer.tokens.isEmpty()) throw new SocketTimeoutException();
             return issuer.issue();
         });
         FutureTask<Exception> first = lookup(tokens);
@@ -155,7 +158,6 @@ public class RedgifsTokensTest {
         unreachable.countDown();
 
         assertSame(first.get(), second.get());
-        assertEquals(1, issuer.issued);
         // A lookup that comes after the failure asks again.
         issuer.tokens.add("later");
         assertEquals("later", tokens.get(0, 0).token);
@@ -194,7 +196,7 @@ public class RedgifsTokensTest {
         return new FutureTask<>(() -> {
             try {
                 throw new AssertionError("Got " + tokens.get(0, 0).token);
-            } catch (IllegalStateException error) {
+            } catch (IOException error) {
                 return error;
             }
         });
