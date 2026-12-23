@@ -136,7 +136,7 @@ Changes under `runtime/` run the checks of what uses them, in both editions.
 
 ### `Http` or `Redirects` · both apps
 
-Run the `GalleryRepair`, `MoreComments`, `ShareLinks`, Redgifs, Imgur and Tenor checks, and rif's `MediaLinks`.
+Run the `PostPage`, `GalleryRepair`, `MoreComments`, `ShareLinks`, Redgifs, Imgur and Tenor checks, and rif's `MediaLinks`.
 
 ### `AppToken` · rif
 
