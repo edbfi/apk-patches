@@ -157,7 +157,9 @@ val spoofClient = patch(RifPatchStrings.spoofClient) {
         callbackPredicate.instruction
         stateCheck.method
         loginSession.method
-        authHeaderSetter.method
+        check(authHeader.returnType == Type.Void && authHeader.parameterTypes.getOrNull(1) == authHeaderSetter.owner) {
+            "Expected ${authHeader.descriptor} to only set the header on its request"
+        }
         appTokenCheck.method
         check(appTokenExpiry.index == appTokenRead.index + 2) { "rif no longer reads its app-only token right before its expiry." }
         loginUserAgent.instruction

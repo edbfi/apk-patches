@@ -24,7 +24,9 @@ import app.reseam.patch.classTarget
 import app.reseam.patch.dex.AccessFlags
 import app.reseam.patch.dex.Opcode
 import app.reseam.patch.dex.fieldRef
+import app.reseam.patch.dex.invokeRegisters
 import app.reseam.patch.dex.opcode
+import app.reseam.patch.dex.regA
 import app.reseam.patch.klass
 import app.reseam.patch.method
 import app.reseam.patch.methodTarget
@@ -196,7 +198,13 @@ val goldenPlatinum = patch(RifPatchStrings.enableGoldenPlatinum) {
             argument(1) { string("Preference") }
         }.single().let { isPreference ->
             isPreference.previous { invokeInterface { owner("org.xmlpull.v1.XmlPullParser"); name("getName") } }
-                .also { check(it.index == isPreference.index - 3) { "Settings Search no longer checks the tag it reads" } }
+                .also {
+                    // getName, its result, the literal, endsWith.
+                    val result = searchParser.method.instructions[it.index + 1].regA
+                    check(it.index == isPreference.index - 3 && isPreference.instruction.invokeRegisters?.firstOrNull() == result) {
+                        "Settings Search no longer checks the tag it reads"
+                    }
+                }
         }
         // Points resolve when first read: resolve each now, before the first edit.
         (paid + builtWithAds + tag).forEach { it.index }
