@@ -46,7 +46,7 @@ public final class SyncHttp implements Http.Transport {
         try (Response response = http.newCall(request.build()).execute()) {
             // The body of a redirect the caller follows itself is never read.
             boolean redirect = !followRedirects && response.isRedirect() && response.header("Location") != null;
-            return redirect ? reply(response, new byte[0]) : reply(response, maxBytes);
+            return redirect || maxBytes == 0 ? reply(response, new byte[0]) : reply(response, maxBytes);
         }
     }
 

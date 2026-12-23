@@ -67,8 +67,8 @@ public final class Http {
     public interface Transport {
         /**
          * The reply, whatever its status. A redirect that isn't followed and names a Location comes back as the reply,
-         * without its body. Throws IOException when there is none, such as a lost connection, and {@link TooLarge} for
-         * a body over {@code maxBytes}.
+         * without its body, and so does any reply when {@code maxBytes} is 0. Throws IOException when there is none,
+         * such as a lost connection, and {@link TooLarge} for a body over {@code maxBytes}.
          */
         Reply send(String method, String url, Map<String, String> headers, byte[] body, boolean followRedirects,
                 int timeoutMs, int maxBytes) throws IOException;
@@ -102,7 +102,7 @@ public final class Http {
      */
     public static Reply send(String method, String url, Map<String, String> headers, byte[] body,
             boolean followRedirects, int timeoutMs, int maxBytes, boolean okBodyOnly) throws IOException {
-        return send(method, url, headers, body, followRedirects, timeoutMs, maxBytes, true, !okBodyOnly);
+        return send(method, url, headers, body, followRedirects, timeoutMs, maxBytes, maxBytes > 0, maxBytes > 0 && !okBodyOnly);
     }
 
     /**
@@ -110,7 +110,7 @@ public final class Http {
      * status, so each comes back without its body.
      */
     public static Reply headersOnly(String url, Map<String, String> headers, int timeoutMs) throws IOException {
-        return send("GET", url, headers, null, false, timeoutMs, 0, false, false);
+        return send("GET", url, headers, null, false, timeoutMs, 0);
     }
 
     /** One request that reads a 200's body only with {@code okBody}, and any other's only with {@code otherBody}. */

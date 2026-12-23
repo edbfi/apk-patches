@@ -59,10 +59,7 @@ public final class ShareLinkOpener {
         return true;
     }
 
-    /**
-     * One GET of the share link with Sync's Reddit User-Agent, without following the redirect. Any other answer names no
-     * page: one with a body fails, as too large.
-     */
+    /** One GET of the share link with Sync's Reddit User-Agent, without following the redirect or reading the body. */
     private static ShareLinks.Reply get(Http.Transport transport, String url, String userAgent) throws IOException {
         Map<String, String> headers = userAgent == null ? Collections.<String, String>emptyMap()
                 : Collections.singletonMap("User-Agent", userAgent);
