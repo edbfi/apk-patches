@@ -15,9 +15,9 @@ import okhttp3.Response;
  */
 public abstract class LookedUpPreview implements Interceptor {
     /**
-     * The time a lookup's request gets to connect, and for each read. Every preview's call is to the image server's
-     * host, and OkHttp runs five at once per host: a service that hangs must not hold the other previews up, with up to
-     * two requests each.
+     * The time a lookup's request gets to connect, and for each read. Nearly every preview's call is to the image
+     * server's host, and OkHttp runs five at once per host: a service that hangs must not hold the other previews up,
+     * with up to two requests each.
      */
     protected static final int TIMEOUT_MS = 4_000;
 
