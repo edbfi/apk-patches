@@ -213,19 +213,19 @@ public final class MoreComments {
 
     /** Keeps the account's reading, and drops every one whose window has ended: each new token is a new account. */
     private static synchronized void note(int account, RateLimit reading, long now) {
+        RATE_LIMITS.put(account, current(RATE_LIMITS.get(account), reading));
         for (Iterator<RateLimit> kept = RATE_LIMITS.values().iterator(); kept.hasNext(); ) {
             if (now >= kept.next().windowEnd) kept.remove();
         }
-        RATE_LIMITS.put(account, current(RATE_LIMITS.get(account), reading));
     }
 
     /**
-     * The reading to go by after another: the new one, or the lower of two from one window, as pages load in parallel
-     * and their answers arrive in any order.
+     * The reading to go by after another: the new one, or for two of one window the lower count and the later end, as
+     * pages load in parallel and their answers arrive in any order.
      */
     static RateLimit current(RateLimit last, RateLimit reading) {
-        boolean sameWindow = last != null && Math.abs(reading.windowEnd - last.windowEnd) < SAME_WINDOW_MS;
-        return sameWindow && last.remaining < reading.remaining ? last : reading;
+        if (last == null || Math.abs(reading.windowEnd - last.windowEnd) >= SAME_WINDOW_MS) return reading;
+        return new RateLimit(Math.min(last.remaining, reading.remaining), Math.max(last.windowEnd, reading.windowEnd));
     }
 
     /** {@link #things(String, List, Source, boolean, ExecutorService, long)} with no page in hand. */
@@ -494,9 +494,10 @@ public final class MoreComments {
             }
             String url = pageUrl(origin, flags, wanted.post, id, parent, wanted.sort);
             Page page = transport.get(url);
-            RateLimit reading = rateLimit(page.remaining, page.reset, System.currentTimeMillis());
+            long now = System.currentTimeMillis();
+            RateLimit reading = rateLimit(page.remaining, page.reset, now);
             // Without one, the last reading stays.
-            if (reading != null) note(account, reading, System.currentTimeMillis());
+            if (reading != null) note(account, reading, now);
             if (page.status != 200) throw new IOException("Reddit returned " + page.status + " for " + url);
             return focus(new JSONArray(new String(page.body, StandardCharsets.UTF_8)), id);
         }

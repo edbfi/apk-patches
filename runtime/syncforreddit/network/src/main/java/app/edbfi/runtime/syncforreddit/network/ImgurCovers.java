@@ -11,7 +11,8 @@ import org.json.JSONObject;
 
 /**
  * Imgur album covers. Sync asks its developer's image server for an album's preview as
- * {@code …?url=imgur-album-<id>}. The preview becomes the thumbnail of the album's cover, from Imgur.
+ * {@code …?url=imgur-album-<id>}. The preview becomes the thumbnail of the album's cover, from Imgur. So does
+ * a cover an earlier bundle saved.
  */
 public final class ImgurCovers extends LookedUpPreview {
     private static final String PREVIEW = ImageServer.PREFIX + "imgur-album-";

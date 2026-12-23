@@ -2,6 +2,7 @@
 package app.edbfi.runtime.syncforreddit.network;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
@@ -48,6 +49,7 @@ public final class ImgurCoversTest {
                 asked.add(method + " " + url);
                 assertEquals(Map.of("Authorization", "Client-ID FixtureOnly", "Accept", "application/json",
                         "User-Agent", Http.systemUserAgent()), headers);
+                assertFalse(followRedirects);
                 assertEquals(4_000, timeoutMs);
                 if (cancels) call.cancel();
                 if (apiStatus < 0) throw new IOException("offline");
