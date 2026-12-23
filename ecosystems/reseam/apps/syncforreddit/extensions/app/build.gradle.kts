@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// Everything the patches add to Sync beyond :shared:common, in one DEX file: this edition's hooks and the behaviour/
-// and runtime/ leaves only Sync uses, with their tests.
+// Everything the patches add to Sync beyond :shared:common, in one DEX file: the facades the hooks call and the
+// behaviour/ and runtime/ leaves only Sync uses, with their tests.
 for (leaf in listOf(
+    "facades/syncforreddit",
     "behaviour/app/mlkit/messages",
     "behaviour/app/syncforreddit/media",
     "behaviour/app/syncforreddit/network",

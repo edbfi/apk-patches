@@ -3,7 +3,7 @@
 package app.edbfi.patches.syncforreddit.api.spoofclient
 
 import app.edbfi.behaviour.reddit.oauth.OAuthOptions
-import app.edbfi.extension.syncforreddit.spoofclient.bindings.SpoofClient
+import app.edbfi.extension.syncforreddit.bindings.SpoofClient
 import app.edbfi.patches.syncforreddit.SyncPatchStrings
 import app.edbfi.patches.syncforreddit.syncForReddit
 import app.reseam.patch.PointMatch
@@ -211,11 +211,7 @@ val spoofClient = patch(SyncPatchStrings.spoofClient) {
         authorizeClient.after { capture("prefix").assign(string(configuredPrefix)) }
         loginPagePrefix.after { capture("prefix").assign(string(REDDIT_API + AUTHORIZE)) }
         tokenUrls.forEach { point -> point.after { capture("url").assign(string(REDDIT_API + TOKEN)) } }
-        exchangeCode.before {
-            val encoded = callStatic("java.net.URLEncoder", "encode", "(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;",
-                capture("code"), string("UTF-8"))
-            capture("code").assign(encoded)
-        }
+        exchangeCode.before { capture("code").assign(SpoofClient.encodeCode(capture("code"))) }
         redirect.alwaysReturn(oauthRedirect)
         // The login WebView takes Reddit's answer at the redirect URI's address only, and ignores a navigation there
         // that isn't Reddit's answer.

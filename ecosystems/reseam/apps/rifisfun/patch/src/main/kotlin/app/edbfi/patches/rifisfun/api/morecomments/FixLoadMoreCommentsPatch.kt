@@ -2,7 +2,7 @@
 
 package app.edbfi.patches.rifisfun.api.morecomments
 
-import app.edbfi.extension.rifisfun.morecomments.bindings.MoreCommentsLoader
+import app.edbfi.extension.rifisfun.bindings.MoreComments
 import app.edbfi.patches.rifisfun.RifPatchStrings
 import app.edbfi.patches.rifisfun.api.spoofclient.userAgent
 import app.edbfi.patches.rifisfun.rifIsFun
@@ -111,23 +111,23 @@ val fixLoadMoreComments = patch(RifPatchStrings.fixLoadMoreComments) {
         // exists.
         val request = requestConstructor.reserveLocal("request", Type.Object)
         sendRequest.before {
-            local(request).assign(MoreCommentsLoader.request(capture("form")))
-            capture("endpoint").assign(MoreCommentsLoader.uri(local(request), capture("endpoint")))
-            capture("form").assign(MoreCommentsLoader.form(local(request)))
+            local(request).assign(MoreComments.request(capture("form")))
+            capture("endpoint").assign(MoreComments.uri(local(request), capture("endpoint")))
+            capture("form").assign(MoreComments.form(local(request)))
         }
         sendRequest.after { thisObject.set(requestField, local(request)) }
         // rif's engine calls this for every request it builds, retries included, with the token it sends and where.
         moreCommentsLoader.addMethod(requestHeaders.name, requestHeaders.proto, accessFlags = AccessFlags.PROTECTED) {
-            MoreCommentsLoader.sending(thisObject.field(requestField), param(2), param(3))
+            MoreComments.sending(thisObject.field(requestField), param(2), param(3))
             thisObject.callSuper(requestLoader.descriptor, requestHeaders.name, requestHeaders.proto,
                 param(0), param(1), param(2), param(3))
             returnVoid()
         }
-        MoreCommentsLoader.isLoadCanceled.implement {
+        MoreComments.isLoadCanceled.implement {
             returnValue(param(0).cast(asyncLoader.descriptor).call(loadCanceled))
         }
         parseReply.before {
-            param(0).assign(MoreCommentsLoader.answer(thisObject.field(requestField), thisObject, param(0), call(userAgent)))
+            param(0).assign(MoreComments.answer(thisObject.field(requestField), thisObject, param(0), call(userAgent)))
         }
     }
 }

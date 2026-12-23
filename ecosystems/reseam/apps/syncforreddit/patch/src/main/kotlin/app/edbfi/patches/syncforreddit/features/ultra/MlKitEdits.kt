@@ -4,7 +4,7 @@ package app.edbfi.patches.syncforreddit.features.ultra
 
 import app.edbfi.behaviour.syncforreddit.ultra.MlKitSheetsCall
 import app.edbfi.behaviour.syncforreddit.ultra.TranslationCredit
-import app.edbfi.extension.syncforreddit.mlkit.bindings.MlKit
+import app.edbfi.extension.syncforreddit.bindings.MlKit
 import app.reseam.patch.BytecodeScope
 import app.reseam.patch.PatchRuntime
 import app.reseam.patch.Type

@@ -5,26 +5,27 @@ import app.edbfi.behaviour.imgur.options.ImgurOptions
 import app.edbfi.patches.rifisfun.RIF_IS_FUN
 import app.edbfi.patches.rifisfun.misc.extension.EXTENSION
 import app.edbfi.patches.rifisfun.misc.extension.extensionPatch
+import app.edbfi.patches.shared.Edit
 import app.edbfi.patches.shared.addToClass
+import app.edbfi.patches.shared.extensionMethod
 import app.edbfi.patches.shared.fillStandIn
 import app.edbfi.patches.shared.insert
-import app.edbfi.patches.shared.isCallTo
 import app.edbfi.patches.shared.newMethod
 import app.edbfi.patches.shared.smali
 import app.edbfi.patches.shared.string
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.patch.stringOption
-import app.morphe.patcher.util.getReference
 import app.morphe.patcher.util.matchSingle
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.AccessFlags
-import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
 private const val IMGUR = "$EXTENSION/Imgur;"
+private const val ALBUM_PARSER = "$EXTENSION/AlbumParser;"
 
 @Suppress("unused")
 val fixImgurPatch =
@@ -45,7 +46,7 @@ val fixImgurPatch =
 
         execute {
             // The album viewer: a task of the request engine, which sends to the proxy URL it was built with. A new
-            // background method in the task skips the send and parses the extension's answer instead.
+            // background method in the task skips the send and returns what the extension loads and has it parse.
             val send = SendFingerprint.matchSingle().originalMethod
             val engine = send.definingClass
             val parser = AlbumParserFingerprint.matchSingle().originalMethod
@@ -59,7 +60,6 @@ val fixImgurPatch =
             if (!extendsClass(task, engine)) throw PatchException("$task doesn't extend the request engine $engine")
             val background = BackgroundFingerprint(engine, send.name).matchSingle().originalMethod
             val requestUri = RequestUriFingerprint(engine).matchSingle().originalMethod
-            val engineParser = EngineParserFingerprint(engine).matchSingle().originalMethod
 
             // The thumbnail loader's cover lookups take the link in p1 and return the thumbnail URL.
             val covers = coverMethods().map { method ->
@@ -73,7 +73,7 @@ val fixImgurPatch =
                     locals = 1,
                 )
             }
-            val edits = covers + albumBackground(task, background.name, requestUri, engineParser).addToClass() +
+            val edits = covers + loadAlbum(task, background, requestUri, parser) +
                 fillStandIn("$IMGUR->clientId()Ljava/lang/String;", ImgurOptions.clientId(clientId!!))
 
             edits.forEach { it.apply() }
@@ -107,18 +107,19 @@ private fun coverMethods(): List<MutableMethod> {
 }
 
 /**
- * The album task's background method: the album from the extension, parsed by the task's own parser, or null, which
- * the viewer shows as a failed load. A parser exception becomes null too, as in the engine's send method.
+ * Gives the album [task] a background method that asks the extension for the album, in place of the engine's, which
+ * sends the request, and a public call of its own protected [parser], through which the extension has it read the album.
  */
-private fun albumBackground(
+private fun loadAlbum(
     task: String,
-    name: String,
+    background: MethodReference,
     requestUri: MethodReference,
     parser: MethodReference,
-): MutableMethod {
+): List<Edit> {
+    val parse = extensionMethod("$ALBUM_PARSER->parseImgurAlbum(Ljava/io/InputStream;)Ljava/lang/Object;", AccessFlags.PUBLIC, AccessFlags.ABSTRACT)
     val method = newMethod(
         task,
-        name,
+        background.name,
         listOf("[Ljava/lang/Void;"),
         "Ljava/lang/Object;",
         AccessFlags.PROTECTED.value or AccessFlags.VARARGS.value,
@@ -126,34 +127,23 @@ private fun albumBackground(
         """
             invoke-virtual { p0 }, ${requestUri.smali()}
             move-result-object v0
-            invoke-static { v0 }, $IMGUR->album(Landroid/net/Uri;)Ljava/io/InputStream;
-            move-result-object v0
-            if-eqz v0, :failed
-            invoke-virtual { p0, v0 }, ${parser.smali()}
+            invoke-static { p0, v0 }, $IMGUR->album(Ljava/lang/Object;Landroid/net/Uri;)Ljava/lang/Object;
             move-result-object v0
             return-object v0
-            :failed
-            const/4 v0, 0x0
-            return-object v0
-            move-exception v0
-            invoke-static { v0 }, $IMGUR->parseFailed(Ljava/lang/Throwable;)V
-            goto :failed
         """,
     )
-    // Catch what the parser throws: from its call up to the return after its result, handled by the move-exception.
-    // Match its whole signature: R8 may give the URL getter, called first on the same class, the same short name.
-    val instructions = method.instructions.toList()
-    val parse = instructions.indexOfFirst { isCallTo(it.getReference<MethodReference>(), parser) }
-    val handler = instructions.indexOfFirst { it.opcode == Opcode.MOVE_EXCEPTION }
-    if (parse < 0 || instructions[parse + 1].opcode != Opcode.MOVE_RESULT_OBJECT || handler <= parse) {
-        throw PatchException("The album task's background method didn't assemble as expected")
-    }
-    val implementation = method.implementation!!
-    implementation.addCatch(
-        "Ljava/lang/Exception;",
-        implementation.newLabelForIndex(parse),
-        implementation.newLabelForIndex(parse + 2),
-        implementation.newLabelForIndex(handler),
+    val bridge = newMethod(
+        task,
+        parse.name,
+        parse.parameterTypes.map { it.toString() },
+        parse.returnType,
+        AccessFlags.PUBLIC.value,
+        locals = 0,
+        """
+            invoke-virtual { p0, p1 }, ${parser.smali()}
+            move-result-object p0
+            return-object p0
+        """,
     )
-    return method
+    return listOf(method.addToClass(), bridge.addToClass(), Edit { mutableClassDefBy(task).interfaces.add(ALBUM_PARSER) })
 }

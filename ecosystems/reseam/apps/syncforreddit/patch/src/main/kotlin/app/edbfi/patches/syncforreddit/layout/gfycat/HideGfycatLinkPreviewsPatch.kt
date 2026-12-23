@@ -2,7 +2,7 @@
 
 package app.edbfi.patches.syncforreddit.layout.gfycat
 
-import app.edbfi.extension.syncforreddit.gfycat.bindings.Gfycat
+import app.edbfi.extension.syncforreddit.bindings.Gfycat
 import app.edbfi.patches.syncforreddit.SyncPatchStrings
 import app.edbfi.patches.syncforreddit.syncForReddit
 import app.reseam.patch.FieldTarget
@@ -14,9 +14,9 @@ import app.reseam.patch.dex.fieldRef
 import app.reseam.patch.dex.invokeRegisters
 import app.reseam.patch.dex.methodRef
 import app.reseam.patch.dex.opcode
+import app.reseam.patch.dex.ref
 import app.reseam.patch.dex.regA
 import app.reseam.patch.dex.regB
-import app.reseam.patch.dex.ref
 import app.reseam.patch.dex.stringValue
 import app.reseam.patch.fieldTarget
 import app.reseam.patch.method

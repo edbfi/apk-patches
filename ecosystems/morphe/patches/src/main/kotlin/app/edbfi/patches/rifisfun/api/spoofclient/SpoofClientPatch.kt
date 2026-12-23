@@ -2,9 +2,8 @@
 package app.edbfi.patches.rifisfun.api.spoofclient
 
 import app.edbfi.behaviour.reddit.oauth.OAuthOptions
-import app.edbfi.patches.rifisfun.OkHttpClientFactoryFingerprint
 import app.edbfi.patches.rifisfun.RIF_IS_FUN
-import app.edbfi.patches.rifisfun.UserAgentFingerprint
+import app.edbfi.patches.rifisfun.matchUserAgent
 import app.edbfi.patches.rifisfun.misc.extension.EXTENSION
 import app.edbfi.patches.rifisfun.misc.extension.extensionPatch
 import app.edbfi.patches.shared.Edit
@@ -115,6 +114,8 @@ val spoofClientPatch =
                     return p0
                 """,
             )
+            // The note of which client the token was issued to is kept in the app's preferences.
+            val init = ApplicationOnCreateFingerprint.matchSingle().method.insert(0, "invoke-static/range { p0 .. p0 }, $SPOOF->init(Landroid/app/Application;)V")
             val keepAppToken = AppTokenFingerprint.matchSingle().method.keepAppTokenOfThisClient()
 
             // Reddit blocks the login page when the WebView identifies itself as the API client.
@@ -123,16 +124,14 @@ val spoofClientPatch =
             val setter = setters.singleOrNull()?.index ?: throw PatchException("Expected one login User-Agent override, found ${setters.size}")
             val keepBrowserAgent = loginSettings.remove(setter)
 
-            // The User-Agent method's class fingerprint must be unique too: the class fingerprint resolves to its first match.
-            OkHttpClientFactoryFingerprint.matchSingle()
             val returns =
                 listOf(
-                    UserAgentFingerprint.matchSingle().method.returnEarlyEdit(agent),
+                    matchUserAgent().method.returnEarlyEdit(agent),
                     fillStandIn("$SPOOF->clientId()Ljava/lang/String;", id),
                 )
 
             // String rewrites first: they hold indices that the inserts after them would move.
-            (listOf(toAuthorizeUrl) + redirectEdits + setClientId + checkCallback + basic + keepAppToken + checkAppToken + keepBrowserAgent + returns).forEach { it.apply() }
+            (listOf(toAuthorizeUrl) + redirectEdits + setClientId + checkCallback + basic + init + keepAppToken + checkAppToken + keepBrowserAgent + returns).forEach { it.apply() }
         }
     }
 

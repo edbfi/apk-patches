@@ -2,7 +2,7 @@
 
 package app.edbfi.patches.syncforreddit.features.ultra
 
-import app.edbfi.extension.syncforreddit.settingssearch.bindings.SettingsSearch
+import app.edbfi.extension.syncforreddit.bindings.SettingsSearch
 import app.reseam.patch.Type
 import app.reseam.patch.after
 import app.reseam.patch.before

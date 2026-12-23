@@ -71,15 +71,6 @@ internal class RequestUriFingerprint(engine: String) :
         custom = { method, _ -> method.hasFlags(AccessFlags.FINAL) },
     )
 
-/** The engine's abstract parser, which each task implements and the engine calls with a reply's body. */
-internal class EngineParserFingerprint(engine: String) :
-    Fingerprint(
-        definingClass = engine,
-        returnType = "Ljava/lang/Object;",
-        parameters = listOf("Ljava/io/InputStream;"),
-        custom = { method, _ -> method.hasFlags(AccessFlags.ABSTRACT) },
-    )
-
 /**
  * The album thumbnail loader's two lookups of an album's cover on the proxy, for `/a/` links and for gallery links:
  * each takes the link and returns the cover's thumbnail URL, or null.

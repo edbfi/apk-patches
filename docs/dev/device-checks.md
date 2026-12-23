@@ -102,7 +102,7 @@ Test a fresh install. Also update from a build without the patch after saving a 
 
 ## Runtime checks
 
-Changes under `runtime/` run the checks of what uses them, in both editions.
+Changes under `runtime/` or `facades/` run the checks of what uses them, in both editions.
 
 - `reddit/api` (`RedditApi`, `CommentPages`): `PostPage` and `MoreComments`.
 - `reddit/media` (`ImageProbe`): `GalleryRepair`. **Proxy** — answer one gallery's `i.redd.it` HEADs with 429.

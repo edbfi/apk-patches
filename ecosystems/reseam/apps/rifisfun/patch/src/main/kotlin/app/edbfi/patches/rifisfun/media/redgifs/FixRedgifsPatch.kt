@@ -2,14 +2,13 @@
 
 package app.edbfi.patches.rifisfun.media.redgifs
 
-import app.edbfi.extension.rifisfun.redgifs.bindings.Redgifs
+import app.edbfi.extension.rifisfun.bindings.Redgifs
 import app.edbfi.patches.rifisfun.RifPatchStrings
 import app.edbfi.patches.rifisfun.rifIsFun
 import app.reseam.patch.Type
 import app.reseam.patch.before
 import app.reseam.patch.classTarget
 import app.reseam.patch.dex.AccessFlags
-import app.reseam.patch.types.MethodRef
 import app.reseam.patch.dex.Opcode
 import app.reseam.patch.dex.fieldRef
 import app.reseam.patch.dex.methodRef
@@ -22,6 +21,7 @@ import app.reseam.patch.patch
 import app.reseam.patch.points
 import app.reseam.patch.redirectTo
 import app.reseam.patch.replace
+import app.reseam.patch.types.MethodRef
 
 // R8 renamed rif's Redgifs lookup, its members, and OkHttp: these match on literals, types and calls.
 

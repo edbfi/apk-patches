@@ -3,8 +3,7 @@
 package app.edbfi.patches.rifisfun.api.spoofclient
 
 import app.edbfi.behaviour.reddit.oauth.OAuthOptions
-import app.edbfi.extension.rifisfun.guesttoken.bindings.GuestRequests
-import app.edbfi.extension.rifisfun.spoofclient.bindings.SpoofClient
+import app.edbfi.extension.rifisfun.bindings.SpoofClient
 import app.edbfi.patches.rifisfun.RifPatchStrings
 import app.edbfi.patches.rifisfun.rifIsFun
 import app.reseam.patch.MethodTarget
@@ -250,13 +249,14 @@ val spoofClient = patch(RifPatchStrings.spoofClient) {
             returnVoid()
         }
         // Logged out, every Reddit API request takes the app-only token; see behaviour/app/reddit/api.
-        appTokenCheck.replace { returnValue(GuestRequests.usesAppToken(param(0))) }
+        appTokenCheck.replace { returnValue(SpoofClient.usesAppToken(param(0))) }
+        SpoofClient.clientId.implement { returnValue(string(oauthClientId)) }
         // A cached app-only token from another client would fail every logged-out request until it expired.
         appEntry { SpoofClient.init(application) }
         appTokenExpiry.after {
-            capture("expiry").assign(SpoofClient.appTokenExpiry(capture("token"), capture("expiry"), string(oauthClientId)))
+            capture("expiry").assign(SpoofClient.appTokenExpiry(capture("token"), capture("expiry")))
         }
-        appToken.after { SpoofClient.appTokenIssued(result, string(oauthClientId)) }
+        appToken.after { SpoofClient.appTokenIssued(result) }
         // Reddit blocks the login page with the API client's User-Agent. An empty string restores WebView's default.
         loginUserAgent.before { capture("agent").assign(string("")) }
         userAgent.alwaysReturn(oauthUserAgent)

@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// Everything the patches add to rif beyond :shared:common, in one DEX file: this edition's hooks and the behaviour/
-// and runtime/ leaves only rif uses, with their tests.
+// Everything the patches add to rif beyond :shared:common, in one DEX file: the facades the hooks call and the
+// behaviour/ and runtime/ leaves only rif uses, with their tests.
 for (leaf in listOf(
+    "facades/rifisfun",
     "behaviour/app/rifisfun/links",
     "behaviour/app/rifisfun/media",
     "runtime/rifisfun/api",

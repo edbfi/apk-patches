@@ -2,7 +2,7 @@
 
 package app.edbfi.patches.syncforreddit.media.galleries
 
-import app.edbfi.extension.syncforreddit.galleries.bindings.Galleries
+import app.edbfi.extension.syncforreddit.bindings.Galleries
 import app.edbfi.patches.syncforreddit.SyncPatchStrings
 import app.edbfi.patches.syncforreddit.VOLLEY_RESPONSE
 import app.edbfi.patches.syncforreddit.syncForReddit

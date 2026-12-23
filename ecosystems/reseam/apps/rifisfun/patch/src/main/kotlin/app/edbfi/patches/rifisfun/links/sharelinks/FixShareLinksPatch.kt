@@ -2,7 +2,7 @@
 
 package app.edbfi.patches.rifisfun.links.sharelinks
 
-import app.edbfi.extension.rifisfun.sharelinks.bindings.ShareLinks
+import app.edbfi.extension.rifisfun.bindings.ShareLinks
 import app.edbfi.patches.rifisfun.RifPatchStrings
 import app.edbfi.patches.rifisfun.api.spoofclient.userAgent
 import app.edbfi.patches.rifisfun.links.medialinks.openLink

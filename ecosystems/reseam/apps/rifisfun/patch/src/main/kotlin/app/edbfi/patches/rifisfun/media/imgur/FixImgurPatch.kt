@@ -3,8 +3,8 @@
 package app.edbfi.patches.rifisfun.media.imgur
 
 import app.edbfi.behaviour.imgur.options.ImgurOptions
-import app.edbfi.extension.rifisfun.imgur.bindings.AlbumParser
-import app.edbfi.extension.rifisfun.imgur.bindings.AlbumTask
+import app.edbfi.extension.rifisfun.bindings.AlbumParser
+import app.edbfi.extension.rifisfun.bindings.Imgur
 import app.edbfi.patches.rifisfun.RifPatchStrings
 import app.edbfi.patches.rifisfun.rifIsFun
 import app.reseam.patch.Type
@@ -87,6 +87,7 @@ val fixImgur = patch(RifPatchStrings.fixImgur) {
         }
         check(task.method(PARSE_METHOD, PARSE_PROTO) == null) { "The Imgur album task already has $PARSE_METHOD" }
 
+        Imgur.clientId.implement { returnValue(string(id)) }
         // The task skips the engine's request: the album comes from Imgur's API and goes to the task's own parser.
         task.addInterface(AlbumParser.descriptor)
         albumLoader.addMethod(PARSE_METHOD, PARSE_PROTO) {
@@ -97,10 +98,9 @@ val fixImgur = patch(RifPatchStrings.fixImgur) {
             BACKGROUND_PROTO,
             accessFlags = AccessFlags.PROTECTED or AccessFlags.VARARGS,
         ) {
-            val url = thisObject.call(requestUri).callVirtual(IMGUR_URI, "toString", "()Ljava/lang/String;")
-            returnValue(AlbumTask.load(thisObject, url, string(id)))
+            returnValue(Imgur.album(thisObject, thisObject.call(requestUri)))
         }
-        albumCover.replace { returnValue(AlbumTask.cover(param(0), string(id))) }
-        galleryCover.replace { returnValue(AlbumTask.cover(param(0), string(id))) }
+        albumCover.replace { returnValue(Imgur.cover(param(0))) }
+        galleryCover.replace { returnValue(Imgur.cover(param(0))) }
     }
 }

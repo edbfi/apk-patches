@@ -3,7 +3,7 @@ package app.edbfi.patches.syncforreddit.media.imgur
 
 import app.edbfi.behaviour.imgur.options.ImgurOptions
 import app.edbfi.behaviour.syncforreddit.media.MediaLiteral
-import app.edbfi.extension.syncforreddit.imgur.bindings.Imgur
+import app.edbfi.extension.syncforreddit.bindings.Imgur
 import app.edbfi.patches.syncforreddit.ImageClientPart
 import app.edbfi.patches.syncforreddit.SyncPatchStrings
 import app.edbfi.patches.syncforreddit.addToImageClient

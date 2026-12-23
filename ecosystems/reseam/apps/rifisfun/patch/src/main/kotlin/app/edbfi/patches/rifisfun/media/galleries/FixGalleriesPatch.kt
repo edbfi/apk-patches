@@ -2,7 +2,7 @@
 
 package app.edbfi.patches.rifisfun.media.galleries
 
-import app.edbfi.extension.rifisfun.galleries.bindings.GalleryPages
+import app.edbfi.extension.rifisfun.bindings.Galleries
 import app.edbfi.patches.rifisfun.RifPatchStrings
 import app.edbfi.patches.rifisfun.rifIsFun
 import app.reseam.patch.ClassTarget
@@ -110,11 +110,11 @@ val fixGalleries = patch(RifPatchStrings.fixGalleries) {
             "Expected rif's gallery and inline video requests to share one URI getter"
         }
 
-        galleryUrl.after { result.assign(GalleryPages.pageUri(result)) }
-        videoUrl.after { result.assign(GalleryPages.pageUri(result)) }
-        galleryParser.before { param(0).assign(GalleryPages.galleryListing(param(0), thisObject.call(galleryRequestUri))) }
-        videoParser.before { param(0).assign(GalleryPages.listing(param(0), thisObject.call(videoRequestUri))) }
-        thingsUrl.after { result.assign(GalleryPages.pageUri(result)) }
-        thingsParser.before { param(0).assign(GalleryPages.listing(param(0), thisObject.field(thingsRequestUri))) }
+        galleryUrl.after { result.assign(Galleries.pageUri(result)) }
+        videoUrl.after { result.assign(Galleries.pageUri(result)) }
+        galleryParser.before { param(0).assign(Galleries.galleryListing(param(0), thisObject.call(galleryRequestUri))) }
+        videoParser.before { param(0).assign(Galleries.listing(param(0), thisObject.call(videoRequestUri))) }
+        thingsUrl.after { result.assign(Galleries.pageUri(result)) }
+        thingsParser.before { param(0).assign(Galleries.listing(param(0), thisObject.field(thingsRequestUri))) }
     }
 }
