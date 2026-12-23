@@ -73,7 +73,7 @@ copies in the same PR. Both toolchains must run the tests.
   It gets options and app callbacks as parameters or small interfaces.
 - Neither uses `app.morphe` or `app.reseam`, `@Export`, Kotlin or patch options. Hooks reject `app.morphe.`,
   `app.reseam.` and `@Export` in their Java, any Kotlin file, and other imports in `behaviour/`.
-  Keep hooks, switches and facades in the editions.
+  Keep hooks and facades in the editions.
 - Patched apps support Android 7.0 (API 24) or later in both editions: Reseam compiles its extensions for API 24, and
   Morphe signs only for it. Morphe still builds and lints against each app's own minimum (21 for rif, 23 for Sync), so
   shared app code must keep to API 21. Wire its sources as described under each edition.
@@ -84,7 +84,8 @@ copies in the same PR. Both toolchains must run the tests.
 ## Patches
 
 Give each named patch a unique imperative name within its app and a third-person description. Declare the app,
-package and supported versions. Expose patches, keep helpers internal and leave shared hooks inert until enabled.
+package and supported versions. Expose patches, keep helpers internal and let each patch add its own part to a shared
+hook: no switches at runtime.
 
 Match stable strings, types, flags and opcodes. Explain unavoidable obfuscated names in comments.
 **Resolve every target uniquely and validate every edit before changing the app.**

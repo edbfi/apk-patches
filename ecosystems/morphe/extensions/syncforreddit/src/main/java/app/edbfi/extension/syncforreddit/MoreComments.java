@@ -2,13 +2,15 @@
 package app.edbfi.extension.syncforreddit;
 
 import app.edbfi.runtime.syncforreddit.network.MoreCommentsAnswer;
+import com.android.volley.NetworkResponse;
+import com.android.volley.Request;
 
-/** The switch of {@link MoreCommentsAnswer}, which {@link VolleyHook} reads. */
+/** Sync's "View more" request, answered before Volley sends it. */
 public final class MoreComments {
     private MoreComments() {}
 
-    /** Turned on by the "Fix View more comments" patch. */
-    public static boolean isEnabled() {
-        return false;
+    /** {@link MoreCommentsAnswer#answer}. */
+    public static NetworkResponse answer(Request<?> request) {
+        return MoreCommentsAnswer.answer(request, Volley::client);
     }
 }

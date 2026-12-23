@@ -7,8 +7,8 @@ import app.edbfi.patches.shared.parameterList
 import app.edbfi.patches.shared.smali
 import app.edbfi.patches.syncforreddit.SYNC_FOR_REDDIT
 import app.edbfi.patches.syncforreddit.misc.extension.EXTENSION
-import app.edbfi.patches.syncforreddit.misc.extension.extensionSwitch
-import app.edbfi.patches.syncforreddit.misc.volley.volleyHookPatch
+import app.edbfi.patches.syncforreddit.misc.volley.answerRequests
+import app.edbfi.patches.syncforreddit.misc.volley.volleyPatch
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.patch
@@ -30,7 +30,7 @@ val fixRedgifsPatch =
         default = true,
     ) {
         compatibleWith(SYNC_FOR_REDDIT)
-        dependsOn(volleyHookPatch)
+        dependsOn(volleyPatch)
 
         execute {
             redgifsRequestFingerprints.forEach { it.matchSingle() }
@@ -67,6 +67,6 @@ val fixRedgifsPatch =
                     """,
                 )
             }
-            (sources + extensionSwitch("Redgifs")).forEach { it.apply() }
+            (sources + answerRequests("Redgifs")).forEach { it.apply() }
         }
     }

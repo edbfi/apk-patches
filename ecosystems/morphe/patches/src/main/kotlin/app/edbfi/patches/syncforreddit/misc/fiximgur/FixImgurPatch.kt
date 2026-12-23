@@ -9,9 +9,10 @@ import app.edbfi.patches.shared.smali
 import app.edbfi.patches.syncforreddit.SYNC_FOR_REDDIT
 import app.edbfi.patches.syncforreddit.layout.fixpostthumbnails.ThumbnailFingerprint
 import app.edbfi.patches.syncforreddit.misc.extension.EXTENSION
-import app.edbfi.patches.syncforreddit.misc.extension.extensionSwitch
+import app.edbfi.patches.syncforreddit.misc.imageclient.addToImageClient
 import app.edbfi.patches.syncforreddit.misc.imageclient.imageClientHookPatch
-import app.edbfi.patches.syncforreddit.misc.volley.volleyHookPatch
+import app.edbfi.patches.syncforreddit.misc.volley.answerRequests
+import app.edbfi.patches.syncforreddit.misc.volley.volleyPatch
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.patch.stringOption
 import app.morphe.patcher.util.matchSingle
@@ -26,7 +27,7 @@ val fixImgurPatch =
         default = true,
     ) {
         compatibleWith(SYNC_FOR_REDDIT)
-        dependsOn(volleyHookPatch, imageClientHookPatch)
+        dependsOn(volleyPatch, imageClientHookPatch)
 
         val clientId by stringOption(
             key = "Imgur client ID",
@@ -61,7 +62,8 @@ val fixImgurPatch =
                 fillStandIn(IMGUR, "clientId", ImgurOptions.clientId(clientId!!)),
                 withoutTitle,
                 albumThumbnail,
-                extensionSwitch("Imgur"),
+                answerRequests("Imgur"),
+                addToImageClient("Imgur"),
             ).forEach { it.apply() }
         }
     }

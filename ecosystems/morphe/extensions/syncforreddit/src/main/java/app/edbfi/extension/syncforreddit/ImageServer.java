@@ -1,30 +1,17 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 package app.edbfi.extension.syncforreddit;
 
-import app.edbfi.runtime.syncforreddit.network.ImgurCovers;
-import app.edbfi.runtime.syncforreddit.tenor.TenorImages;
 import okhttp3.OkHttpClient;
 
 /**
- * Builds the app's image client with what patches add, after the app's own interceptor. The app loads previews of
- * some links in comments and posts (Imgur albums, Tenor, Gfycat, website previews) from its developer's image server,
- * which refuses links it hasn't cached (401). Imgur album and Tenor previews come from Imgur and Tenor instead, and
- * website previews from the linked page itself; every other preview fails on the phone, so the image client no longer
- * sends the links people scroll past to that server.
+ * The last of what patches add to Sync's image client: the shared runtime's {@code ImageServer}, which fails the image
+ * server links no other part answered.
  */
 public final class ImageServer {
     private ImageServer() {}
 
-    /**
-     * Replaces the app's {@code build()} of its image client: adds the parts of the fixes that are on, in Reseam's
-     * order, then the runtime's {@code ImageServer},
-     * which fails the image server links none of them answered.
-     */
-    public static OkHttpClient build(OkHttpClient.Builder builder) {
-        if (Imgur.isEnabled()) ImgurCovers.addTo(builder, Imgur.clientId(), VolleyHook::client);
-        if (Tenor.isEnabled()) TenorImages.addTo(builder, VolleyHook::client);
-        if (WebsitePreviews.isEnabled()) app.edbfi.runtime.syncforreddit.websitepreviews.WebsitePreviews.addTo(builder);
+    /** Adds this to Sync's image client as it is built, after every other part. */
+    public static void addTo(OkHttpClient.Builder builder) {
         app.edbfi.runtime.syncforreddit.imageserver.ImageServer.addTo(builder);
-        return builder.build();
     }
 }

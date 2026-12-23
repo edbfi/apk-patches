@@ -22,7 +22,7 @@ import app.edbfi.patches.syncforreddit.SYNC_FOR_REDDIT
 import app.edbfi.patches.syncforreddit.SourceStringsFingerprint
 import app.edbfi.patches.syncforreddit.misc.extension.EXTENSION
 import app.edbfi.patches.syncforreddit.misc.extension.extensionPatch
-import app.edbfi.patches.syncforreddit.misc.extension.extensionSwitch
+import app.edbfi.patches.syncforreddit.misc.imageclient.addToImageClient
 import app.edbfi.patches.syncforreddit.misc.imageclient.imageClientHookPatch
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.extensions.InstructionExtensions.removeInstructions
@@ -42,7 +42,7 @@ import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 
-// The image server URL ImageServer answers for website previews.
+// The image server URL the image client answers for website previews.
 private const val IMAGE_SERVER = "https://ap.syncforreddit.com/image?url="
 
 private const val PREFERENCE = "Landroidx/preference/Preference;"
@@ -106,9 +106,9 @@ val enableUltraPatch =
             edits += hideRetiredRowsInSearch(searchable.method)
             edits += skipHiddenRowsInSearch(SearchIndexFingerprint(searchable.originalMethod).matchSingle().method, searchable.originalMethod, setVisible)
 
-            // Website previews: the app shows them for Ultra, from this URL, which ImageServer answers from the linked page.
+            // Website previews: the app shows them for Ultra, from this URL, which the image client answers from the linked page.
             methodIn("WebsitePreviewHelper.java", IMAGE_SERVER)
-            edits += extensionSwitch("WebsitePreviews")
+            edits += addToImageClient("WebsitePreviews")
 
             document("res/xml/${UltraScreens.BACKUP}.xml").use { backup ->
                 document("res/xml/${UltraScreens.ULTRA}.xml").use { ultra ->

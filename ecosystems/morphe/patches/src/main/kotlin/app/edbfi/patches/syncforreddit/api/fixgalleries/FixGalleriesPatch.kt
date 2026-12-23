@@ -6,7 +6,7 @@ import app.edbfi.patches.shared.insert
 import app.edbfi.patches.shared.smali
 import app.edbfi.patches.syncforreddit.SYNC_FOR_REDDIT
 import app.edbfi.patches.syncforreddit.misc.extension.EXTENSION
-import app.edbfi.patches.syncforreddit.misc.volley.volleyHookPatch
+import app.edbfi.patches.syncforreddit.misc.volley.volleyPatch
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.patch
@@ -24,7 +24,7 @@ val fixGalleriesPatch =
         default = true,
     ) {
         compatibleWith(SYNC_FOR_REDDIT)
-        dependsOn(volleyHookPatch)
+        dependsOn(volleyPatch)
 
         execute {
             val url = GalleryUrlFingerprint.matchSingle().method

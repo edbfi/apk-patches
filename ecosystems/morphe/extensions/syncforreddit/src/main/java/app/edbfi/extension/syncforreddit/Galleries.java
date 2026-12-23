@@ -7,7 +7,7 @@ import com.android.volley.Request;
 
 /** Sync's gallery request, sent to the post's page and read back as the listing Sync expects: {@link GalleryResponse}. */
 public final class Galleries {
-    private static final GalleryResponse GALLERY = new GalleryResponse(VolleyHook::client);
+    private static final GalleryResponse GALLERY = new GalleryResponse(Volley::client);
 
     private Galleries() {}
 
