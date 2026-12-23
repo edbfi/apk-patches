@@ -164,8 +164,8 @@ Check rif's album thumbnail in a listing and Sync's titled album preview in a co
 reopen it: it keeps its place without a request. A link post to an album without a Reddit thumbnail shows the cover, also
 one saved by an earlier Reseam bundle.
 
-**Logged in** — in Sync, attach a generated image to a draft and check its link. Discard the draft, then delete the
-image from Imgur with the `deletehash` in its upload response.
+**Logged in**, **proxy** — in Sync, attach a generated image to a draft and check its link. Discard the draft, then
+delete the image from Imgur with the `deletehash` the proxy saw in the upload response.
 
 ### `RedgifsTokens`, `RedgifsApi`, `RedgifsGifs`, `RedgifsRequests` or `RedgifsAutoplay` · both apps · proxy
 
