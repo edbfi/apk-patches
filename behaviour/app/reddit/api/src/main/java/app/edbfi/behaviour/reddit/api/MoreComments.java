@@ -237,11 +237,11 @@ public final class MoreComments {
         int sent = 0;
         String parent = null;
         // The first comment alone, as it usually tells the parent. Removed ones often come together: after one, a few at
-        // a time.
+        // a time, leaving a request for the parent's page.
         while (parent == null && sent < ids.size() && sent < limit && System.nanoTime() - deadline < 0) {
-            int next = sent == 0 ? 1 : Math.min(THREADS, Math.min(ids.size(), limit) - sent);
+            int next = sent == 0 ? 1 : Math.max(1, Math.min(THREADS, Math.min(ids.size(), limit - 1) - sent));
             List<String> tried = ids.subList(sent, sent + next);
-            Exception failure = sort(tried, fetchAll(source, tried, false, pool, deadline), found, gone);
+            Exception failure = collect(tried, fetchAll(source, tried, false, pool, deadline), found, gone);
             sent += next;
             // Each page tells how much of the rate limit is left.
             limit = Math.min(limit, sent + Math.max(0, source.budget()));
@@ -253,32 +253,38 @@ public final class MoreComments {
             // This fails the whole answer: nothing could be loaded.
             if (parent == null && failure != null) throw failure;
         }
+        int looked = sent;
         if (parent != null && parent.startsWith("t1_") && sent < limit && found.size() + gone.size() < ids.size()
                 && System.nanoTime() - deadline < 0) {
             sent++;
             List<String> above = Collections.singletonList(parent.substring(3));
             Map<String, JSONObject> page = new HashMap<>();
-            sort(above, fetchAll(source, above, true, pool, deadline), page, new HashSet<String>());
+            collect(above, fetchAll(source, above, true, pool, deadline), page, new HashSet<String>());
             // Without that page, the replies are loaded one by one instead.
-            for (JSONObject comment : page.values()) {
+            try {
                 Set<String> wanted = new HashSet<>(ids);
-                for (JSONObject reply : replies(comment)) {
-                    if (!"t1".equals(reply.optString("kind"))) continue;
-                    String id = reply.getJSONObject("data").optString("id");
-                    if (wanted.contains(id) && !found.containsKey(id)) found.put(id, reply);
+                for (JSONObject comment : page.values()) {
+                    for (JSONObject reply : replies(comment)) {
+                        if (!"t1".equals(reply.optString("kind"))) continue;
+                        String id = reply.getJSONObject("data").optString("id");
+                        if (wanted.contains(id) && !found.containsKey(id)) found.put(id, reply);
+                    }
                 }
+            } catch (JSONException unreadable) {
+                // As without the page.
             }
             limit = Math.min(limit, sent + Math.max(0, source.budget()));
         }
 
+        // The ones looked at above aren't asked for twice.
         List<String> rest = new ArrayList<>();
-        for (String id : ids) {
+        for (String id : ids.subList(looked, ids.size())) {
             if (sent + rest.size() >= limit) break;
             if (!found.containsKey(id) && !gone.contains(id)) rest.add(id);
         }
         if (!rest.isEmpty() && System.nanoTime() - deadline < 0) {
             // Any that failed or aren't back by the deadline are left for the next tap.
-            sort(rest, fetchAll(source, rest, false, pool, deadline), found, gone);
+            collect(rest, fetchAll(source, rest, false, pool, deadline), found, gone);
         }
 
         JSONArray things = new JSONArray();
@@ -304,7 +310,7 @@ public final class MoreComments {
      * Puts the comments whose {@code pages} hold them in {@code found} and the ones Reddit no longer has in {@code gone}.
      * Returns the first failure, a TimeoutException for a page not back by the deadline, or null for none.
      */
-    private static Exception sort(List<String> ids, List<Future<JSONObject>> pages, Map<String, JSONObject> found,
+    private static Exception collect(List<String> ids, List<Future<JSONObject>> pages, Map<String, JSONObject> found,
             Set<String> gone) throws InterruptedException {
         Exception failure = null;
         for (int i = 0; i < ids.size(); i++) {

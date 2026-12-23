@@ -324,14 +324,14 @@ public class MoreCommentsTest {
 
     @Test
     public void afterAGoneFirstCommentAFewAtOnceTellTheParent() throws Exception {
-        Pages pages = new Pages().with(comment("p", LINK, comment("a", "t1_p"), comment("b", "t1_p")));
-        List<String> ids = Arrays.asList("gone", "gone1", "gone2", "gone3", "a", "b");
+        Pages pages = new Pages().with(comment("p", LINK, comment("a", "t1_p"), comment("b", "t1_p"), comment("c", "t1_p")));
+        List<String> ids = Arrays.asList("gone", "a", "gone1", "gone2", "b", "c");
 
         List<String> rows = rows(MoreComments.things(LINK, ids, pages, POOL, TIMEOUT));
 
-        assertEquals(Arrays.asList("a under t1_p", "b under t1_p"), rows);
+        assertEquals(Arrays.asList("a under t1_p", "b under t1_p", "c under t1_p"), rows);
         assertEquals("gone", pages.requested.get(0));
-        assertEquals(new HashSet<>(Arrays.asList("gone1", "gone2", "gone3", "a")), new HashSet<>(pages.requested.subList(1, 5)));
+        assertEquals(new HashSet<>(Arrays.asList("a", "gone1", "gone2", "b")), new HashSet<>(pages.requested.subList(1, 5)));
         assertEquals(Arrays.asList("p (parent)"), pages.requested.subList(5, pages.requested.size()));
     }
 
