@@ -2,16 +2,22 @@
 package app.edbfi.runtime.rifisfun.api;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertThrows;
+import static org.junit.Assert.assertTrue;
 
 import androidx.core.util.c;
+import app.edbfi.behaviour.reddit.api.MoreComments.Canceled;
 import app.edbfi.behaviour.reddit.api.MoreComments.Wanted;
 import app.edbfi.runtime.net.http.Http;
 import java.io.ByteArrayInputStream;
+import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.concurrent.CancellationException;
+import java.util.concurrent.CountDownLatch;
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
@@ -69,6 +75,39 @@ public class CommentRequestTest {
         Wanted wanted = wanted("19sfzx2qaf8ww,19sgymk4pl9ls");
         assertEquals("https://oauth.reddit.com/comments/1xsg0uh/_/19sfzx2qaf8ww.json?limit=50&sort=confidence",
                 CommentRequest.firstPage(ORIGIN, wanted));
+    }
+
+    @Test
+    public void reportsCancellationAsAnIoFailure() {
+        IOException error = assertThrows(IOException.class, () ->
+                CommentRequest.answer(page(), wanted("a"), ORIGIN, null, "rif", () -> true));
+        assertTrue(error.getCause() instanceof CancellationException);
+    }
+
+    @Test
+    public void restoresTheInterruptWhenWaitingForACommentPage() {
+        Thread caller = Thread.currentThread();
+        CountDownLatch release = new CountDownLatch(1);
+        Canceled interruptFromWorker = () -> {
+            if (Thread.currentThread() == caller) return false;
+            // Keep the worker's result pending so the caller must handle the interrupt in Future.get.
+            caller.interrupt();
+            try {
+                release.await();
+            } catch (InterruptedException canceled) {
+                Thread.currentThread().interrupt();
+            }
+            return true;
+        };
+        try {
+            IOException error = assertThrows(IOException.class, () ->
+                    CommentRequest.answer(page(), wanted("a"), ORIGIN, null, "rif", interruptFromWorker));
+            assertTrue(error.getCause() instanceof InterruptedException);
+            assertTrue(caller.isInterrupted());
+        } finally {
+            release.countDown();
+            Thread.interrupted();
+        }
     }
 
     @Test

@@ -8,6 +8,7 @@ import java.net.URI;
 import java.net.URISyntaxException;
 import java.util.Arrays;
 
+/** Answers rif's refused {@code /api/morechildren} requests from comment pages. */
 public final class MoreComments {
     private MoreComments() {}
 

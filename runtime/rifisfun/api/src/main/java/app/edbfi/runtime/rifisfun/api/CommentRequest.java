@@ -32,7 +32,8 @@ public final class CommentRequest {
             }
             return MoreComments.wanted(fields);
         } catch (RuntimeException error) {
-            Log.w(TAG, "Unexpected more comments form");
+            // The exception message can contain the entire form.
+            Log.w(TAG, "Unexpected more comments form (" + error.getClass().getSimpleName() + ")");
             return null;
         }
     }
