@@ -11,13 +11,17 @@ tasks.processResources {
 }
 
 dependencies {
+    compileOnly(project(":shared:xml:patch"))
+    testImplementation(project(":shared:xml:patch"))
     add("testImplementation", libs.junit)
 }
 
-// Patch-time Java from behaviour/patch/, which Morphe's patches and the Sync module compile too. Its JUnit 4 tests run
-// here.
-for (leaf in listOf("reddit/oauth", "imgur/options")) {
+// Patch-time Java from behaviour/patch/, which Morphe's patches compile too. The JUnit 4 tests of what the Sync module
+// shares run here.
+for (leaf in listOf("imgur/options", "reddit/oauth", "rifisfun/typedtext")) {
     val behaviour = rootDir.resolve("../../behaviour/patch/$leaf")
     the<SourceSetContainer>().named("main") { java.srcDir(behaviour.resolve("src/main/java")) }
     the<SourceSetContainer>().named("test") { java.srcDir(behaviour.resolve("src/test/java")) }
 }
+// The XML the tests read.
+the<SourceSetContainer>().named("test") { java.srcDir(rootDir.resolve("../../behaviour/patch/xml/nodes/src/test/java")) }
