@@ -99,8 +99,6 @@ public class GalleryRepairTest {
         return post.getJSONObject("media_metadata").getJSONObject(id).getJSONObject("s").getString("u");
     }
 
-    // From Morphe rif's GalleriesTest.
-
     @Test
     public void leavesAGalleryWithAllImagesAlone() throws JSONException {
         JSONObject post = gallery("\"a\":" + VALID + ",\"b\":" + VALID, "a", "b");
