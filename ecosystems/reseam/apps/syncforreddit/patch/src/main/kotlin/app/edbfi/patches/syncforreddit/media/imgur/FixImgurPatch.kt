@@ -40,8 +40,7 @@ val fixImgur = patch(SyncPatchStrings.fixImgur) {
         "imgurClientId",
         SyncPatchStrings.imgurClientId,
         SyncPatchStrings.imgurClientIdDescription,
-        // RedReader's public Imgur client, as in the Morphe bundle.
-        default = "c3713d9e7674477",
+        default = ImgurOptions.SYNC_DEFAULT_CLIENT_ID,
         required = true,
     )
 

@@ -70,8 +70,7 @@ val fixImgur = patch(RifPatchStrings.fixImgur) {
         "imgurClientId",
         RifPatchStrings.imgurClientId,
         RifPatchStrings.imgurClientIdDescription,
-        // rif's own Imgur client, which Imgur still accepts with its full quota.
-        default = "4d7e2f74f1a519c",
+        default = ImgurOptions.RIF_DEFAULT_CLIENT_ID,
         required = true,
     )
 
