@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 package app.edbfi.runtime.rifisfun.api;
 
+import android.net.Uri;
 import android.util.Log;
 import androidx.core.util.c;
 import app.edbfi.behaviour.reddit.api.MoreComments;
@@ -12,18 +13,30 @@ import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CancellationException;
 
-/** rif sends the first comment page through its own engine, then reads the other pages with the same headers. */
+/**
+ * One request of rif's more-comments loader, which keeps it until it parses the reply. rif sends the first comment page
+ * through its own engine. This then reads the other pages with the same headers.
+ */
 public final class CommentRequest {
     private static final String TAG = "edbfi";
 
-    private CommentRequest() {}
+    private final List<?> form;
+    /** Null for an unexpected form, whose request stays rif's. */
+    private final Wanted wanted;
+    private String token;
+    private String origin;
 
-    /** AndroidX Pair and its fields are renamed in rif. Leave an unexpected form to rif. */
-    public static Wanted wanted(Iterable<?> form) {
-        if (form == null) return null;
+    public CommentRequest(List<?> form) {
+        this.form = form;
+        this.wanted = wanted(form);
+    }
+
+    /** AndroidX Pair and its fields are renamed in rif. */
+    private static Wanted wanted(List<?> form) {
         try {
             Map<String, String> fields = new LinkedHashMap<>();
             for (Object entry : form) {
@@ -38,12 +51,37 @@ public final class CommentRequest {
         }
     }
 
-    public static String firstPage(String origin, Wanted wanted) {
+    /** What rif requests instead of {@code endpoint}. */
+    public Uri uri(Uri endpoint) {
+        return wanted == null ? endpoint : Uri.parse(firstPage(origin(endpoint)));
+    }
+
+    String firstPage(String origin) {
         return MoreComments.pageUrl(origin, null, wanted.post, wanted.ids.get(0), false, wanted.sort);
     }
 
-    public static InputStream answer(InputStream body, Wanted wanted, String origin, String token,
-            String userAgent, MoreComments.Canceled canceled) throws IOException {
+    /** The form rif sends. Without one it sends a GET, as the page needs. */
+    public List<?> form() {
+        return wanted == null ? form : null;
+    }
+
+    /** rif's engine sends each request, retries included, with this token to this URI. */
+    public void sending(String token, Uri uri) {
+        sending(token, origin(uri));
+    }
+
+    void sending(String token, String origin) {
+        this.token = token;
+        this.origin = origin;
+    }
+
+    private static String origin(Uri uri) {
+        return uri.getScheme() + "://" + uri.getEncodedAuthority();
+    }
+
+    /** The endpoint's answer from the first page in {@code body} and the other pages. */
+    public InputStream answer(InputStream body, String userAgent, MoreComments.Canceled canceled) throws IOException {
+        if (wanted == null) return body;
         final Thread caller = Thread.currentThread();
         Map<String, String> headers = new LinkedHashMap<>();
         headers.put("User-Agent", userAgent);

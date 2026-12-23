@@ -1,28 +1,24 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 package app.edbfi.extension.rifisfun;
 
-import app.edbfi.behaviour.reddit.api.PostPage;
+import android.net.Uri;
 import app.edbfi.runtime.rifisfun.media.PostListings;
+import java.io.IOException;
+import java.io.InputStream;
 
-/** rif's request engine handles single-post lookups from the gallery, inline video, post and reply screens. */
+/** Called where rif's loaders build their request for one post and parse the reply. */
 public final class Galleries {
     private Galleries() {}
 
-    /** Turned on by the "Fix galleries" patch. */
-    public static boolean isEnabled() {
-        return false;
+    public static Uri pageUri(Uri app) {
+        return PostListings.pageUri(app);
     }
 
-    /** The patch supplies the R8-renamed class that sends the gallery viewer's request. */
-    public static String viewerRequest() {
-        return "";
+    public static InputStream listing(InputStream body, Uri request) throws IOException {
+        return PostListings.read(body, request, false);
     }
 
-    static RequestHook.Rewrite rewrite(Object engine, String url) {
-        if (url == null || !url.contains("/api/info")) return null;
-        PostPage page = PostPage.fromInfo(url);
-        if (page == null) return null;
-        boolean viewer = engine != null && engine.getClass().getName().equals(viewerRequest());
-        return new RequestHook.Rewrite(page.url, true, body -> PostListings.read(body, page.post, viewer));
+    public static InputStream galleryListing(InputStream body, Uri request) throws IOException {
+        return PostListings.read(body, request, true);
     }
 }

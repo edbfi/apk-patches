@@ -48,7 +48,6 @@ public final class MoreComments {
     public static final int PAGE_TIMEOUT_MS = 5_000;
     /** The apps' loaders and network threads share a few threads with the answer: keep each one short. */
     public static final long ANSWER_DEADLINE_MS = 15_000;
-    private static final String PATH = "/api/morechildren";
     private static final Pattern ID = Pattern.compile("[a-z0-9]+");
     // A parent's page reads its replies up to Reddit's own most per page.
     private static final int PARENT_LIMIT = 500;
@@ -129,11 +128,6 @@ public final class MoreComments {
 
         /** Whether the app has given up on the answer. */
         boolean canceled();
-    }
-
-    /** Whether the path is the endpoint's, with or without {@code .json}. */
-    public static boolean isEndpoint(String path) {
-        return PATH.equals(path) || (PATH + ".json").equals(path);
     }
 
     /** The post, comments and sort the form asks for; throws for a form that doesn't name a post and comments. */

@@ -15,7 +15,6 @@ import app.reseam.patch.field
 import app.reseam.patch.klass
 import app.reseam.patch.method
 import app.reseam.patch.patch
-import app.reseam.patch.points
 
 private const val URI = "android.net.Uri"
 private const val INPUT_STREAM = "java.io.InputStream"
@@ -42,14 +41,6 @@ private val galleryParser = method("Parse Reddit gallery listing") {
     returns("com.andrewshu.android.reddit.browser.redditgallery.GalleryThreadThing")
     calls { owner("com.andrewshu.android.reddit.browser.redditgallery.GalleryInfoApiListingWrapper") }
 }
-
-private val galleryBody = galleryParser.points("Gallery listing body") {
-    invokeStatic {
-        owner("com.bluelinelabs.logansquare.LoganSquare")
-        name("parse")
-        params(INPUT_STREAM, "java.lang.Class")
-    }
-}.single().captureArgumentAs("body", 0)
 
 private val videoParser = method("Parse Reddit inline video listing") {
     params(INPUT_STREAM)
@@ -109,7 +100,7 @@ val fixGalleries = patch(RifPatchStrings.fixGalleries) {
     execute {
         galleryUrl.method
         videoUrl.method
-        galleryBody.index
+        galleryParser.method
         videoParser.method
         thingsUrl.method
         thingsParser.method
@@ -121,11 +112,9 @@ val fixGalleries = patch(RifPatchStrings.fixGalleries) {
 
         galleryUrl.after { result.assign(GalleryPages.pageUri(result)) }
         videoUrl.after { result.assign(GalleryPages.pageUri(result)) }
-        galleryBody.before {
-            capture("body").assign(GalleryPages.galleryListing(capture("body"), thisObject.call(galleryRequestUri)))
-        }
+        galleryParser.before { param(0).assign(GalleryPages.galleryListing(param(0), thisObject.call(galleryRequestUri))) }
         videoParser.before { param(0).assign(GalleryPages.listing(param(0), thisObject.call(videoRequestUri))) }
         thingsUrl.after { result.assign(GalleryPages.pageUri(result)) }
-        thingsParser.before { param(0).assign(GalleryPages.thingsListing(param(0), thisObject.field(thingsRequestUri))) }
+        thingsParser.before { param(0).assign(GalleryPages.listing(param(0), thisObject.field(thingsRequestUri))) }
     }
 }

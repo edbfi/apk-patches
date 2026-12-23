@@ -2,37 +2,40 @@
 package app.edbfi.extension.rifisfun.morecomments;
 
 import android.net.Uri;
-import app.edbfi.behaviour.reddit.api.MoreComments.Wanted;
 import app.edbfi.runtime.rifisfun.api.CommentRequest;
 import app.reseam.runtime.Export;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.List;
 
-/** The loader keeps the parsed form and the URI and token that rif used to send the first page. */
+/** Called by rif's more-comments loader, which keeps its {@link CommentRequest} in a field the patch adds. */
 public final class MoreCommentsLoader {
     private MoreCommentsLoader() {}
 
     @Export
-    public static Object wanted(List<?> form) {
-        return CommentRequest.wanted(form);
+    public static Object request(List<?> form) {
+        return new CommentRequest(form);
     }
 
     @Export
-    public static Uri pageUri(Uri endpoint, Object wanted) {
-        return Uri.parse(CommentRequest.firstPage(origin(endpoint), (Wanted) wanted));
+    public static Uri uri(Object request, Uri endpoint) {
+        return ((CommentRequest) request).uri(endpoint);
     }
 
     @Export
-    public static InputStream answer(InputStream body, Object loader, Object wanted, String token, Uri uri,
-            String userAgent) throws IOException {
-        if (!(wanted instanceof Wanted)) return body;
-        if (uri == null || uri.getHost() == null) throw new IOException("No request URI for more comments");
-        return CommentRequest.answer(body, (Wanted) wanted, origin(uri), token, userAgent, () -> isLoadCanceled(loader));
+    public static List<?> form(Object request) {
+        return ((CommentRequest) request).form();
     }
 
-    private static String origin(Uri uri) {
-        return uri.getScheme() + "://" + uri.getEncodedAuthority();
+    @Export
+    public static void sending(Object request, String token, Uri uri) {
+        ((CommentRequest) request).sending(token, uri);
+    }
+
+    @Export
+    public static InputStream answer(Object request, Object loader, InputStream body, String userAgent)
+            throws IOException {
+        return ((CommentRequest) request).answer(body, userAgent, () -> isLoadCanceled(loader));
     }
 
     /** Bound at patch time to rif's renamed AsyncTaskLoader.isLoadInBackgroundCanceled(). */
