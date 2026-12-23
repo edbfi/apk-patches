@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 package app.edbfi.patches.syncforreddit.misc.enableultra
 
+import app.edbfi.behaviour.syncforreddit.ultra.MlKitSheetsCall
+import app.edbfi.behaviour.syncforreddit.ultra.TranslationCredit
 import app.edbfi.patches.shared.Edit
 import app.edbfi.patches.shared.rewriteStrings
 import app.edbfi.patches.shared.string
@@ -43,14 +45,12 @@ private const val EXCEPTION = "Ljava/lang/Exception;"
 private const val CONTENT_VALUES = "[Landroid/content/ContentValues;"
 private const val DRAWABLE = "Landroid/graphics/drawable/Drawable;"
 
-private const val STOCK_ATTRIBUTION = "[Translated by Google](translate)"
 private const val UNDETECTED = "Could not detect language"
 private const val DETECTION_FAILED = "Error detecting language"
 private const val TRANSLATED_ALL = "Translation complete"
 private const val EXTRACTION_FAILED = "Error extracting text"
 private const val NO_TEXT = "No text found"
 
-private const val PLAY_SERVICES = "Lcom/google/android/gms/common/GoogleApiAvailability;"
 private const val ON_SUCCESS = "Lcom/google/android/gms/tasks/OnSuccessListener;"
 private const val FRAGMENT = "Landroidx/fragment/app/Fragment;"
 
@@ -76,27 +76,13 @@ internal fun mlKitEdits(): List<Edit> {
         translateAllEdit() + extractTextEdits(isLive, view)
 }
 
-/** The app's methods the runtime's MlKitSheets calls by the names R8 gave them, as runtime/stubs/syncforreddit declares. */
-private fun checkMlKitApi() {
-    fun require(
-        type: String,
-        name: String,
-        parameters: List<String>,
-        returnType: String,
-        static: Boolean,
-    ) {
-        val method = classDefByOrNull(type)?.methods?.singleOrNull {
-            it.name == name && it.parameterTypes.map { p -> p.toString() } == parameters && it.returnType == returnType
-        }
-        if (method == null || !AccessFlags.PUBLIC.isSet(method.accessFlags) || AccessFlags.STATIC.isSet(method.accessFlags) != static) {
-            throw PatchException("Expected public ${if (static) "static " else ""}$type->$name(${parameters.joinToString("")})$returnType for the runtime's MlKitSheets")
-        }
+private fun checkMlKitApi() = MlKitSheetsCall.ALL.forEach { call ->
+    val method = classDefByOrNull(call.owner)?.methods?.singleOrNull {
+        it.name == call.name && "(${it.parameterTypes.joinToString("")})${it.returnType}" == call.prototype
     }
-    require(PLAY_SERVICES, "q", listOf(), PLAY_SERVICES, static = true)
-    require(PLAY_SERVICES, "i", listOf("Landroid/content/Context;"), "I", static = false)
-    require("Lcom/google/mlkit/common/MlKitException;", "a", listOf(), "I", static = false)
-    require("Lcom/laurencedawson/reddit_sync/RedditApplication;", "f", listOf(), "Landroid/content/Context;", static = true)
-    require(ON_SUCCESS, "onSuccess", listOf("Ljava/lang/Object;"), "V", static = false)
+    if (method == null || !AccessFlags.PUBLIC.isSet(method.accessFlags) || AccessFlags.STATIC.isSet(method.accessFlags) != call.isStatic) {
+        throw PatchException("Expected $call for the runtime's MlKitSheets")
+    }
 }
 
 /** Makes the extension's `MlKit.isLive(Object)`, false as built, ask the sheet it is given whether it is live. */
@@ -137,7 +123,7 @@ private fun plainAttribution(): Edit {
     val formats = TranslationAttributionFingerprint.matchAllOrNull().orEmpty().map { it.method }
     if (formats.size != 2) throw PatchException("Expected the comment and post translation formats, found ${formats.size}")
     val edits = formats.map { method ->
-        method.rewriteStrings { if (it == STOCK_ATTRIBUTION) "Translated by Google" else null }.expect(1, "translation badges in ${method.name}")
+        method.rewriteStrings { if (it == TranslationCredit.LINK) TranslationCredit.TEXT else null }.expect(1, "translation badges in ${method.name}")
     }
     return Edit(edits.sumOf { it.count }) { edits.forEach { it.apply() } }
 }

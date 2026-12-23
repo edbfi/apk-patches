@@ -4,6 +4,7 @@
 
 package app.edbfi.patches.syncforreddit.misc.enableultra
 
+import app.edbfi.behaviour.syncforreddit.ultra.TranslationCredit
 import app.edbfi.patches.shared.hasFlags
 import app.edbfi.patches.shared.isCallTo
 import app.edbfi.patches.syncforreddit.declaredIn
@@ -73,7 +74,7 @@ internal class SearchIndexFingerprint(searchable: MethodReference) :
 /** The two TranslationHelper methods that end a comment's or a post's translation with Sync's "Translated by Google" badge. */
 internal object TranslationAttributionFingerprint : Fingerprint(
     returnType = "Ljava/lang/String;",
-    strings = listOf("[Translated by Google](translate)"),
+    strings = listOf(TranslationCredit.LINK),
     custom = declaredIn("TranslationHelper.java") { it.hasFlags(AccessFlags.PUBLIC, AccessFlags.STATIC) },
 )
 

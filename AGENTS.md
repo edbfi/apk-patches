@@ -64,6 +64,9 @@ Share pure Java and JUnit 4 tests in `behaviour/{app,patch}/<domain>/<area>/`, a
 apps in `runtime/<domain>/<area>/`. When extracting either, move its tests unchanged and remove both editions'
 copies in the same PR. Both toolchains must run the tests.
 
+- `behaviour/patch/` holds what both editions check or write in an app: options, literals, counts, texts and the rules
+  for XML files, over `XmlNode`, which each edition implements for its own XML. Matching and bytecode edits stay in the
+  editions.
 - Behaviour uses Java types, `org.json` and already parsed DOM nodes. Only tests may parse XML with
   `javax.xml.parsers`.
 - Runtime may use Android, compile-only OkHttp and app classes from `runtime/stubs/<app>/`, one stub set per app.
@@ -75,7 +78,8 @@ copies in the same PR. Both toolchains must run the tests.
   Morphe signs only for it. Morphe still builds and lints against each app's own minimum (21 for rif, 23 for Sync), so
   shared app code must keep to API 21. Wire its sources as described under each edition.
 - Patch-time code may use Java 17. Add main sources directly to Morphe's patches module and every consuming
-  Reseam patch module. Include tests in Morphe (JUnit Vintage) and one consuming Reseam module.
+  Reseam patch module, except `xml/nodes`, which Reseam's `shared/xml/patch/` holds for both apps. Include tests in
+  Morphe (JUnit Vintage) and one consuming Reseam module.
 
 ## Patches
 
