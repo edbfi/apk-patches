@@ -4,6 +4,11 @@ extensions.configure<com.android.build.api.dsl.ApplicationExtension> {
     defaultConfig.minSdk = 21
     // Lets unit tests reach code that logs with android.util.Log.
     testOptions.unitTests.isReturnDefaultValues = true
+    // What the patches' hooks call, shared with Reseam.
+    val facades = rootDir.resolve("../../facades/rifisfun")
+    sourceSets.getByName("main").java.srcDir(facades.resolve("src/main/java"))
+    sourceSets.getByName("test").java.srcDir(facades.resolve("src/test/java"))
+
     // Shared behaviour, compiled in from behaviour/ with its tests; lint checks it against this app's minSdk.
     val behaviourLeaves = listOf(
         "imgur/api",

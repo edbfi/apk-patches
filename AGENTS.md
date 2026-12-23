@@ -1,7 +1,7 @@
 # Agent instructions
 
-edbfi patches ships two editions, Morphe and Reseam. They share the catalog, app pages, behaviour, runtime and
-release version. Each owns its matching, hooks, extensions and bundle.
+edbfi patches ships two editions, Morphe and Reseam. They share the catalog, app pages, behaviour, runtime, facades
+and release version. Each owns its matching, hooks and bundle.
 Follow [edbfi-ci](https://github.com/edbfi/edbfi-ci).
 `CLAUDE.md` links to this file.
 
@@ -73,7 +73,12 @@ copies in the same PR. Both toolchains must run the tests.
   It gets options and app callbacks as parameters or small interfaces.
 - Neither uses `app.morphe` or `app.reseam`, `@Export`, Kotlin or patch options. Hooks reject `app.morphe.`,
   `app.reseam.` and `@Export` in their Java, any Kotlin file, and other imports in `behaviour/`.
-  Keep hooks and facades in the editions.
+- `facades/<app>/` is the injected Java that both editions' hooks call, in `app.edbfi.extension.<app>`: a class for each
+  patch or shared hook, more for a large patch. Keep each method to one call of shared code. Mark what patches call or
+  fill in with `@Export`, from which Reseam generates bindings. Morphe compiles against the copy in `facades/export/`
+  and ships none of it. Declare a call of the app, or an option's value, as a static `native` method that the patch
+  fills in. Pass what the hook has at hand as a parameter. If one patcher ever needs facades of its own, copy the folder
+  into its edition.
 - Patched apps support Android 7.0 (API 24) or later in both editions: Reseam compiles its extensions for API 24, and
   Morphe signs only for it. Morphe still builds and lints against each app's own minimum (21 for rif, 23 for Sync), so
   shared app code must keep to API 21. Wire its sources as described under each edition.
@@ -112,12 +117,12 @@ Paths in the Morphe and Reseam sections are relative to each edition unless stat
   Morphe alone quietly rewrites code whose registers don't fit. Compare references with `prototype` or `isCallTo`.
 - Bundles share a class loader. Use `patches/src/main/resources/edbfi/<app>/<feature>/` and name the extension
   `extensions/edbfi/<app>.mpe`.
-- Put Morphe-only injected logic and the facades smali calls in `extensions/<app>/` under
-  `app.edbfi.extension.<app>`. Call only extension classes from smali so R8 follows their references.
-  Declare a method the patch writes `native` and fill it with `fillStandIn`.
+- `extensions/<app>/` builds the shared facades and what they call, and holds the Java only Morphe injects, where Reseam
+  writes the same few instructions in place. Call only these classes from smali so R8 follows their
+  references, and fill in their `native` methods with `fillStandIn`.
   Keep stubs compile-only, share ProGuard rules and exclude kotlin-stdlib at runtime.
   Add app behaviour and runtime main and test directories directly to each consuming extension's source sets.
-  Stub modules compile `runtime/stubs/<app>/`.
+  Stub modules compile `runtime/stubs/<app>/` and `facades/export/`.
 
 ## Reseam (`ecosystems/reseam/`)
 
@@ -127,13 +132,13 @@ Paths in the Morphe and Reseam sections are relative to each edition unless stat
 - Define public top-level patch `val`s in `apps/<app>/patch/`. The Kotlin package and property form the manifest ID.
   Keep both stable. Use unnamed patches for dependencies, English resources in `src/main/strings/values/strings.xml`
   and `compatibleWith` for package and version. Prefer SDK targets, points and typed code blocks.
-- Call app extensions through generated bindings. Reseam adds an extension module to the app as one DEX file once a
-  patch uses it, so there are three: `shared/common/` for what both apps use and `apps/<app>/extensions/app/` for the
-  rest. Add an app behaviour or runtime leaf to the list in one module's build file. Keep a leaf only one app uses out
-  of `shared/common/`: a change there changes the update fingerprints of both apps' patches. App extensions take
-  `shared:common` as `compileOnly` and wrap shared code with `@Export`. Their `stubs` source set, which is never dexed,
-  points at `runtime/stubs/<app>/`. A patch module adds `shared:common` to `reseamExtensions` only to call an export
-  of its own.
+- Call the facades through generated bindings and fill in their `native` methods with `implement`. Reseam adds an
+  extension module to the app as one DEX file once a patch uses it, so there are three: `shared/common/` for what both
+  apps use and `apps/<app>/extensions/app/` for the rest. Add an app behaviour or runtime leaf to the list in one
+  module's build file. Keep a leaf only one app uses out of `shared/common/`: a change there changes the update
+  fingerprints of both apps' patches. App extensions take `shared:common` as `compileOnly` and compile `facades/<app>/`.
+  Their `stubs` source set, which is never dexed, points at `runtime/stubs/<app>/`. A patch module adds `shared:common`
+  to `reseamExtensions` only to call an export of its own.
 - Set `JAVA_HOME` to a native JDK 17 for Gradle. On arm64 Linux the CLI needs QEMU and an x64 JVM, or supply
   a compatible executable via `RESEAM_BIN`. For direct calls from the repository root on arm64 Linux, run
 
@@ -186,10 +191,10 @@ and `skills-lock.json` together.
 
 ## Commits and releases
 
-- Use Conventional Commits through a PR with DCO sign-off (`git commit -s`). Scope app patches to
-  `<ecosystem>-<app>`, whole editions to `morphe` or `reseam`, otherwise use `behaviour`, `runtime`, `catalog`, `ci`,
-  `device`, `rea` or `docs`.
-  Add `SPDX-License-Identifier: AGPL-3.0-or-later` to new source files. Never copy other patch repositories' source.
+- Use Conventional Commits through a PR with DCO sign-off (`git commit -s`). Scope app patches to `<ecosystem>-<app>`,
+  whole editions to `morphe` or `reseam`, otherwise use `behaviour`, `runtime`, `facades`, `catalog`, `ci`, `device`,
+  `rea` or `docs`. Add `SPDX-License-Identifier: AGPL-3.0-or-later` to new source files. Never copy other patch
+  repositories' source.
 - Use `!` for changes requiring user action, including removed or renamed patches or options and dropped app versions.
   Bump both bundles from all commits since the last tag. Breaking changes take a major bump (minor on `0.y.z`),
   `feat` a minor and `fix` or `perf` a patch. Release from main as `vX.Y.Z`. Never move, delete or reuse tags.

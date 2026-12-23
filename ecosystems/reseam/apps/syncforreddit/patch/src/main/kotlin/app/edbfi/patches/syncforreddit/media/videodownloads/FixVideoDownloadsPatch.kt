@@ -2,7 +2,7 @@
 
 package app.edbfi.patches.syncforreddit.media.videodownloads
 
-import app.edbfi.extension.syncforreddit.videodownloads.bindings.Mpd
+import app.edbfi.extension.syncforreddit.bindings.Mpd
 import app.edbfi.patches.syncforreddit.SyncPatchStrings
 import app.edbfi.patches.syncforreddit.syncForReddit
 import app.reseam.patch.PointMatch

@@ -3,7 +3,7 @@
 package app.edbfi.patches.syncforreddit.media.tenor
 
 import app.edbfi.behaviour.syncforreddit.media.MediaLiteral
-import app.edbfi.extension.syncforreddit.tenor.bindings.TenorImages
+import app.edbfi.extension.syncforreddit.bindings.Tenor
 import app.edbfi.patches.syncforreddit.ImageClientPart
 import app.edbfi.patches.syncforreddit.SyncPatchStrings
 import app.edbfi.patches.syncforreddit.addToImageClient
@@ -22,6 +22,6 @@ val fixTenorPreviews = patch(SyncPatchStrings.fixTenorPreviews) {
 
     execute {
         tenorPreviews.forEach { it.method }
-        addToImageClient(ImageClientPart.TENOR, TenorImages.addTo)
+        addToImageClient(ImageClientPart.TENOR, Tenor.addTo)
     }
 }

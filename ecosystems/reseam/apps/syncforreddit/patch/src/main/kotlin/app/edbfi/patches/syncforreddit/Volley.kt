@@ -2,7 +2,7 @@
 
 package app.edbfi.patches.syncforreddit
 
-import app.edbfi.extension.syncforreddit.volley.bindings.Volley
+import app.edbfi.extension.syncforreddit.bindings.Volley
 import app.reseam.patch.ExtMethod
 import app.reseam.patch.before
 import app.reseam.patch.klass

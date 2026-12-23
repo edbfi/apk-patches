@@ -2,7 +2,7 @@
 
 package app.edbfi.patches.syncforreddit.features.ultra
 
-import app.edbfi.extension.syncforreddit.websitepreviews.bindings.WebsitePreviews
+import app.edbfi.extension.syncforreddit.bindings.WebsitePreviews
 import app.edbfi.patches.syncforreddit.ImageClientPart
 import app.edbfi.patches.syncforreddit.addToImageClient
 import app.reseam.patch.Type

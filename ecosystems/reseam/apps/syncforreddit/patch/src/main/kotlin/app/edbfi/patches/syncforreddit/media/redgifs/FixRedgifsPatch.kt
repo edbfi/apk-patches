@@ -2,7 +2,7 @@
 package app.edbfi.patches.syncforreddit.media.redgifs
 
 import app.edbfi.behaviour.syncforreddit.media.MediaLiteral
-import app.edbfi.extension.syncforreddit.redgifs.bindings.Redgifs
+import app.edbfi.extension.syncforreddit.bindings.Redgifs
 import app.edbfi.patches.syncforreddit.SyncPatchStrings
 import app.edbfi.patches.syncforreddit.answerRequests
 import app.edbfi.patches.syncforreddit.media.mediaMethods

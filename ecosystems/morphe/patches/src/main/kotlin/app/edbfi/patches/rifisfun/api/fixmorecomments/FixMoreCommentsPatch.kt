@@ -2,6 +2,7 @@
 package app.edbfi.patches.rifisfun.api.fixmorecomments
 
 import app.edbfi.patches.rifisfun.RIF_IS_FUN
+import app.edbfi.patches.rifisfun.matchUserAgent
 import app.edbfi.patches.rifisfun.misc.extension.EXTENSION
 import app.edbfi.patches.rifisfun.misc.extension.extensionPatch
 import app.edbfi.patches.shared.Edit
@@ -48,6 +49,7 @@ val fixMoreCommentsPatch =
             val loadCanceled = LoadCanceledFingerprint(superclass(requestLoader.type).type).matchSingle().originalMethod
             val parser = MoreCommentsParserFingerprint(loader).matchSingle().method
 
+            val userAgent = matchUserAgent().originalMethod
             // The loader hands its superclass's constructor the endpoint and the form.
             val constructor = MoreCommentsConstructorFingerprint(loader).matchSingle().method
             val calls = constructor.instructions.withIndex().filter { (_, instruction) ->
@@ -97,10 +99,12 @@ val fixMoreCommentsPatch =
                     0,
                     """
                         iget-object v0, p0, $request
-                        invoke-static { v0, p0, p1 }, $MORE_COMMENTS->answer($OBJECT${OBJECT}Ljava/io/InputStream;)Ljava/io/InputStream;
+                        invoke-static { }, ${userAgent.smali()}
+                        move-result-object v1
+                        invoke-static { v0, p0, p1, v1 }, $MORE_COMMENTS->answer($OBJECT${OBJECT}Ljava/io/InputStream;Ljava/lang/String;)Ljava/io/InputStream;
                         move-result-object p1
                     """,
-                    locals = 1,
+                    locals = 2,
                 ),
                 fillStandIn(
                     "$MORE_COMMENTS->isLoadCanceled($OBJECT)Z",

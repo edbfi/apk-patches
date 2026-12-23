@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 package app.edbfi.patches.rifisfun.api.spoofclient
 
+import app.edbfi.patches.rifisfun.APPLICATION
 import app.edbfi.patches.shared.hasFlags
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.InstructionLocation.MatchAfterImmediately
@@ -78,4 +79,12 @@ internal object AppTokenCheckFingerprint : Fingerprint(
     parameters = listOf("Landroid/net/Uri;"),
     strings = listOf("oauth.reddit.com", "/api/v1/"),
     custom = { method, _ -> method.hasFlags(AccessFlags.PUBLIC, AccessFlags.STATIC) },
+)
+
+/** Runs before any request does. */
+internal object ApplicationOnCreateFingerprint : Fingerprint(
+    definingClass = APPLICATION,
+    name = "onCreate",
+    returnType = "V",
+    parameters = listOf(),
 )

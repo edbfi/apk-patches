@@ -2,7 +2,7 @@
 
 package app.edbfi.patches.rifisfun.links.medialinks
 
-import app.edbfi.extension.rifisfun.medialinks.bindings.MediaLinks
+import app.edbfi.extension.rifisfun.bindings.MediaLinks
 import app.edbfi.patches.rifisfun.RifPatchStrings
 import app.edbfi.patches.rifisfun.rifIsFun
 import app.reseam.patch.Type
