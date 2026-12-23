@@ -54,11 +54,7 @@ public class ImgurAnswerTest {
 
         /** An answer with these header fields, each name's values in order, as {@link Http#send} keeps them. */
         FakeApi answer(String path, int status, String body, Map<String, List<String>> fields) {
-            Map<String, String> first = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
-            Map<String, List<String>> all = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
-            all.putAll(fields);
-            all.forEach((name, values) -> first.put(name, values.get(0)));
-            replies.put(path, new Http.Reply(status, body.getBytes(StandardCharsets.UTF_8), first, all));
+            replies.put(path, Http.Reply.received(status, body.getBytes(StandardCharsets.UTF_8), fields));
             return this;
         }
 

@@ -24,22 +24,34 @@ public final class Http {
     /** One request's answer. */
     public static final class Reply {
         public final int status;
+        /** Empty when there was none, or it wasn't read. */
         public final byte[] body;
         /** The first value of each header, by case-insensitive name. */
-        public final Map<String, String> headers;
-        // Every value of each header as received, for those that may repeat; null for a reply made by hand.
-        private final Map<String, List<String>> fields;
+        public final Map<String, String> headers = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
+        // Every value of each header as received, for those that may repeat; empty for a reply made by hand.
+        private final Map<String, List<String>> fields = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
 
+        /** A reply made by hand; a null body is an empty one. */
         public Reply(int status, byte[] body, Map<String, String> headers) {
-            this(status, body, headers, null);
+            this.status = status;
+            this.body = body == null ? new byte[0] : body;
+            this.headers.putAll(headers);
         }
 
-        /** A reply with every value of each header, {@code fields}, as {@link Http#send} keeps them. */
-        public Reply(int status, byte[] body, Map<String, String> headers, Map<String, List<String>> fields) {
-            this.status = status;
-            this.body = body;
-            this.headers = headers;
-            this.fields = fields;
+        /** A reply with every value of each header, {@code fields}, as the HTTP client lists them. */
+        public static Reply received(int status, byte[] body, Map<String, List<String>> fields) {
+            Reply reply = new Reply(status, body, Collections.emptyMap());
+            for (Map.Entry<String, List<String>> field : fields.entrySet()) {
+                String name = field.getKey();
+                // HttpURLConnection lists the status line under a null name.
+                if (name == null || field.getValue().isEmpty()) continue;
+                if (!reply.headers.containsKey(name)) reply.headers.put(name, field.getValue().get(0));
+                // The JDK keeps a name sent in two casings apart: one header all the same.
+                List<String> values = reply.fields.get(name);
+                if (values == null) reply.fields.put(name, values = new ArrayList<>());
+                values.addAll(field.getValue());
+            }
+            return reply;
         }
 
         /** The header's first value, or null. */
@@ -49,7 +61,7 @@ public final class Http {
 
         /** Every value of the header, in order: {@link #headers} holds only the first. */
         public List<String> headers(String name) {
-            List<String> values = fields == null ? null : fields.get(name);
+            List<String> values = fields.get(name);
             if (values != null) return values;
             String value = headers.get(name);
             return value == null ? Collections.<String>emptyList() : Collections.singletonList(value);
@@ -134,25 +146,16 @@ public final class Http {
                 }
             }
             int status = connection.getResponseCode();
-            Map<String, String> first = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
-            Map<String, List<String>> fields = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
-            for (Map.Entry<String, List<String>> header : connection.getHeaderFields().entrySet()) {
-                // HttpURLConnection lists the status line under a null name.
-                if (header.getKey() == null || header.getValue().isEmpty()) continue;
-                if (!first.containsKey(header.getKey())) first.put(header.getKey(), header.getValue().get(0));
-                // The JDK keeps a name sent in two casings apart: one header all the same.
-                List<String> values = fields.get(header.getKey());
-                if (values == null) fields.put(header.getKey(), values = new ArrayList<>());
-                values.addAll(header.getValue());
-            }
+            Map<String, List<String>> fields = connection.getHeaderFields();
+            Reply unread = Reply.received(status, null, fields);
             if (!(status == HttpURLConnection.HTTP_OK ? okBody : otherBody)
-                    || (!followRedirects && Redirects.isRedirect(status) && first.containsKey("Location"))) {
+                    || (!followRedirects && Redirects.isRedirect(status) && unread.header("Location") != null)) {
                 // Its body is never used: closed unread, so a gzip stream's inflater goes with it.
                 closeUnread(connection, status);
-                return new Reply(status, new byte[0], first, fields);
+                return unread;
             }
             InputStream in = status >= 400 ? connection.getErrorStream() : connection.getInputStream();
-            return new Reply(status, in == null ? new byte[0] : read(in, maxBytes), first, fields);
+            return in == null ? unread : Reply.received(status, read(in, maxBytes), fields);
         } finally {
             connection.disconnect();
         }

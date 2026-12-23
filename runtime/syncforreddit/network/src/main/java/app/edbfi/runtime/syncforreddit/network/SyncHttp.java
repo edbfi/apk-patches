@@ -3,9 +3,7 @@ package app.edbfi.runtime.syncforreddit.network;
 
 import app.edbfi.behaviour.net.http.Http;
 import java.io.IOException;
-import java.util.List;
 import java.util.Map;
-import java.util.TreeMap;
 import java.util.concurrent.TimeUnit;
 import okhttp3.OkHttpClient;
 import okhttp3.Request;
@@ -46,20 +44,16 @@ public final class SyncHttp implements Http.Transport {
         try (Response response = http.newCall(request.build()).execute()) {
             // The body of a redirect the caller follows itself is never read.
             boolean redirect = !followRedirects && response.isRedirect() && response.header("Location") != null;
-            return redirect || maxBytes == 0 ? reply(response, new byte[0]) : reply(response, maxBytes);
+            return reply(response, redirect ? 0 : maxBytes);
         }
     }
 
-    /** The whole answer, with every value of each header. Throws {@link Http.TooLarge} for a body over the limit. */
+    /**
+     * The whole answer, with every value of each header, and no body for a limit of 0. Throws {@link Http.TooLarge} for
+     * a body over the limit.
+     */
     static Http.Reply reply(Response response, int maxBytes) throws IOException {
-        return reply(response, Http.read(response.body().byteStream(), maxBytes));
-    }
-
-    private static Http.Reply reply(Response response, byte[] body) {
-        Map<String, List<String>> fields = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
-        fields.putAll(response.headers().toMultimap());
-        Map<String, String> first = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
-        for (Map.Entry<String, List<String>> field : fields.entrySet()) first.put(field.getKey(), field.getValue().get(0));
-        return new Http.Reply(response.code(), body, first, fields);
+        byte[] body = maxBytes == 0 ? null : Http.read(response.body().byteStream(), maxBytes);
+        return Http.Reply.received(response.code(), body, response.headers().toMultimap());
     }
 }
