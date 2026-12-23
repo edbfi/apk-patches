@@ -1,9 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 package app.edbfi.patches.syncforreddit.misc.fixmedialinks
 
-import app.edbfi.patches.shared.extensionMethod
 import app.edbfi.patches.shared.insert
-import app.edbfi.patches.shared.smali
 import app.edbfi.patches.syncforreddit.SYNC_FOR_REDDIT
 import app.edbfi.patches.syncforreddit.misc.extension.EXTENSION
 import app.edbfi.patches.syncforreddit.misc.extension.extensionPatch
@@ -32,7 +30,7 @@ val fixMediaLinksPatch =
             LinkRouterFingerprint.matchSingle().method.insert(
                 0,
                 """
-                    invoke-static/range { p3 .. p3 }, ${extensionMethod("$EXTENSION/MediaLinks;", "unwrap").smali()}
+                    invoke-static/range { p3 .. p3 }, $EXTENSION/MediaLinks;->unwrap(Ljava/lang/String;)Ljava/lang/String;
                     move-result-object v0
                     move-object/from16 p3, v0
                 """,

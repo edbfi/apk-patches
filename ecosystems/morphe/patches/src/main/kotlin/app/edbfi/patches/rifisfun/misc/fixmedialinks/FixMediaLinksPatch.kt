@@ -5,7 +5,6 @@ import app.edbfi.patches.rifisfun.RIF_IS_FUN
 import app.edbfi.patches.rifisfun.misc.extension.EXTENSION
 import app.edbfi.patches.rifisfun.misc.extension.extensionPatch
 import app.edbfi.patches.rifisfun.misc.fixslinks.LinkOpenerFingerprint
-import app.edbfi.patches.shared.extensionMethod
 import app.edbfi.patches.shared.fillStandIn
 import app.edbfi.patches.shared.insert
 import app.edbfi.patches.shared.prototype
@@ -78,7 +77,6 @@ val fixMediaLinksPatch =
             val reloads = hosts.map { host -> videoHostReload(host, key.definingClass) }.distinct()
             val reload = reloads.singleOrNull() ?: throw PatchException("The Reddit video players call back $reloads")
 
-            val describe = extensionMethod(MEDIA_LINKS, "describe").smali()
             val edits = hosts.map { host ->
                 // The video, in the register the player keeps it from; the player is the last parameter.
                 val video = host.getInstruction<TwoRegisterInstruction>(HOST_KEEP).registerA
@@ -86,7 +84,7 @@ val fixMediaLinksPatch =
                 host.insert(
                     HOST_KEEP,
                     """
-                        invoke-static { v$video, v$player }, $describe
+                        invoke-static { v$video, v$player }, $MEDIA_LINKS->describe(${REDDIT_VIDEO}Ljava/lang/Object;)Z
                         move-result v0
                         if-eqz v0, :original
                         return-void
@@ -98,15 +96,14 @@ val fixMediaLinksPatch =
                 LinkOpenerFingerprint.matchSingle().method.insert(
                     0,
                     """
-                        invoke-static/range { p0 .. p0 }, ${extensionMethod(MEDIA_LINKS, "unwrap").smali()}
+                        invoke-static/range { p0 .. p0 }, $MEDIA_LINKS->unwrap(Ljava/lang/String;)Ljava/lang/String;
                         move-result-object v0
                         move-object/from16 p0, v0
                     """,
                     locals = 1,
                 ),
                 fillStandIn(
-                    MEDIA_LINKS,
-                    "reload",
+                    "$MEDIA_LINKS->reload(Ljava/lang/Object;)V",
                     locals = 0,
                     """
                         check-cast p0, ${reload.definingClass}
@@ -121,7 +118,7 @@ val fixMediaLinksPatch =
                         invoke-direct { p0, p1 }, ${key.smali()}
                         move-result-object v0
                         iget-object p0, p0, ${mapRead.smali()}
-                        invoke-static { p0, v0, p1 }, ${extensionMethod(MEDIA_LINKS, "cachedVideo").smali()}
+                        invoke-static { p0, v0, p1 }, $MEDIA_LINKS->cachedVideo(Ljava/util/HashMap;Ljava/lang/String;Ljava/lang/String;)$REDDIT_VIDEO
                         move-result-object v0
                         return-object v0
                     """,

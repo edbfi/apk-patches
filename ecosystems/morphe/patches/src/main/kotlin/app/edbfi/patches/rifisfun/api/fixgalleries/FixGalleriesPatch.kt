@@ -5,7 +5,6 @@ import app.edbfi.patches.rifisfun.RIF_IS_FUN
 import app.edbfi.patches.rifisfun.misc.extension.EXTENSION
 import app.edbfi.patches.rifisfun.misc.extension.extensionPatch
 import app.edbfi.patches.shared.Edit
-import app.edbfi.patches.shared.extensionMethod
 import app.edbfi.patches.shared.hasFlags
 import app.edbfi.patches.shared.insert
 import app.edbfi.patches.shared.prototype
@@ -68,7 +67,7 @@ private fun MutableMethod.requestPage(): Edit {
     return insert(
         result + 1,
         """
-            invoke-static/range { v$uri .. v$uri }, ${extensionMethod(GALLERIES, "pageUri").smali()}
+            invoke-static/range { v$uri .. v$uri }, $GALLERIES->pageUri($URI)$URI
             move-result-object v$uri
         """,
     )
@@ -82,7 +81,7 @@ private fun MutableMethod.readPage(
     0,
     """
         $readUri
-        invoke-static { p1, v0 }, ${extensionMethod(GALLERIES, listing).smali()}
+        invoke-static { p1, v0 }, $GALLERIES->$listing(Ljava/io/InputStream;$URI)Ljava/io/InputStream;
         move-result-object p1
     """,
     locals = 1,

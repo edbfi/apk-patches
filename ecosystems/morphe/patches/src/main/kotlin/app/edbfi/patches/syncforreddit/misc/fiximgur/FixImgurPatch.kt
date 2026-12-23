@@ -2,10 +2,8 @@
 package app.edbfi.patches.syncforreddit.misc.fiximgur
 
 import app.edbfi.behaviour.imgur.options.ImgurOptions
-import app.edbfi.patches.shared.extensionMethod
 import app.edbfi.patches.shared.fillStandIn
 import app.edbfi.patches.shared.insert
-import app.edbfi.patches.shared.smali
 import app.edbfi.patches.syncforreddit.SYNC_FOR_REDDIT
 import app.edbfi.patches.syncforreddit.layout.fixpostthumbnails.ThumbnailFingerprint
 import app.edbfi.patches.syncforreddit.misc.extension.EXTENSION
@@ -42,7 +40,7 @@ val fixImgurPatch =
             val withoutTitle = ImgurIdFingerprint.matchSingle().method.insert(
                 0,
                 """
-                    invoke-static { p0 }, ${extensionMethod(IMGUR, "withoutTitle").smali()}
+                    invoke-static { p0 }, $IMGUR->withoutTitle(Ljava/lang/String;)Ljava/lang/String;
                     move-result-object p0
                 """,
             )
@@ -50,7 +48,7 @@ val fixImgurPatch =
             val albumThumbnail = ThumbnailFingerprint.matchSingle().method.insert(
                 0,
                 """
-                    invoke-static/range { p0 .. p0 }, ${extensionMethod(IMGUR, "postThumbnail").smali()}
+                    invoke-static/range { p0 .. p0 }, $IMGUR->postThumbnail(Lorg/json/JSONObject;)Ljava/lang/String;
                     move-result-object v0
                     if-eqz v0, :original
                     return-object v0
@@ -59,7 +57,7 @@ val fixImgurPatch =
             )
 
             listOf(
-                fillStandIn(IMGUR, "clientId", ImgurOptions.clientId(clientId!!)),
+                fillStandIn("$IMGUR->clientId()Ljava/lang/String;", ImgurOptions.clientId(clientId!!)),
                 withoutTitle,
                 albumThumbnail,
                 answerRequests("Imgur"),

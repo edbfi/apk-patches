@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 package app.edbfi.patches.syncforreddit.misc.fixslinks
 
-import app.edbfi.patches.shared.extensionMethod
 import app.edbfi.patches.shared.fillStandIn
 import app.edbfi.patches.shared.insert
 import app.edbfi.patches.shared.smali
@@ -33,8 +32,7 @@ val fixSLinksPatch =
             val edits = listOf(
                 // The extension opens the resolved link from the current screen as Sync does.
                 fillStandIn(
-                    SHARE_LINKS,
-                    "openResolved",
+                    "$SHARE_LINKS->openResolved(Landroid/content/Context;Ljava/lang/String;)V",
                     locals = 0,
                     """
                         invoke-static { p0, p1 }, ${opener.smali()}
@@ -49,7 +47,7 @@ val fixSLinksPatch =
                         move-object/from16 v1, p3
                         invoke-static { }, ${userAgent.smali()}
                         move-result-object v2
-                        invoke-static/range { v0 .. v2 }, ${extensionMethod(SHARE_LINKS, "open").smali()}
+                        invoke-static/range { v0 .. v2 }, $SHARE_LINKS->open(Landroid/content/Context;Ljava/lang/String;Ljava/lang/String;)Z
                         move-result v0
                         if-eqz v0, :original
                         return v0

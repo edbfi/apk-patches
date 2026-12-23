@@ -1,9 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 package app.edbfi.patches.syncforreddit.api.fixgalleries
 
-import app.edbfi.patches.shared.extensionMethod
 import app.edbfi.patches.shared.insert
-import app.edbfi.patches.shared.smali
 import app.edbfi.patches.syncforreddit.SYNC_FOR_REDDIT
 import app.edbfi.patches.syncforreddit.misc.extension.EXTENSION
 import app.edbfi.patches.syncforreddit.misc.volley.volleyPatch
@@ -39,7 +37,7 @@ val fixGalleriesPatch =
                 url.insert(
                     end.index,
                     """
-                        invoke-static/range { v$result .. v$result }, ${extensionMethod(GALLERIES, "pageUrl").smali()}
+                        invoke-static/range { v$result .. v$result }, $GALLERIES->pageUrl(Ljava/lang/String;)Ljava/lang/String;
                         move-result-object v$result
                     """,
                 ),
@@ -47,7 +45,7 @@ val fixGalleriesPatch =
                 parser.insert(
                     0,
                     """
-                        invoke-static/range { p0 .. p1 }, ${extensionMethod(GALLERIES, "read").smali()}
+                        invoke-static/range { p0 .. p1 }, $GALLERIES->read(Lcom/android/volley/Request;Lcom/android/volley/NetworkResponse;)Lcom/android/volley/NetworkResponse;
                         move-result-object p1
                     """,
                 ),

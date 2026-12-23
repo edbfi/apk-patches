@@ -3,7 +3,6 @@ package app.edbfi.patches.rifisfun.misc.extension
 
 import app.edbfi.patches.rifisfun.OkHttpClientFactoryFingerprint
 import app.edbfi.patches.rifisfun.UserAgentFingerprint
-import app.edbfi.patches.shared.extensionMethod
 import app.edbfi.patches.shared.fillStandIn
 import app.edbfi.patches.shared.insert
 import app.edbfi.patches.shared.smali
@@ -26,11 +25,10 @@ internal val extensionPatch =
             OkHttpClientFactoryFingerprint.matchSingle()
             val userAgent = UserAgentFingerprint.matchSingle().originalMethod
             val edits = listOf(
-                ApplicationOnCreateFingerprint.matchSingle().method.insert(0, "invoke-static/range { p0 .. p0 }, ${extensionMethod(APP, "init").smali()}"),
+                ApplicationOnCreateFingerprint.matchSingle().method.insert(0, "invoke-static/range { p0 .. p0 }, $APP->init(Landroid/app/Application;)V"),
                 // Requests the extension sends Reddit itself carry the app's own User-Agent, Spoof client's when applied.
                 fillStandIn(
-                    APP,
-                    "redditUserAgent",
+                    "$APP->redditUserAgent()Ljava/lang/String;",
                     locals = 1,
                     """
                         invoke-static { }, ${userAgent.smali()}

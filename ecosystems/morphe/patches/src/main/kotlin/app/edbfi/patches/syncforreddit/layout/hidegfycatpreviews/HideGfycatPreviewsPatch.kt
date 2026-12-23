@@ -2,12 +2,13 @@
 package app.edbfi.patches.syncforreddit.layout.hidegfycatpreviews
 
 import app.edbfi.patches.shared.Edit
-import app.edbfi.patches.shared.extensionMethod
 import app.edbfi.patches.shared.fillStandIn
 import app.edbfi.patches.shared.hasFlags
 import app.edbfi.patches.shared.insert
 import app.edbfi.patches.shared.insertOnEveryPath
+import app.edbfi.patches.shared.newMethod
 import app.edbfi.patches.shared.parameterList
+import app.edbfi.patches.shared.replace
 import app.edbfi.patches.shared.smali
 import app.edbfi.patches.shared.string
 import app.edbfi.patches.syncforreddit.SYNC_FOR_REDDIT
@@ -15,7 +16,6 @@ import app.edbfi.patches.syncforreddit.misc.extension.EXTENSION
 import app.edbfi.patches.syncforreddit.misc.extension.extensionPatch
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
-import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.addFreeRegisters
@@ -52,8 +52,7 @@ val hideGfycatPreviewsPatch =
             val edits =
                 listOf(
                     fillStandIn(
-                        GFYCAT,
-                        "isGfycat",
+                        "$GFYCAT->isGfycat($STRING)Z",
                         locals = 0,
                         """
                             invoke-static { p0 }, ${isGfycat.smali()}
@@ -100,7 +99,7 @@ private fun commentPreviewEdit(isGfycat: MethodReference): Edit {
     return method.insertOnEveryPath(
         decision,
         """
-            invoke-static { v$link, v$preview }, ${extensionMethod(GFYCAT, "showsPreview").smali()}
+            invoke-static { v$link, v$preview }, $GFYCAT->showsPreview(${STRING}Z)Z
             move-result v$preview
         """,
     )
@@ -115,7 +114,7 @@ private fun postMediaEdit(isGfycat: MethodReference): Edit = PostMediaFingerprin
     0,
     // The JSON, then its type.
     """
-        invoke-static/range { p0 .. p1 }, ${extensionMethod(GFYCAT, "parsedType").smali()}
+        invoke-static/range { p0 .. p1 }, $GFYCAT->parsedType(Lorg/json/JSONObject;I)I
         move-result p1
     """,
 )
@@ -138,8 +137,7 @@ private fun adapterTypeEdit(): Edit {
         throw PatchException("${adapter.name} doesn't read sync_type from its cursor as expected")
     }
     val cursor = (read as FiveRegisterInstruction).registerC
-    val rowType = extensionMethod(GFYCAT, "rowType")
-    return Edit { adapter.replaceInstruction(name + 3, "invoke-static { v$cursor, v$column }, ${rowType.smali()}") }
+    return adapter.replace(name + 3, "invoke-static { v$cursor, v$column }, $GFYCAT->rowType(${CURSOR}I)I")
 }
 
 /**
@@ -164,7 +162,7 @@ private fun modelEdits(): List<Edit> {
             """
                 iget-object v2, v1, ${rawUrl.smali()}
                 iget-object v3, v1, ${previewUrl.smali()}
-                invoke-static { v0, v2, v3 }, ${extensionMethod(GFYCAT, "type").smali()}
+                invoke-static { v0, v2, v3 }, $GFYCAT->type(I$STRING$STRING)I
                 move-result v0
             """,
         ),
@@ -172,7 +170,7 @@ private fun modelEdits(): List<Edit> {
             """
                 iget v2, v1, ${syncType.smali()}
                 iget-object v3, v1, ${rawUrl.smali()}
-                invoke-static { v2, v3, v0 }, ${extensionMethod(GFYCAT, "preview").smali()}
+                invoke-static { v2, v3, v0 }, $GFYCAT->preview(I$STRING$STRING)$STRING
                 move-result-object v0
             """,
         ),
@@ -180,9 +178,13 @@ private fun modelEdits(): List<Edit> {
 }
 
 /** Adds [smali] after a getter's read, with two more registers. */
-private fun MutableMethod.afterRead(smali: String) = Edit {
-    val (wider, read) = addFreeRegisters(2)
-    wider.addInstructions(read + 1, smali)
+private fun MutableMethod.afterRead(smali: String): Edit {
+    // Checks the code now, in a method with the four registers the getter gets only when the edit is applied.
+    newMethod(definingClass, name, emptyList(), returnType, accessFlags, locals = 3, smali)
+    return Edit {
+        val (wider, read) = addFreeRegisters(2)
+        wider.addInstructions(read + 1, smali)
+    }
 }
 
 /** The field `toString` appends after the literal [label]: `const-string`, `append`, then the field's read. */

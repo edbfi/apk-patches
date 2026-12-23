@@ -9,12 +9,12 @@ import app.edbfi.patches.shared.elements
 import app.edbfi.patches.shared.insert
 import app.edbfi.patches.shared.localRegisters
 import app.edbfi.patches.shared.preference
+import app.edbfi.patches.shared.replace
 import app.edbfi.patches.shared.returnEarlyEdit
 import app.edbfi.patches.shared.smali
 import app.edbfi.patches.shared.string
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
-import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.document
 import app.morphe.patcher.patch.patch
@@ -123,17 +123,15 @@ private fun unlockEdits(): List<Edit> {
     val backend = NewPostPushInitFingerprint.matchSingle().originalMethod.definingClass
 
     // `"…redditdonation".equals(packageName)` becomes the literal compared to itself: true.
-    val passChecks = checks.map { check ->
-        Edit {
-            check.equals.forEach { (index, receiver) ->
-                check.method.replaceInstruction(index, "invoke-virtual { v$receiver, v$receiver }, Ljava/lang/String;->equals(Ljava/lang/Object;)Z")
-            }
+    val passChecks = checks.flatMap { check ->
+        check.equals.map { (index, receiver) ->
+            check.method.replace(index, "invoke-virtual { v$receiver, v$receiver }, Ljava/lang/String;->equals(Ljava/lang/Object;)Z")
         }
     }
     // As in the paid build, the settings screens don't grey out the pro settings while ads are off.
     val keepSettings = builtWithAds.map { (method, index) ->
         val register = method.getInstruction<OneRegisterInstruction>(index).registerA
-        Edit { method.replaceInstruction(index, if (register <= 15) "const/4 v$register, 0x0" else "const/16 v$register, 0x0") }
+        method.replace(index, if (register <= 15) "const/4 v$register, 0x0" else "const/16 v$register, 0x0")
     }
     return passChecks + keepSettings + listOf(
         // The free app opened albums only with ads on, so it always slotted ads between the images; with ads off now,

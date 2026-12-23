@@ -80,4 +80,35 @@ class HooksTest {
         // p0 is v16 here, which the call can't name and Morphe would copy to another register.
         assertFailsWith<PatchException> { method(locals = 16).insert(0, call) }
     }
+
+    @Test
+    fun `an insert refuses registers past the method's own`() {
+        // Two registers: v0 and p0, v1. The wide pair would take v1 and v2, the range v1 and v2.
+        val method = method(locals = 1)
+        for (code in listOf("const/4 v2, 0x0", "const-wide/16 v1, 0x0", "invoke-static/range { v1 .. v2 }, LApp;->two(II)V")) {
+            assertFailsWith<PatchException> { method.insert(0, code) }
+        }
+    }
+
+    @Test
+    fun `a second edit of one instruction is refused when it would be lost`() {
+        val skipped = method()
+        val first = skipped.insert(0, "if-nez p0, :original\nreturn-object p0")
+        val second = skipped.insert(0, "nop")
+        first.apply()
+        assertFailsWith<PatchException> { second.apply() }
+
+        val moved = method()
+        val edits = listOf("const/4 p0, 0x0", "nop").map { moved.insertOnEveryPath(4, it) }
+        edits[0].apply()
+        assertFailsWith<PatchException> { edits[1].apply() }
+    }
+
+    @Test
+    fun `an extension method must have the signature named`() {
+        val methods = listOf(method())
+        methods.named("LApp;->text(Ljava/lang/String;)Ljava/lang/String;", AccessFlags.STATIC)
+        assertFailsWith<PatchException> { methods.named("LApp;->text(Ljava/lang/Object;)Ljava/lang/String;", AccessFlags.STATIC) }
+        assertFailsWith<PatchException> { methods.named("LApp;->text(Ljava/lang/String;)Ljava/lang/String;", AccessFlags.PUBLIC, AccessFlags.STATIC) }
+    }
 }

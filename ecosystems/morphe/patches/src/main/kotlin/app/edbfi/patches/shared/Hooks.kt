@@ -3,18 +3,25 @@ package app.edbfi.patches.shared
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
+import app.morphe.patcher.extensions.InstructionExtensions.instructions
+import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.classDefByOrNull
 import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.addInstructionsAtControlFlowLabel
+import app.morphe.patcher.util.getReference
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
+import app.morphe.patcher.util.registersUsed
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patcher.util.smali.toInstructions
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.BuilderInstruction
+import com.android.tools.smali.dexlib2.builder.MethodLocation
 import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
+import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
 import com.android.tools.smali.dexlib2.util.MethodUtil
@@ -31,10 +38,11 @@ internal fun interface Edit {
  * Inserts [code] before the instruction at [index], once checked:
  * - no branch lands on that instruction, as it would skip the code;
  * - the method has the [locals] registers before p0, v0 on, that the code uses as its own;
- * - every register in the code fits the instruction that names it.
+ * - the code [assemble]s.
  *
  * The code can jump to `:original`, the instruction it goes before, and to [labels], each an instruction's index now.
- * The edit finds its instructions again when applied, so other inserts into the method can go before it.
+ * The edit finds its instructions again when applied, so inserts elsewhere in the method can go before it. Prepare one
+ * edit per instruction: another at the same one is refused when applied if it would be skipped or lost its place.
  */
 internal fun MutableMethod.insert(
     index: Int,
@@ -43,7 +51,10 @@ internal fun MutableMethod.insert(
     vararg labels: Pair<String, Int>,
 ): Edit {
     checkNoBranchTo(index)
-    return insertion(index, code, locals, labels.toMap()) { at, targets -> addInstructions(at, code, *targets) }
+    return insertion(index, code, locals, labels.toMap()) { at, targets ->
+        checkNoBranchTo(at)
+        addInstructions(at, code, *targets)
+    }
 }
 
 /** [insert] at an instruction branches may land on: they run the code too. */
@@ -60,30 +71,69 @@ private fun MutableMethod.insertion(
     labels: Map<String, Int>,
     add: (Int, Array<ExternalLabel>) -> Unit,
 ): Edit {
+    val place = placeOf(index)
     val available = localRegisters()
     if (available < locals) throw PatchException("$definingClass->$name has $available local registers, $locals are needed")
     // A result or an exception can only be read right after the call or at the start of the handler.
     if (getInstruction(index).opcode in RESULT_READS) throw PatchException("Instruction $index of $definingClass->$name reads a result")
-    val targets = labels + ("original" to index)
-    try {
-        // Morphe would copy a register out of an instruction's reach to another one, which this doesn't.
-        (code + targets.keys.joinToString("") { "\n:$it\nnop" }).toInstructions(this)
-    } catch (error: IllegalStateException) {
-        throw PatchException("The code for $definingClass->$name doesn't assemble", error)
-    }
-    val place = getInstruction(index).location
-    val places = targets.mapValues { getInstruction(it.value).location }
-    return Edit { add(place.index, places.map { (label, target) -> ExternalLabel(label, target.index) }.toTypedArray()) }
+    val places = labels.mapValues { placeOf(it.value) } + ("original" to place)
+    assemble(code, places.keys)
+    return Edit { add(indexOf(place), places.map { (label, target) -> ExternalLabel(label, indexOf(target)) }.toTypedArray()) }
 }
 
 private val RESULT_READS = setOf(Opcode.MOVE_RESULT, Opcode.MOVE_RESULT_WIDE, Opcode.MOVE_RESULT_OBJECT, Opcode.MOVE_EXCEPTION)
 
-/** Throws if a branch lands on the instruction at [index]. */
-internal fun MutableMethod.checkNoBranchTo(index: Int) {
-    if (getInstruction<BuilderInstruction>(index).location.labels.isNotEmpty()) throw PatchException("A branch lands on instruction $index of $definingClass->$name")
+/** Puts the one instruction [code], once it [assemble]s, in place of the one at [index], branches to it included. */
+internal fun MutableMethod.replace(
+    index: Int,
+    code: String,
+): Edit {
+    val place = placeOf(index)
+    val replacement = assemble(code).single()
+    return Edit { replaceInstruction(indexOf(place), replacement) }
 }
 
-/** A method for the class [type], assembled from [code], with [locals] registers before its parameters. */
+/**
+ * Assembles [code], which can jump to [labels], for this method, or throws. Every register must fit the instruction that
+ * names it, where Morphe would quietly copy it to another, and be one the method has, which smali doesn't check. Every
+ * extension method called must be there, public and static, with the signature the code names.
+ */
+private fun MutableMethod.assemble(
+    code: String,
+    labels: Set<String> = emptySet(),
+): List<BuilderInstruction> {
+    val assembled = try {
+        (code + labels.joinToString("") { "\n:$it\nnop" }).toInstructions(this)
+    } catch (error: IllegalStateException) {
+        throw PatchException("The code for $definingClass->$name doesn't assemble", error)
+    }
+    val registers = implementation!!.registerCount
+    for (instruction in assembled) {
+        // A long or double takes the next register too.
+        val wide = instruction.opcode.setsWideRegister() || "wide" in instruction.opcode.name
+        val pair = if (wide) (instruction as OneRegisterInstruction).registerA + 1 else 0
+        if ((instruction.registersUsed + pair).max() >= registers) {
+            throw PatchException("The code for $definingClass->$name uses a register past its $registers: ${instruction.opcode.name}")
+        }
+        instruction.getReference<MethodReference>()?.takeIf { it.definingClass.startsWith("Lapp/edbfi/extension/") }?.let {
+            extensionMethod(it.smali(), AccessFlags.PUBLIC, AccessFlags.STATIC)
+        }
+    }
+    return assembled
+}
+
+/** Where the instruction at [index] is, which stays with it while the method changes elsewhere. */
+private fun MutableMethod.placeOf(index: Int): MethodLocation = instructions.getOrNull(index)?.location ?: throw PatchException("$definingClass->$name has no instruction $index")
+
+private fun MutableMethod.indexOf(place: MethodLocation): Int = place.index.takeIf { instructions.getOrNull(it)?.location === place }
+    ?: throw PatchException("Another edit of $definingClass->$name took the place of an instruction")
+
+/** Throws if a branch lands on the instruction at [index]. */
+internal fun MutableMethod.checkNoBranchTo(index: Int) {
+    if (placeOf(index).labels.isNotEmpty()) throw PatchException("A branch lands on instruction $index of $definingClass->$name")
+}
+
+/** A method for the class [type], of [code], which must [assemble], with [locals] registers before its parameters. */
 internal fun newMethod(
     type: String,
     name: String,
@@ -95,8 +145,10 @@ internal fun newMethod(
 ): MutableMethod {
     val registers = locals + MethodUtil.getParameterRegisterCount(parameters, AccessFlags.STATIC.isSet(accessFlags))
     val types = parameters.map { ImmutableMethodParameter(it, null, null) }
-    return ImmutableMethod(type, name, types, returnType, accessFlags, null, null, MutableMethodImplementation(registers))
-        .toMutable().apply { addInstructions(0, code) }
+    return ImmutableMethod(type, name, types, returnType, accessFlags, null, null, MutableMethodImplementation(registers)).toMutable().apply {
+        assemble(code)
+        addInstructions(0, code)
+    }
 }
 
 /** Adds this [newMethod] to its class, which must not have one of its name and parameters. */

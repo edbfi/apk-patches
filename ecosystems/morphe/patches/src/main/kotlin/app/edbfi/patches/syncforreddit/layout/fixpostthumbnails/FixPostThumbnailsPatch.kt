@@ -1,9 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 package app.edbfi.patches.syncforreddit.layout.fixpostthumbnails
 
-import app.edbfi.patches.shared.extensionMethod
 import app.edbfi.patches.shared.insert
-import app.edbfi.patches.shared.smali
 import app.edbfi.patches.shared.string
 import app.edbfi.patches.syncforreddit.SYNC_FOR_REDDIT
 import app.edbfi.patches.syncforreddit.misc.extension.EXTENSION
@@ -45,7 +43,7 @@ val fixPostThumbnailsPatch =
             method.insert(
                 key + 3,
                 """
-                    invoke-static/range { v$url .. v$url }, ${extensionMethod("$EXTENSION/Thumbnails;", "decode").smali()}
+                    invoke-static/range { v$url .. v$url }, $EXTENSION/Thumbnails;->decode(Ljava/lang/String;)Ljava/lang/String;
                     move-result-object v$url
                 """,
             ).apply()

@@ -6,7 +6,6 @@ import app.edbfi.patches.rifisfun.RIF_IS_FUN
 import app.edbfi.patches.rifisfun.misc.extension.EXTENSION
 import app.edbfi.patches.rifisfun.misc.extension.extensionPatch
 import app.edbfi.patches.shared.addToClass
-import app.edbfi.patches.shared.extensionMethod
 import app.edbfi.patches.shared.fillStandIn
 import app.edbfi.patches.shared.insert
 import app.edbfi.patches.shared.isCallTo
@@ -63,12 +62,11 @@ val fixImgurPatch =
             val engineParser = EngineParserFingerprint(engine).matchSingle().originalMethod
 
             // The thumbnail loader's cover lookups take the link in p1 and return the thumbnail URL.
-            val cover = extensionMethod(IMGUR, "cover").smali()
             val covers = coverMethods().map { method ->
                 method.insert(
                     0,
                     """
-                        invoke-static/range { p1 .. p1 }, $cover
+                        invoke-static/range { p1 .. p1 }, $IMGUR->cover(Landroid/net/Uri;)Ljava/lang/String;
                         move-result-object v0
                         return-object v0
                     """,
@@ -76,7 +74,7 @@ val fixImgurPatch =
                 )
             }
             val edits = covers + albumBackground(task, background.name, requestUri, engineParser).addToClass() +
-                fillStandIn(IMGUR, "clientId", ImgurOptions.clientId(clientId!!))
+                fillStandIn("$IMGUR->clientId()Ljava/lang/String;", ImgurOptions.clientId(clientId!!))
 
             edits.forEach { it.apply() }
         }
@@ -128,7 +126,7 @@ private fun albumBackground(
         """
             invoke-virtual { p0 }, ${requestUri.smali()}
             move-result-object v0
-            invoke-static { v0 }, ${extensionMethod(IMGUR, "album").smali()}
+            invoke-static { v0 }, $IMGUR->album(Landroid/net/Uri;)Ljava/io/InputStream;
             move-result-object v0
             if-eqz v0, :failed
             invoke-virtual { p0, v0 }, ${parser.smali()}
@@ -138,7 +136,7 @@ private fun albumBackground(
             const/4 v0, 0x0
             return-object v0
             move-exception v0
-            invoke-static { v0 }, ${extensionMethod(IMGUR, "parseFailed").smali()}
+            invoke-static { v0 }, $IMGUR->parseFailed(Ljava/lang/Throwable;)V
             goto :failed
         """,
     )

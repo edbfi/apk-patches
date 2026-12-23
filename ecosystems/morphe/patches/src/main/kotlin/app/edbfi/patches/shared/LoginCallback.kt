@@ -72,7 +72,7 @@ internal fun MutableMethod.checkKeeps(
 internal fun MutableMethod.ignoreInvalidResponses(
     resultIndex: Int,
     url: Int,
-    validResponse: MethodReference,
+    validResponse: String,
 ): Edit {
     val atEndpoint = getInstruction<OneRegisterInstruction>(resultIndex).registerA
     if (atEndpoint == url) throw PatchException("$name keeps its endpoint check in the URL's register")
@@ -80,7 +80,7 @@ internal fun MutableMethod.ignoreInvalidResponses(
         resultIndex + 1,
         """
             if-eqz v$atEndpoint, :original
-            invoke-static/range { v$url .. v$url }, ${validResponse.smali()}
+            invoke-static/range { v$url .. v$url }, $validResponse
             move-result v$atEndpoint
             if-nez v$atEndpoint, :original
             const/4 v$atEndpoint, 0x1

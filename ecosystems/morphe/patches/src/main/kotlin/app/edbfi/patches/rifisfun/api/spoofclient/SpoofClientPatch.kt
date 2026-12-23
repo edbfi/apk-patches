@@ -9,12 +9,12 @@ import app.edbfi.patches.rifisfun.misc.extension.EXTENSION
 import app.edbfi.patches.rifisfun.misc.extension.extensionPatch
 import app.edbfi.patches.shared.Edit
 import app.edbfi.patches.shared.checkKeeps
-import app.edbfi.patches.shared.extensionMethod
 import app.edbfi.patches.shared.fillStandIn
 import app.edbfi.patches.shared.ignoreInvalidResponses
 import app.edbfi.patches.shared.insert
 import app.edbfi.patches.shared.prototype
 import app.edbfi.patches.shared.queryParameterRead
+import app.edbfi.patches.shared.replace
 import app.edbfi.patches.shared.resultOfOneCall
 import app.edbfi.patches.shared.returnEarlyEdit
 import app.edbfi.patches.shared.rewriteStrings
@@ -24,7 +24,6 @@ import app.morphe.patcher.Match
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.extensions.InstructionExtensions.removeInstruction
-import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.patch.stringOption
@@ -111,7 +110,7 @@ val spoofClientPatch =
             val checkAppToken = AppTokenCheckFingerprint.matchSingle().method.insert(
                 0,
                 """
-                    invoke-static/range { p0 .. p0 }, ${extensionMethod(SPOOF, "usesAppToken").smali()}
+                    invoke-static/range { p0 .. p0 }, $SPOOF->usesAppToken(Landroid/net/Uri;)Z
                     move-result p0
                     return p0
                 """,
@@ -129,7 +128,7 @@ val spoofClientPatch =
             val returns =
                 listOf(
                     UserAgentFingerprint.matchSingle().method.returnEarlyEdit(agent),
-                    fillStandIn(SPOOF, "clientId", id),
+                    fillStandIn("$SPOOF->clientId()Ljava/lang/String;", id),
                 )
 
             // String rewrites first: they hold indices that the inserts after them would move.
@@ -193,11 +192,11 @@ private fun MutableMethod.keepAppTokenOfThisClient(): List<Edit> {
         insert(
             expiry + 1,
             """
-                invoke-static { v$token, v$expiryRegister, v${expiryRegister + 1} }, ${extensionMethod(SPOOF, "appTokenExpiry").smali()}
+                invoke-static { v$token, v$expiryRegister, v${expiryRegister + 1} }, $SPOOF->appTokenExpiry(Ljava/lang/String;J)J
                 move-result-wide v$expiryRegister
             """,
         ),
-        insert(returnIndex, "invoke-static { v$returned }, ${extensionMethod(SPOOF, "appTokenIssued").smali()}"),
+        insert(returnIndex, "invoke-static { v$returned }, $SPOOF->appTokenIssued(Ljava/lang/String;)V"),
     )
 }
 
@@ -231,7 +230,7 @@ private fun MutableMethod.checkCallback(helper: String): List<Edit> {
     ) {
         throw PatchException("$name doesn't check that its URL starts with the redirect URI")
     }
-    val ignoreInvalid = ignoreInvalidResponses(endpoint, url, extensionMethod(SPOOF, "validResponse"))
+    val ignoreInvalid = ignoreInvalidResponses(endpoint, url, "$SPOOF->validResponse(Ljava/lang/String;)Z")
 
     // An error goes first, without a state check: TextUtils.isEmpty(error) falls through to it.
     val (stateRead, _) = queryParameterRead("state")
@@ -251,9 +250,8 @@ private fun MutableMethod.checkCallback(helper: String): List<Edit> {
     val onError = noError + 1
     if (onError <= endpoint) throw PatchException("$name checks its error before the endpoint")
 
-    val matchesEndpoint = extensionMethod(SPOOF, "matchesEndpoint")
     return listOf(
-        Edit { replaceInstruction(endpoint - 1, "invoke-static { v$url, v$redirect }, ${matchesEndpoint.smali()}") },
+        replace(endpoint - 1, "invoke-static { v$url, v$redirect }, $SPOOF->matchesEndpoint(Ljava/lang/String;Ljava/lang/String;)Z"),
         ignoreInvalid,
         insert(
             onError,

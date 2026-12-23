@@ -3,48 +3,54 @@ package app.edbfi.patches.shared
 
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.iface.Method
 
-// Injected code names the extension's methods in smali, which no compiler checks: a renamed one would only fail in the
-// app. So a patch looks up each one it needs with the rest of its checks, before its first change.
+// Injected code names the extension's methods in smali, which no compiler checks: a method since renamed or given
+// another signature would only fail in the app. The helpers in Hooks.kt look each one up as they assemble the code.
 
-/** The extension's public static method [name] of the class [type], for the app's code to call by its [smali] name. */
+/** The extension's method that smali names [reference], with [flags]. */
 internal fun extensionMethod(
-    type: String,
-    name: String,
-): Method = onlyMethod(type, name, AccessFlags.PUBLIC, AccessFlags.STATIC)
+    reference: String,
+    vararg flags: AccessFlags,
+): Method {
+    val methods = classDefByOrNull(reference.substringBefore("->"))?.methods ?: throw PatchException("The extension added no class for $reference")
+    return methods.named(reference, *flags)
+}
+
+internal fun Iterable<Method>.named(
+    reference: String,
+    vararg flags: AccessFlags,
+): Method = singleOrNull { it.smali() == reference && it.hasFlags(*flags) }
+    ?: throw PatchException("The extension has no ${flags.joinToString(" ")} $reference")
 
 /**
- * Fills a stand-in, a static `native` method [name] of the extension's class [type] through which the extension calls
- * the app or reads an option: it becomes [code], with [locals] registers before its parameters.
+ * Fills a stand-in, the extension's static `native` method that smali names [reference], through which it calls the app:
+ * the method becomes [code], with [locals] registers before its parameters.
  */
 internal fun fillStandIn(
-    type: String,
-    name: String,
+    reference: String,
     locals: Int,
     code: String,
+): Edit = filled(reference, locals, code).let { Edit { it.putInClass() } }
+
+/** Fills a stand-in that returns an option's [value], which goes in as a literal, not as smali source. */
+internal fun fillStandIn(
+    reference: String,
+    value: String,
 ): Edit {
-    val standIn = onlyMethod(type, name, AccessFlags.STATIC, AccessFlags.NATIVE)
-    val flags = standIn.accessFlags and AccessFlags.NATIVE.value.inv()
-    val filled = newMethod(type, name, standIn.parameterTypes.map { it.toString() }, standIn.returnType, flags, locals, code)
+    val filled = filled(reference, locals = 1, "const-string v0, \"\"\nreturn-object v0")
+    filled.rewriteStrings { value }.apply()
     return Edit { filled.putInClass() }
 }
 
-/** Fills a stand-in that returns an option's [value], which must hold nothing a smali string escapes. */
-internal fun fillStandIn(
-    type: String,
-    name: String,
-    value: String,
-): Edit = fillStandIn(type, name, locals = 1, "const-string v0, \"$value\"\nreturn-object v0")
-
-/** The one method of its name, which extension classes don't overload. */
-private fun onlyMethod(
-    type: String,
-    name: String,
-    vararg flags: AccessFlags,
-): Method {
-    val found = classDefByOrNull(type)?.methods?.filter { it.name == name } ?: throw PatchException("The extension added no $type")
-    return found.singleOrNull()?.takeIf { it.hasFlags(*flags) }
-        ?: throw PatchException("Expected one ${flags.joinToString(" ")} method $name in the extension's $type, found ${found.map { it.smali() }}")
+private fun filled(
+    reference: String,
+    locals: Int,
+    code: String,
+): MutableMethod {
+    val standIn = extensionMethod(reference, AccessFlags.STATIC, AccessFlags.NATIVE)
+    val flags = standIn.accessFlags and AccessFlags.NATIVE.value.inv()
+    return newMethod(standIn.definingClass, standIn.name, standIn.parameterTypes.map { it.toString() }, standIn.returnType, flags, locals, code)
 }

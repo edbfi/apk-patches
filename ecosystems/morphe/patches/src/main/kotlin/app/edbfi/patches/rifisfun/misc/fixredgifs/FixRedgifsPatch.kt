@@ -6,12 +6,11 @@ import app.edbfi.patches.rifisfun.RIF_IS_FUN
 import app.edbfi.patches.rifisfun.misc.extension.EXTENSION
 import app.edbfi.patches.rifisfun.misc.extension.extensionPatch
 import app.edbfi.patches.shared.Edit
-import app.edbfi.patches.shared.extensionMethod
 import app.edbfi.patches.shared.insert
 import app.edbfi.patches.shared.prototype
+import app.edbfi.patches.shared.replace
 import app.edbfi.patches.shared.smali
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
-import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.classDefByOrNull
 import app.morphe.patcher.patch.patch
@@ -86,7 +85,7 @@ private fun useTemporaryTokens(
             const/4 v1, 0x1
             iput-boolean v1, p0, ${renewed.smali()}
             :first_try
-            invoke-static { v0 }, ${extensionMethod(REDGIFS, "token").smali()}
+            invoke-static { v0 }, $REDGIFS->token(I)Ljava/lang/String;
             move-result-object v0
             return-object v0
         """,
@@ -108,8 +107,7 @@ private fun sendTheTokensUserAgent(
                 reference.prototype == "()Ljava/lang/String;"
         }
     val index = calls.singleOrNull()?.index ?: throw PatchException("Expected one User-Agent call in ${setter.name}, found ${calls.size}")
-    val userAgent = extensionMethod(REDGIFS, "userAgent")
-    return Edit { setter.replaceInstruction(index, "invoke-static { }, ${userAgent.smali()}") }
+    return setter.replace(index, "invoke-static { }, $REDGIFS->userAgent()Ljava/lang/String;")
 }
 
 /** The API knows gif IDs only in lowercase; the app keeps the case of the link it took one from. */
@@ -119,7 +117,7 @@ private fun lowercaseGifIds(lookup: String): Edit {
     return path.insert(
         0,
         """
-            invoke-static/range { p0 .. p0 }, ${extensionMethod(REDGIFS, "gifId").smali()}
+            invoke-static/range { p0 .. p0 }, $REDGIFS->gifId(Ljava/lang/String;)Ljava/lang/String;
             move-result-object p0
         """,
     )
@@ -137,7 +135,7 @@ private fun unpinRedgifs(factory: String): Edit {
     return add.insert(
         0,
         """
-            invoke-static/range { p1 .. p2 }, ${extensionMethod(REDGIFS, "pins").smali()}
+            invoke-static/range { p1 .. p2 }, $REDGIFS->pins(Ljava/lang/String;[Ljava/lang/String;)[Ljava/lang/String;
             move-result-object p2
         """,
     )

@@ -1,9 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 package app.edbfi.patches.syncforreddit.misc.fixvideodownloads
 
-import app.edbfi.patches.shared.extensionMethod
 import app.edbfi.patches.shared.insert
-import app.edbfi.patches.shared.smali
 import app.edbfi.patches.shared.string
 import app.edbfi.patches.syncforreddit.SYNC_FOR_REDDIT
 import app.edbfi.patches.syncforreddit.misc.extension.EXTENSION
@@ -37,7 +35,6 @@ val fixVideoDownloadsPatch =
             // Each check is getTextContent() on the set; contains(<literal>); move-result vX; if-<z> vX. v.redd.it now names its
             // audio files CMAF_AUDIO_*.mp4, so neither matches and the audio set is read as the video. Both branches
             // now follow the manifest's own contentType or mimeType.
-            val isAudio = extensionMethod("$EXTENSION/Mpd;", "isAudio").smali()
             val edits =
                 AUDIO_CHECKS.map { (literal, branchOpcode) ->
                     val at = code.indices.singleOrNull { code[it].string == literal }
@@ -62,7 +59,7 @@ val fixVideoDownloadsPatch =
                     method.insert(
                         at + 3,
                         """
-                            invoke-static/range { v$set .. v$set }, $isAudio
+                            invoke-static/range { v$set .. v$set }, $EXTENSION/Mpd;->isAudio(Lorg/w3c/dom/Element;)Z
                             move-result v${(result as OneRegisterInstruction).registerA}
                         """,
                     )

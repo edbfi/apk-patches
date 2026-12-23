@@ -1,10 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 package app.edbfi.patches.syncforreddit.misc.fixredgifs
 
-import app.edbfi.patches.shared.extensionMethod
 import app.edbfi.patches.shared.insert
 import app.edbfi.patches.shared.parameterList
-import app.edbfi.patches.shared.smali
 import app.edbfi.patches.syncforreddit.SYNC_FOR_REDDIT
 import app.edbfi.patches.syncforreddit.misc.extension.EXTENSION
 import app.edbfi.patches.syncforreddit.misc.volley.answerRequests
@@ -57,12 +55,11 @@ val fixRedgifsPatch =
                 throw PatchException("The plain video source is used again after it is stored in ${method.name}")
             }
 
-            val autoplay = extensionMethod("$EXTENSION/Redgifs;", "autoplay").smali()
             val sources = listOf(upstream to upstreamFactory, plain to plainFactory).map { (index, register) ->
                 method.insert(
                     index,
                     """
-                        invoke-static/range { v$register .. v$register }, $autoplay
+                        invoke-static/range { v$register .. v$register }, $EXTENSION/Redgifs;->autoplay($FACTORY)$FACTORY
                         move-result-object v$register
                     """,
                 )

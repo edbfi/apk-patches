@@ -6,7 +6,6 @@ import app.edbfi.patches.rifisfun.misc.extension.EXTENSION
 import app.edbfi.patches.rifisfun.misc.extension.extensionPatch
 import app.edbfi.patches.shared.Edit
 import app.edbfi.patches.shared.addToClass
-import app.edbfi.patches.shared.extensionMethod
 import app.edbfi.patches.shared.fillStandIn
 import app.edbfi.patches.shared.insert
 import app.edbfi.patches.shared.newMethod
@@ -71,7 +70,7 @@ val fixMoreCommentsPatch =
                     locals = 1,
                     """
                         iget-object v0, p0, $request
-                        invoke-static { v0, p3, p4 }, ${extensionMethod(MORE_COMMENTS, "sending").smali()}
+                        invoke-static { v0, p3, p4 }, $MORE_COMMENTS->sending(${OBJECT}Ljava/lang/String;$URI)V
                         invoke-super { p0, p1, p2, p3, p4 }, ${headers.smali()}
                         return-void
                     """,
@@ -85,12 +84,12 @@ val fixMoreCommentsPatch =
                 constructor.insert(
                     send,
                     """
-                        invoke-static { v$form }, ${extensionMethod(MORE_COMMENTS, "request").smali()}
+                        invoke-static { v$form }, $MORE_COMMENTS->request(Ljava/util/List;)$OBJECT
                         move-result-object v$form
                         iput-object v$form, v$self, $request
-                        invoke-static { v$form, v$endpoint }, ${extensionMethod(MORE_COMMENTS, "uri").smali()}
+                        invoke-static { v$form, v$endpoint }, $MORE_COMMENTS->uri($OBJECT$URI)$URI
                         move-result-object v$endpoint
-                        invoke-static { v$form }, ${extensionMethod(MORE_COMMENTS, "form").smali()}
+                        invoke-static { v$form }, $MORE_COMMENTS->form($OBJECT)Ljava/util/List;
                         move-result-object v$form
                     """,
                 ),
@@ -98,14 +97,13 @@ val fixMoreCommentsPatch =
                     0,
                     """
                         iget-object v0, p0, $request
-                        invoke-static { v0, p0, p1 }, ${extensionMethod(MORE_COMMENTS, "answer").smali()}
+                        invoke-static { v0, p0, p1 }, $MORE_COMMENTS->answer($OBJECT${OBJECT}Ljava/io/InputStream;)Ljava/io/InputStream;
                         move-result-object p1
                     """,
                     locals = 1,
                 ),
                 fillStandIn(
-                    MORE_COMMENTS,
-                    "isLoadCanceled",
+                    "$MORE_COMMENTS->isLoadCanceled($OBJECT)Z",
                     locals = 0,
                     """
                         check-cast p0, ${loadCanceled.definingClass}

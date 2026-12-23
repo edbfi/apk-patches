@@ -2,7 +2,6 @@
 package app.edbfi.patches.syncforreddit.misc.volley
 
 import app.edbfi.patches.shared.Edit
-import app.edbfi.patches.shared.extensionMethod
 import app.edbfi.patches.shared.fillStandIn
 import app.edbfi.patches.shared.insert
 import app.edbfi.patches.shared.prototype
@@ -29,8 +28,7 @@ internal val volleyPatch =
             val getter = getters.singleOrNull() ?: throw PatchException("Expected one client getter in performRequest, found ${getters.size}")
 
             fillStandIn(
-                "$EXTENSION/Volley;",
-                "client",
+                "$EXTENSION/Volley;->client()Lokhttp3/OkHttpClient;",
                 locals = 1,
                 """
                     invoke-static { }, ${getter.smali()}
@@ -46,11 +44,11 @@ internal val volleyPatch =
  * app sends them, failures included. It returns null for every other request, which goes on as before.
  */
 internal fun answerRequests(className: String): Edit {
-    val answer = extensionMethod("$EXTENSION/$className;", "answer")
+    val answer = "$EXTENSION/$className;->answer(Lcom/android/volley/Request;)Lcom/android/volley/NetworkResponse;"
     return PerformRequestFingerprint.matchSingle().method.insert(
         0,
         """
-            invoke-static/range { p1 .. p1 }, ${answer.smali()}
+            invoke-static/range { p1 .. p1 }, $answer
             move-result-object v0
             if-eqz v0, :original
             return-object v0

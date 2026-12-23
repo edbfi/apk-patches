@@ -5,9 +5,7 @@ import app.edbfi.patches.rifisfun.RIF_IS_FUN
 import app.edbfi.patches.rifisfun.misc.extension.EXTENSION
 import app.edbfi.patches.rifisfun.misc.extension.extensionPatch
 import app.edbfi.patches.shared.Edit
-import app.edbfi.patches.shared.extensionMethod
 import app.edbfi.patches.shared.insert
-import app.edbfi.patches.shared.smali
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.classDefByOrNull
 import app.morphe.patcher.patch.patch
@@ -43,7 +41,6 @@ val fixSLinksPatch =
             val userPath = OnCreateFingerprint(USER_PATH_ACTIVITY).matchSingle().method
             val router = OnCreateFingerprint(MAIL_CLICK_ACTIVITY).matchSingle().method
 
-            val forward = extensionMethod(SHARE_LINKS, "forward")
             val edits =
                 listOf(
                     // The URL is p0 and the context p8; both may be above v15, so they go through v0 and v1.
@@ -53,18 +50,18 @@ val fixSLinksPatch =
                         """
                             move-object/from16 v0, p0
                             move-object/from16 v1, p8
-                            invoke-static { v0, v1 }, ${extensionMethod(SHARE_LINKS, "open").smali()}
+                            invoke-static { v0, v1 }, $SHARE_LINKS->open(Ljava/lang/String;Landroid/content/Context;)Z
                         """,
                     ),
-                    main.returnIfTrue(0, locals = 1, activityCall(forward)),
-                    userPath.returnIfTrue(userPath.afterSuperOnCreate(), locals = 1, activityCall(forward)),
-                    router.returnIfTrue(router.afterSuperOnCreate(), locals = 1, activityCall(extensionMethod(SHARE_LINKS, "resolve"))),
+                    main.returnIfTrue(0, locals = 1, activityCall("forward")),
+                    userPath.returnIfTrue(userPath.afterSuperOnCreate(), locals = 1, activityCall("forward")),
+                    router.returnIfTrue(router.afterSuperOnCreate(), locals = 1, activityCall("resolve")),
                 )
             edits.forEach { it.apply() }
         }
     }
 
-private fun activityCall(method: MethodReference) = "invoke-static/range { p0 .. p0 }, ${method.smali()}"
+private fun activityCall(method: String) = "invoke-static/range { p0 .. p0 }, $SHARE_LINKS->$method(Landroid/app/Activity;)Z"
 
 /**
  * An edit that inserts [call], which leaves a boolean result, at [index], and returns from the method when it is true.

@@ -4,7 +4,6 @@ package app.edbfi.patches.syncforreddit.api.spoofclient
 import app.edbfi.behaviour.reddit.oauth.OAuthOptions
 import app.edbfi.patches.shared.Edit
 import app.edbfi.patches.shared.checkKeeps
-import app.edbfi.patches.shared.extensionMethod
 import app.edbfi.patches.shared.ignoreInvalidResponses
 import app.edbfi.patches.shared.insert
 import app.edbfi.patches.shared.isCallTo
@@ -111,20 +110,17 @@ private fun String.onWwwApi() = if (startsWith(SSL_API)) WWW_API + removePrefix(
  * Replaces the redirect check's body, a prefix check, with SpoofClient.matchesEndpoint of the URL and the redirect URI
  * that [redirect] returns.
  */
-private fun MutableMethod.matchEndpoint(redirect: MutableMethod): Edit {
-    val matchesEndpoint = extensionMethod(SPOOF, "matchesEndpoint")
-    return insert(
-        0,
-        """
+private fun MutableMethod.matchEndpoint(redirect: MutableMethod): Edit = insert(
+    0,
+    """
             invoke-static { }, ${redirect.smali()}
             move-result-object v0
-            invoke-static { p0, v0 }, ${matchesEndpoint.smali()}
+            invoke-static { p0, v0 }, $SPOOF->matchesEndpoint(Ljava/lang/String;Ljava/lang/String;)Z
             move-result v0
             return v0
         """,
-        locals = 1,
-    )
-}
+    locals = 1,
+)
 
 /**
  * Makes the login WebView's callback ignore a navigation to the redirect URI that isn't Reddit's answer, and an error
@@ -138,7 +134,7 @@ private fun MutableMethod.checkCallback(
     val endpoint = resultOfOneCall("redirect URI check") { _, reference -> isCallTo(reference, redirectCheck) }
     val url = getInstruction<FiveRegisterInstruction>(endpoint - 1).registerC
     if (url != implementation!!.registerCount - 1) throw PatchException("$name doesn't check its URL")
-    val ignoreInvalid = ignoreInvalidResponses(endpoint, url, extensionMethod(SPOOF, "validResponse"))
+    val ignoreInvalid = ignoreInvalidResponses(endpoint, url, "$SPOOF->validResponse(Ljava/lang/String;)Z")
 
     // OAuthLoginHelper compares the URL's state with the login's, before reading the code or the error.
     val (stateRead, uri) = queryParameterRead("state")
@@ -155,7 +151,7 @@ private fun MutableMethod.checkCallback(
         // The check's result register is 0 on the way to the error.
         """
             if-nez v$result, :original
-            invoke-static/range { v$uri .. v$uri }, ${extensionMethod(SPOOF, "hasError").smali()}
+            invoke-static/range { v$uri .. v$uri }, $SPOOF->hasError(Landroid/net/Uri;)Z
             move-result v$result
             if-eqz v$result, :original
             const/4 v$result, 0x1
@@ -185,7 +181,7 @@ private fun MutableMethod.encodeCode(): Edit {
     return insert(
         read + 1,
         """
-            invoke-static { v$code }, ${extensionMethod(SPOOF, "encodeCode").smali()}
+            invoke-static { v$code }, $SPOOF->encodeCode(Ljava/lang/String;)Ljava/lang/String;
             move-result-object v$code
         """,
     )

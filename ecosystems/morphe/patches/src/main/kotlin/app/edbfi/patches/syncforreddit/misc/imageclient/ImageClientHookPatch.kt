@@ -2,10 +2,7 @@
 package app.edbfi.patches.syncforreddit.misc.imageclient
 
 import app.edbfi.patches.shared.Edit
-import app.edbfi.patches.shared.extensionMethod
 import app.edbfi.patches.shared.insertOnEveryPath
-import app.edbfi.patches.shared.isCallTo
-import app.edbfi.patches.shared.smali
 import app.edbfi.patches.syncforreddit.misc.extension.EXTENSION
 import app.edbfi.patches.syncforreddit.misc.extension.extensionPatch
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
@@ -42,10 +39,10 @@ internal val imageClientHookPatch =
  * those load pages through the parts after them, and Fix Imgur's part also takes imgur.com/a/ URLs, which may be one.
  */
 internal fun addToImageClient(className: String): Edit {
-    val after = listOf("WebsitePreviews", "ImageServer").map { extensionMethod("$EXTENSION/$it;", "addTo") }
     val method = ImageClientFingerprint.matchSingle().method
-    val next = method.instructions.indexOfFirst { call -> after.any { isCallTo(call.getReference<MethodReference>(), it) } }
-    if (next < 0) throw PatchException("${method.name} doesn't add ImageServer")
+    fun callsTo(part: String) = method.instructions.indices.filter { method.getInstruction(it).getReference<MethodReference>()?.definingClass == "$EXTENSION/$part;" }
+    val last = callsTo("ImageServer").singleOrNull() ?: throw PatchException("Expected one part ImageServer in ${method.name}")
+    val next = callsTo("WebsitePreviews").firstOrNull() ?: last
     return method.addPart(className, next, method.getInstruction<RegisterRangeInstruction>(next).startRegister)
 }
 
@@ -54,4 +51,4 @@ private fun MutableMethod.addPart(
     className: String,
     index: Int,
     builder: Int,
-) = insertOnEveryPath(index, "invoke-static/range { v$builder .. v$builder }, ${extensionMethod("$EXTENSION/$className;", "addTo").smali()}")
+) = insertOnEveryPath(index, "invoke-static/range { v$builder .. v$builder }, $EXTENSION/$className;->addTo(Lokhttp3/OkHttpClient\$Builder;)V")

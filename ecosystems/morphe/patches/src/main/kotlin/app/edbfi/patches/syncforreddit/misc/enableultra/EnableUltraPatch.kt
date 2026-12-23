@@ -8,12 +8,12 @@ import app.edbfi.behaviour.syncforreddit.ultra.UltraScreens
 import app.edbfi.behaviour.xml.dom.DomNode
 import app.edbfi.patches.shared.Edit
 import app.edbfi.patches.shared.checkNoBranchTo
-import app.edbfi.patches.shared.extensionMethod
 import app.edbfi.patches.shared.insert
 import app.edbfi.patches.shared.insertOnEveryPath
 import app.edbfi.patches.shared.isCallTo
 import app.edbfi.patches.shared.parameterList
 import app.edbfi.patches.shared.prototype
+import app.edbfi.patches.shared.replace
 import app.edbfi.patches.shared.returnEarlyEdit
 import app.edbfi.patches.shared.rewriteStrings
 import app.edbfi.patches.shared.smali
@@ -26,7 +26,6 @@ import app.edbfi.patches.syncforreddit.misc.imageclient.addToImageClient
 import app.edbfi.patches.syncforreddit.misc.imageclient.imageClientHookPatch
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.extensions.InstructionExtensions.removeInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.classDefByOrNull
 import app.morphe.patcher.patch.document
@@ -132,11 +131,11 @@ private fun MutableMethod.callInstead(
     from: MethodReference,
     instead: MethodReference,
     count: Int,
-): Edit {
+): List<Edit> {
     val calls = instructions.indices.filter { instructions[it].opcode == Opcode.INVOKE_STATIC && isCallTo(instructions[it].getReference<MethodReference>(), from) }
     if (calls.size != count) throw PatchException("Expected $count Ultra checks in $definingClass->$name, found ${calls.size}")
     // Replacing the call keeps any label on it, and the move-result after it reads the new call's result.
-    return Edit { calls.forEach { replaceInstruction(it, "invoke-static {}, ${instead.smali()}") } }
+    return calls.map { replace(it, "invoke-static {}, ${instead.smali()}") }
 }
 
 /** Makes the method return at once unless the purchase check passes. It returns void. */
@@ -266,7 +265,7 @@ private fun hideRetiredRowsInSearch(method: MutableMethod): Edit {
     return method.insert(
         0,
         """
-            invoke-static { p1 }, ${extensionMethod("$EXTENSION/SettingsSearch;", "isRetired").smali()}
+            invoke-static { p1 }, $EXTENSION/SettingsSearch;->isRetired(Ljava/lang/String;)Z
             move-result v0
             if-eqz v0, :original
             const/4 v0, 0x0

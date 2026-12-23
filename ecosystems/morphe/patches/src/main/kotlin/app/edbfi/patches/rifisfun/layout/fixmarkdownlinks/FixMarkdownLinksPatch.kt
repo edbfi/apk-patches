@@ -4,9 +4,7 @@ package app.edbfi.patches.rifisfun.layout.fixmarkdownlinks
 import app.edbfi.patches.rifisfun.RIF_IS_FUN
 import app.edbfi.patches.rifisfun.misc.extension.EXTENSION
 import app.edbfi.patches.rifisfun.misc.extension.extensionPatch
-import app.edbfi.patches.shared.extensionMethod
 import app.edbfi.patches.shared.insert
-import app.edbfi.patches.shared.smali
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.matchSingle
 
@@ -25,7 +23,7 @@ val fixMarkdownLinksPatch =
             ParseHtmlFingerprint.matchSingle().method.insert(
                 0,
                 """
-                    invoke-static/range { p0 .. p0 }, ${extensionMethod("$EXTENSION/MarkdownLinks;", "fix").smali()}
+                    invoke-static/range { p0 .. p0 }, $EXTENSION/MarkdownLinks;->fix(Ljava/lang/String;)Ljava/lang/String;
                     move-result-object p0
                 """,
             ).apply()

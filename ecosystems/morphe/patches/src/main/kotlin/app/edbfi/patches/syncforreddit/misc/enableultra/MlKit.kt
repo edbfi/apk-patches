@@ -5,7 +5,6 @@ import app.edbfi.behaviour.syncforreddit.ultra.MlKitSheetsCall
 import app.edbfi.behaviour.syncforreddit.ultra.TranslationCredit
 import app.edbfi.patches.shared.Edit
 import app.edbfi.patches.shared.addToClass
-import app.edbfi.patches.shared.extensionMethod
 import app.edbfi.patches.shared.fillStandIn
 import app.edbfi.patches.shared.insert
 import app.edbfi.patches.shared.isCallTo
@@ -72,8 +71,7 @@ internal fun mlKitEdits(): List<Edit> {
     val isLive = SheetIsLiveFingerprint.matchSingle().originalMethod
     val view = FragmentViewFingerprint.matchSingle().originalMethod
     val fillIsLive = fillStandIn(
-        ML_KIT,
-        "isLive",
+        "$ML_KIT->isLive(Ljava/lang/Object;)Z",
         locals = 0,
         """
             check-cast p0, ${isLive.definingClass}
@@ -150,7 +148,7 @@ private fun languageDetectionEdits(
             new-instance v1, $listener
             const-string v2, ""
             invoke-direct { v1, p0, v2 }, ${init.smali()}
-            invoke-static { p0, v0, v1, p1 }, ${extensionMethod(ML_KIT, "languageDetectionFailed").smali()}
+            invoke-static { p0, v0, v1, p1 }, $ML_KIT->languageDetectionFailed(Ljava/lang/Object;Landroid/view/View;$ON_SUCCESS$EXCEPTION)V
             return-void
         """,
     )
@@ -223,11 +221,13 @@ private fun translateAllEdit(): Edit {
     if (AccessFlags.STATIC.isSet(finish.accessFlags)) throw PatchException("Translate all's ${finish.name} is static")
     val (notice, register) = toastOf(finish, TRANSLATED_ALL)
     val results = instanceField(finish.definingClass) { it.type == CONTENT_VALUES }
+    // The code replaces the literal, but more than one instruction can't: it goes in after it, then the literal goes, and
+    // a branch to the literal lands on the code.
     val message = finish.insert(
         notice + 1,
         """
             iget-object v$register, p0, ${results.smali()}
-            invoke-static { v$register }, ${extensionMethod(ML_KIT, "translateAllFinished").smali()}
+            invoke-static { v$register }, $ML_KIT->translateAllFinished($CONTENT_VALUES)$STRING
             move-result-object v$register
         """,
     )
@@ -305,12 +305,10 @@ private fun extractTextEdits(
     }
     if (overrides.isNotEmpty()) throw PatchException("Glide's load failure is already handled in $overrides")
     val targetSheet = instanceField(target) { it.type == sheet }
-    val closeExtractText = extensionMethod(ML_KIT, "closeExtractText").smali()
 
     return listOf(
         fillStandIn(
-            ML_KIT,
-            "closeSheet",
+            "$ML_KIT->closeSheet(Ljava/lang/Object;$STRING)V",
             locals = 0,
             """
                 check-cast p0, ${dismiss.definingClass}
@@ -348,7 +346,7 @@ private fun extractTextEdits(
             """
                 invoke-virtual { v$noTextSheet }, ${view.smali()}
                 move-result-object v$noTextView
-                invoke-static { v$noTextSheet, v$noTextView, v$noTextMessage }, $closeExtractText
+                invoke-static { v$noTextSheet, v$noTextView, v$noTextMessage }, $ML_KIT->closeExtractText(Ljava/lang/Object;Landroid/view/View;$STRING)V
                 return-void
             """,
         ),
@@ -359,11 +357,11 @@ private fun extractTextEdits(
                 invoke-virtual { v0 }, ${isLive.smali()}
                 move-result p0
                 if-eqz p0, :gone
-                invoke-static { p1 }, ${extensionMethod(ML_KIT, "textRecognitionFailed").smali()}
+                invoke-static { p1 }, $ML_KIT->textRecognitionFailed($EXCEPTION)$STRING
                 move-result-object p1
                 invoke-virtual { v0 }, ${view.smali()}
                 move-result-object p0
-                invoke-static { v0, p0, p1 }, $closeExtractText
+                invoke-static { v0, p0, p1 }, $ML_KIT->closeExtractText(Ljava/lang/Object;Landroid/view/View;$STRING)V
                 :gone
                 return-void
             """,
@@ -384,7 +382,7 @@ private fun extractTextEdits(
                 invoke-virtual { v0 }, ${view.smali()}
                 move-result-object v1
                 const-string p1, "$EXTRACTION_FAILED"
-                invoke-static { v0, v1, p1 }, $closeExtractText
+                invoke-static { v0, v1, p1 }, $ML_KIT->closeExtractText(Ljava/lang/Object;Landroid/view/View;$STRING)V
                 :gone
                 return-void
             """,
