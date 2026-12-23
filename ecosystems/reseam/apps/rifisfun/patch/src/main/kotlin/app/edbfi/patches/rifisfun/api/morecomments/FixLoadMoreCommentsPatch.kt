@@ -95,6 +95,14 @@ val fixLoadMoreComments = patch(RifPatchStrings.fixLoadMoreComments) {
     description(RifPatchStrings.fixLoadMoreCommentsDescription)
     compatibleWith(rifIsFun)
     execute {
+        // CommentRequest reads the two public fields of rif's R8-renamed AndroidX Pair through a compile-only stub.
+        val pair = klass("androidx.core.util.c").classDef
+        for (name in listOf("a", "b")) {
+            val field = pair.instanceFields.singleOrNull { it.name == name }
+            check(field?.fieldType == Type.Object && (field.accessFlags.toInt() and AccessFlags.PUBLIC) != 0) {
+                "Expected public Object $name on rif's form pair"
+            }
+        }
         sendRequest.instruction
         replyBody.instruction
         requestHeaders.method

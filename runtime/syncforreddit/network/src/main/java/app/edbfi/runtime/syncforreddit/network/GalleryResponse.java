@@ -8,7 +8,6 @@ import app.edbfi.behaviour.reddit.media.GalleryRepair;
 import app.edbfi.runtime.reddit.media.ImageProbe;
 import com.android.volley.NetworkResponse;
 import com.android.volley.Request;
-import java.net.URISyntaxException;
 import org.json.JSONException;
 
 /**
@@ -27,13 +26,8 @@ public final class GalleryResponse {
 
     /** The post's page for Sync's gallery URL, which is also its cache key, or that URL for any other. */
     public static String pageUrl(String url) {
-        String post = PostPage.postId(url);
-        if (post == null) return url;
-        try {
-            return PostPage.pageUrl(url, post);
-        } catch (URISyntaxException error) {
-            return url;
-        }
+        PostPage page = PostPage.fromInfo(url);
+        return page == null ? url : page.url;
     }
 
     /**
@@ -47,12 +41,12 @@ public final class GalleryResponse {
     }
 
     static NetworkResponse read(Request<?> request, NetworkResponse response, ImageProbe images) {
-        String url = request.getUrl();
-        String post = PostPage.pagePostId(url);
         // Volley gives a cached response no network time. An earlier Reseam bundle cached the page itself: left to Sync's
         // parser, which refuses it, Volley drops it and asks Reddit again.
-        boolean cached = response.networkTimeMs == 0;
-        if (post == null || cached || !isPage(response.data)) return response;
+        if (response.networkTimeMs == 0 || !isPage(response.data)) return response;
+        String url = request.getUrl();
+        String post = PostPage.pagePostId(url);
+        if (post == null) return response;
         try {
             ImageProbe.Lookup lookup = images.lookup();
             byte[] listing = GalleryListing.read(response.data, post, lookup);

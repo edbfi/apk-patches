@@ -5,7 +5,8 @@ import app.edbfi.patches.rifisfun.RIF_IS_FUN
 import app.edbfi.patches.rifisfun.misc.extension.EXTENSION
 import app.edbfi.patches.rifisfun.misc.extension.extensionPatch
 import app.edbfi.patches.shared.Edit
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.edbfi.patches.shared.localRegisters
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.classDefByOrNull
@@ -86,7 +87,7 @@ private fun MutableMethod.returnIfTrue(
         throw PatchException("Instruction $index of $definingClass->$name keeps a result")
     }
     return Edit(1) {
-        addInstructionsWithLabels(
+        addInstructions(
             index,
             """
                 $call

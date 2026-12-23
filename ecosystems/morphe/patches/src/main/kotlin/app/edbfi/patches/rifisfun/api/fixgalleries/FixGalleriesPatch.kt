@@ -35,7 +35,7 @@ val fixGalleriesPatch =
 /**
  * The class of the gallery viewer's request to the engine, by which the extension tells it from the other requests for
  * one post. Fails unless the app's gallery loader still asks `/api/info.json` for the gallery's post by its `t3_` name
- * and parses the reply as a listing of that post, the request and reply the extension's Galleries handler replaces.
+ * and parses the reply as a listing of that post. The extension's `Galleries.rewrite` replaces this request and reply.
  */
 private fun galleryViewerRequest(): String {
     val loader = GalleryUrlFingerprint.matchSingle().originalMethod.definingClass

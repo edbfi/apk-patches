@@ -5,9 +5,8 @@ import app.edbfi.patches.rifisfun.RIF_IS_FUN
 import app.edbfi.patches.rifisfun.misc.extension.EXTENSION
 import app.edbfi.patches.rifisfun.misc.extension.extensionPatch
 import app.edbfi.patches.rifisfun.misc.fixslinks.LinkOpenerFingerprint
-import app.edbfi.patches.rifisfun.misc.fixslinks.localRegisters
+import app.edbfi.patches.shared.localRegisters
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.patch.PatchException
@@ -17,12 +16,12 @@ import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.getReference
 import app.morphe.patcher.util.matchSingle
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
+import app.morphe.patcher.util.registersUsed
 import app.morphe.patcher.util.smali.ExternalLabel
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
-import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
@@ -76,7 +75,7 @@ val fixMediaLinksPatch =
             // The new start keeps the key in a local, then reuses `this` for the map: p0 and p1 must be v0..v15.
             val registers = lookup.implementation!!.registerCount
             if (registers - 2 < 1 || registers > 16) throw PatchException("The video cache lookup has $registers registers")
-            val mapField = "${mapRead!!.definingClass}->${mapRead.name}:${mapRead.type}"
+            val mapField = "${mapRead.definingClass}->${mapRead.name}:${mapRead.type}"
             val keyMethod = "${key.definingClass}->${key.name}(Ljava/lang/String;)Ljava/lang/String;"
 
             // Each player keeps the cache's video, or else starts the app's lookup, and goes on once it has one. A made-up
@@ -101,7 +100,7 @@ val fixMediaLinksPatch =
                 // The video, in the register the player keeps it from; the player is the last parameter.
                 val video = host.getInstruction<TwoRegisterInstruction>(HOST_KEEP).registerA
                 val player = host.implementation!!.registerCount - 1
-                host.addInstructionsWithLabels(
+                host.addInstructions(
                     HOST_KEEP,
                     """
                         invoke-static { v$video, v$player }, $EXTENSION/MediaLinks;->describe($REDDIT_VIDEO Ljava/lang/Object;)Z
@@ -177,7 +176,7 @@ private fun videoHostReload(
     // v0 only carries the link's text to the lookup, and nothing after the field write reads it: the code reuses it.
     // The video kept by the field write is the lookup's result, and the callback is called on the player parameter.
     val fits = registers in 6..16 && (code[5] as OneRegisterInstruction).registerA == 0 &&
-        code.drop(HOST_KEEP + 1).none { 0 in it.registers() } &&
+        code.drop(HOST_KEEP + 1).none { 0 in it.registersUsed } &&
         keep.registerA != 0 && keep.registerA == (code[7] as OneRegisterInstruction).registerA &&
         keep.registerB == registers - 5 && (code[15] as FiveRegisterInstruction).let { it.registerCount == 1 && it.registerC == player }
     if (!fits || lookup == null || kept == null || reload == null ||
@@ -188,14 +187,6 @@ private fun videoHostReload(
         throw fail
     }
     return reload
-}
-
-/** The registers an instruction names, as the host's opcodes use them. */
-private fun Instruction.registers(): List<Int> = when (this) {
-    is FiveRegisterInstruction -> listOf(registerC, registerD, registerE, registerF, registerG).take(registerCount)
-    is TwoRegisterInstruction -> listOf(registerA, registerB)
-    is OneRegisterInstruction -> listOf(registerA)
-    else -> emptyList()
 }
 
 /** The extension's `MediaLinks.reload(Object)`, empty as built: the patch makes it call the player back. */

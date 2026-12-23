@@ -3,11 +3,8 @@ package app.edbfi.behaviour.reddit.api;
 
 import java.net.URI;
 import java.net.URISyntaxException;
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
-import java.util.List;
 import java.util.Locale;
-import java.util.Map;
+import java.util.regex.Pattern;
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
@@ -18,44 +15,54 @@ import org.json.JSONObject;
  * same listing. This asks for the page instead, and turns it back into the listing the app expects.
  */
 public final class PostPage {
-    private PostPage() {}
+    private static final Pattern POST = Pattern.compile("t3_[a-z0-9]+");
+    private static final Pattern PAGE_PATH = Pattern.compile("/comments/[a-z0-9]+\\.json");
+    private static final Pattern PAGE_QUERY = Pattern.compile("limit=1(&raw_json=[^&]*)?");
+
+    public final String post;
+    public final String url;
+
+    private PostPage(URI app, String post, String rawJson) {
+        this.post = post;
+        this.url = app.getScheme() + "://" + app.getRawAuthority() + "/comments/" + post + ".json?limit=1"
+                + (rawJson == null ? "" : "&" + rawJson);
+    }
 
     /**
-     * The post ID, lowercased, of a request to a Reddit host for exactly one post from {@code /api/info}, or null for
-     * any other request: several ids, a comment, a lookup by URL.
+     * The page to request for exactly one post, or null to leave the app's lookup alone. Read the encoded query
+     * once, keeping the first raw_json parameter verbatim, including an empty value.
      */
-    public static String postId(String url) {
+    public static PostPage fromInfo(String url) {
         URI uri = redditUri(url);
         if (uri == null) return null;
         String path = uri.getPath();
         if (!"/api/info.json".equals(path) && !"/api/info".equals(path) && !"/api/info/".equals(path)) return null;
-        Map<String, List<String>> query = query(uri.getRawQuery());
+        String query = uri.getRawQuery();
         if (query == null) return null;
-        for (String key : query.keySet()) {
-            if (!key.equals("id") && !key.equals("raw_json")) return null;
+        String post = null;
+        String rawJson = null;
+        for (String pair : query.split("&", -1)) {
+            if (pair.startsWith("id=") && post == null) {
+                String id = pair.substring(3).toLowerCase(Locale.ROOT);
+                if (!POST.matcher(id).matches()) return null;
+                post = id.substring(3);
+            } else if (pair.startsWith("raw_json=")) {
+                if (rawJson == null) rawJson = pair;
+            } else {
+                return null;
+            }
         }
-        List<String> ids = query.get("id");
-        if (ids == null || ids.size() != 1) return null;
-        String id = ids.get(0).toLowerCase(Locale.ROOT);
-        return id.matches("t3_[a-z0-9]+") ? id.substring(3) : null;
+        return post == null ? null : new PostPage(uri, post, rawJson);
     }
 
-    /** The post's page with just the post, on the app's host, as raw JSON if the app asked for that. */
-    public static String pageUrl(String appUrl, String post) throws URISyntaxException {
-        URI app = new URI(appUrl);
-        Map<String, List<String>> query = query(app.getRawQuery());
-        String raw = query != null && query.containsKey("raw_json") ? "&raw_json=" + query.get("raw_json").get(0) : "";
-        return app.getScheme() + "://" + app.getRawAuthority() + "/comments/" + post + ".json?limit=1" + raw;
-    }
-
-    /** The post ID of a URL {@link #pageUrl} gives, on a Reddit host, or null for any other URL. */
+    /** The post ID of a page URL this class builds, on a Reddit host, or null for any other URL. */
     public static String pagePostId(String url) {
         URI uri = redditUri(url);
         if (uri == null || uri.getRawFragment() != null) return null;
         String path = uri.getRawPath();
-        if (path == null || !path.matches("/comments/[a-z0-9]+\\.json")) return null;
+        if (path == null || !PAGE_PATH.matcher(path).matches()) return null;
         String query = uri.getRawQuery();
-        if (query == null || !query.matches("limit=1(&raw_json=[^&]*)?")) return null;
+        if (query == null || !PAGE_QUERY.matcher(query).matches()) return null;
         return path.substring("/comments/".length(), path.length() - ".json".length());
     }
 
@@ -85,20 +92,5 @@ public final class PostPage {
         if (host == null || uri.getPort() != -1 || uri.getRawUserInfo() != null) return null;
         String name = host.toLowerCase(Locale.ROOT);
         return name.equals("reddit.com") || name.endsWith(".reddit.com") ? uri : null;
-    }
-
-    /** The query's parameters, still encoded, or null for one that doesn't read as {@code name=value&...}. */
-    private static Map<String, List<String>> query(String raw) {
-        Map<String, List<String>> parameters = new LinkedHashMap<>();
-        if (raw == null || raw.isEmpty()) return parameters;
-        for (String pair : raw.split("&", -1)) {
-            int equals = pair.indexOf('=');
-            if (equals <= 0) return null;
-            String name = pair.substring(0, equals);
-            List<String> values = parameters.get(name);
-            if (values == null) parameters.put(name, values = new ArrayList<>());
-            values.add(pair.substring(equals + 1));
-        }
-        return parameters;
     }
 }

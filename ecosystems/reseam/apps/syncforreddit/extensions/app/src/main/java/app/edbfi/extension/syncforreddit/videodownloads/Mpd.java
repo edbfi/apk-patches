@@ -7,7 +7,7 @@ import org.w3c.dom.Element;
 
 /**
  * Reads a DASH manifest's adaptation sets the way the manifest declares them, not by their file names.
- * {@code app.edbfi.behaviour.reddit.media.Mpd} holds the rule.
+ * {@code app.edbfi.behaviour.syncforreddit.media.Mpd} holds the rule.
  */
 public final class Mpd {
     private Mpd() {}
@@ -19,6 +19,6 @@ public final class Mpd {
      */
     @Export
     public static boolean isAudio(Element set) {
-        return app.edbfi.behaviour.reddit.media.Mpd.isAudio(set);
+        return app.edbfi.behaviour.syncforreddit.media.Mpd.isAudio(set);
     }
 }

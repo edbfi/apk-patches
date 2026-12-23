@@ -5,7 +5,16 @@ extensions.configure<com.android.build.api.dsl.ApplicationExtension> {
     // Lets unit tests reach code that logs with android.util.Log.
     testOptions.unitTests.isReturnDefaultValues = true
     // Shared behaviour, compiled in from behaviour/ with its tests; lint checks it against this app's minSdk.
-    for (leaf in listOf("reddit/api", "reddit/media", "reddit/links", "imgur/api", "redgifs/api")) {
+    val behaviourLeaves = listOf(
+        "imgur/api",
+        "reddit/api",
+        "reddit/links",
+        "reddit/media",
+        "redgifs/api",
+        "rifisfun/links",
+        "rifisfun/media",
+    )
+    for (leaf in behaviourLeaves) {
         val behaviour = rootDir.resolve("../../behaviour/app/$leaf")
         sourceSets.getByName("main").java.srcDir(behaviour.resolve("src/main/java"))
         sourceSets.getByName("test").java.srcDir(behaviour.resolve("src/test/java"))

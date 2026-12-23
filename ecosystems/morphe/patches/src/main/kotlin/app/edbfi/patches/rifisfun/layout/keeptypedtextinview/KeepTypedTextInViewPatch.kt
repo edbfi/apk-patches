@@ -33,11 +33,12 @@ val keepTypedTextInViewPatch =
         compatibleWith(RIF_IS_FUN)
 
         execute {
-            val documents = LAYOUTS.map { document("res/layout/$it.xml") }
+            val documents = mutableListOf<AutoCloseable>()
             try {
                 // Check every layout before changing any.
                 val scrollViews =
-                    LAYOUTS.zip(documents).map { (name, document) ->
+                    LAYOUTS.map { name ->
+                        val document = document("res/layout/$name.xml").also { documents += it }
                         val found = document.getElementsByTagName("ScrollView")
                         if (found.length != 1) throw PatchException("Expected one ScrollView in $name, found ${found.length}")
                         val scrollView = found.item(0) as Element

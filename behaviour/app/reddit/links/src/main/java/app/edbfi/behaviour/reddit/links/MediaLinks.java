@@ -43,6 +43,8 @@ public final class MediaLinks {
      * player link, or the link unchanged. Each edition calls it first in the app's link opener.
      */
     public static String unwrap(String url) {
+        // Called for every link. Both supported raw paths contain one of these literal segments.
+        if (url == null || (!url.contains("/media") && !url.contains("/link/"))) return url;
         URI uri = parse(url);
         if (uri == null || !isReddit(uri)) return url;
         String path = uri.getRawPath();

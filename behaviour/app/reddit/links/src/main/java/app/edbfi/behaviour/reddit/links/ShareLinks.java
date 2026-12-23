@@ -59,7 +59,7 @@ public final class ShareLinks {
      * user info, or a path alone ({@code /r/<sub>/s/<code>}), as Sync passes a relative Markdown link.
      */
     public static String request(String link) {
-        if (link == null) return null;
+        if (link == null || !link.contains("/s/")) return null;
         URI uri = uri(link.startsWith("/") && !link.startsWith("//") ? WWW + link : link);
         if (uri == null || !onReddit(uri)) return null;
         String path = uri.getRawPath();

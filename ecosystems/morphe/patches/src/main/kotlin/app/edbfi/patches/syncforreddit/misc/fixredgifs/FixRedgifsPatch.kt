@@ -32,7 +32,6 @@ val fixRedgifsPatch =
 
         execute {
             redgifsRequestFingerprints.forEach { it.matchSingle() }
-            AutoplayUrlFingerprint.matchSingle()
             val enable = extensionSwitch("Redgifs")
             // Enhanced autoplay sends Redgifs videos to its developer's image server. Both of the app's video sources,
             // the cached one and the plain one, get a resolver in front of their network source: the cached one's

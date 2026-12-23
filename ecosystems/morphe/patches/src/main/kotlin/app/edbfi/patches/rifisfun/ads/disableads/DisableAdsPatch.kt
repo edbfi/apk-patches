@@ -3,6 +3,7 @@ package app.edbfi.patches.rifisfun.ads.disableads
 
 import app.edbfi.patches.rifisfun.RIF_IS_FUN
 import app.edbfi.patches.shared.disableProvider
+import app.edbfi.patches.shared.localRegisters
 import app.edbfi.patches.shared.preference
 import app.edbfi.patches.shared.provider
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
@@ -15,7 +16,6 @@ import app.morphe.patcher.util.getReference
 import app.morphe.patcher.util.matchSingle
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.returnEarly
-import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.BuilderOffsetInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
@@ -43,7 +43,7 @@ val disableAdsPatch =
             // The code below passes its parameter's register to a 4-bit invoke.
             if ((savedAdRow.implementation?.registerCount ?: 0) !in 2..16) throw PatchException("${savedAdRow.name}'s registers don't fit the code")
             val bannerCheck = BannerCheckFingerprint.matchSingle().method
-            if (localRegisters(bannerCheck) < 1) throw PatchException("The banner check has no register for its result")
+            if (bannerCheck.localRegisters() < 1) throw PatchException("The banner check has no register for its result")
             document("AndroidManifest.xml").use { manifest ->
                 document("res/xml/$SECURITY_PRIVACY.xml").use { privacy ->
                     // The SDKs' manifest providers start them at process start, before the app runs any code of its own.
@@ -90,7 +90,7 @@ private fun feedAdCheckResult(method: MutableMethod): Pair<Int, Int> {
     val code = method.instructions.toList()
     val row = code.indices.singleOrNull { code[it].opcode == Opcode.NEW_INSTANCE && code[it].getReference<TypeReference>()?.type == NATIVE_AD_THING }
         ?: throw PatchException("Expected one new $NATIVE_AD_THING in ${method.name}")
-    val thisRegister = localRegisters(method)
+    val thisRegister = method.localRegisters()
     val checks = (0 until row - 2).filter { i ->
         val call = code[i]
         val reference = call.getReference<MethodReference>()
@@ -105,9 +105,3 @@ private fun feedAdCheckResult(method: MutableMethod): Pair<Int, Int> {
     val check = checks.singleOrNull() ?: throw PatchException("Expected one check that gates the feed ad row, found ${checks.size}")
     return check + 1 to (code[check + 1] as OneRegisterInstruction).registerA
 }
-
-/** The registers a method's parameters take, `this` included. */
-private fun parameterRegisters(method: MutableMethod): Int = (if (AccessFlags.STATIC.isSet(method.accessFlags)) 0 else 1) +
-    method.parameterTypes.sumOf { if (it.toString() == "J" || it.toString() == "D") 2 else 1 }
-
-private fun localRegisters(method: MutableMethod): Int = (method.implementation?.registerCount ?: 0) - parameterRegisters(method)

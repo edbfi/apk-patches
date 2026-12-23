@@ -10,7 +10,7 @@ import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
-import app.edbfi.behaviour.reddit.media.RedditVideos;
+import app.edbfi.behaviour.rifisfun.media.RedditVideos;
 import app.edbfi.runtime.net.http.Http;
 import com.andrewshu.android.reddit.things.objects.ThreadMediaRedditVideo;
 import java.io.IOException;
