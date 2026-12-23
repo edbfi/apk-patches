@@ -37,6 +37,7 @@ ktlint {
 for (leaf in listOf(
     "imgur/options",
     "reddit/oauth",
+    "rifisfun/platinum",
     "rifisfun/typedtext",
     "syncforreddit/media",
     "syncforreddit/ultra",

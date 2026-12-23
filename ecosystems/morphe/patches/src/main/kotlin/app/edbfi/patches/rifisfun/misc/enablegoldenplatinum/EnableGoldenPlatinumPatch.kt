@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 package app.edbfi.patches.rifisfun.misc.enablegoldenplatinum
 
+import app.edbfi.behaviour.rifisfun.platinum.ProTexts
 import app.edbfi.patches.rifisfun.RIF_IS_FUN
 import app.edbfi.patches.shared.Edit
+import app.edbfi.patches.shared.childElements
 import app.edbfi.patches.shared.elements
 import app.edbfi.patches.shared.preference
 import app.edbfi.patches.shared.returnEarlyEdit
@@ -99,8 +101,6 @@ internal val unlockPatch =
         }
     }
 
-private const val REQUIRES_ADS = "Requires ads enabled"
-
 private const val NEW_POSTS = "ENABLE_NEW_POST_NOTIFICATIONS"
 private const val MANAGE_NEW_POSTS = "MANAGE_NEW_POST_NOTIFICATIONS"
 
@@ -133,9 +133,8 @@ val enableGoldenPlatinumPatch =
                 // Check every file before changing any.
                 val title = strings.named("string", "pref_ads_enabled")
                 val summary = strings.named("string", "pref_ads_enabled_summary")
-                // The pro settings' summaries start "Requires ads enabled".
-                val requiresAds = strings.elements("string").filter { it.textContent.startsWith(REQUIRES_ADS) }
-                if (requiresAds.size != 7) throw PatchException("Expected 7 settings that say \"$REQUIRES_ADS\", found ${requiresAds.size}")
+                val requiresAds = strings.elements("string").filter { ProTexts.requiresAds(it.textContent) }
+                if (requiresAds.size != 7) throw PatchException("Expected 7 settings that say they need ads on, found ${requiresAds.size}")
                 val moderator = general.preference("MODERATOR_ENABLED")
                 if (moderator.getAttribute("android:dependency") != "ADS_ENABLED") throw PatchException("MODERATOR_ENABLED no longer depends on ADS_ENABLED")
                 // Opens the paid app's Play Store page.
@@ -144,7 +143,7 @@ val enableGoldenPlatinumPatch =
                 val newPosts = notifications.preference(NEW_POSTS).parentNode as? Element
                 if (newPosts?.tagName != "PreferenceCategory") throw PatchException("New post notifications have no category of their own")
                 // Settings Search lists preferences, not categories: hiding the category doesn't keep its rows out.
-                val newPostRows = newPosts.childNodes.let { nodes -> (0 until nodes.length).mapNotNull { nodes.item(it) as? Element } }
+                val newPostRows = newPosts.childElements()
                 if (newPostRows.map { it.getAttribute("android:key") }.toSet() != setOf(NEW_POSTS, MANAGE_NEW_POSTS)) {
                     throw PatchException("The new post notifications category holds more than its switch and subscriptions")
                 }
@@ -155,9 +154,9 @@ val enableGoldenPlatinumPatch =
                 if (shop.any { it.hasAttribute("android:visibility") }) throw PatchException("The theme list already sets its visibility")
                 val refresh = themesMenu.withId("menu_refresh")
 
-                title.textContent = "Show ads"
-                summary.textContent = "Pro features stay on either way"
-                requiresAds.forEach { it.textContent = it.textContent.removePrefix(REQUIRES_ADS).removePrefix(".").trim() }
+                title.textContent = ProTexts.ADS_TITLE
+                summary.textContent = ProTexts.ADS_SUMMARY
+                requiresAds.forEach { it.textContent = ProTexts.withoutRequiresAds(it.textContent) }
                 moderator.removeAttribute("android:dependency")
                 about.hide(upgrade)
                 synccit.forEach { history.hide(it) }

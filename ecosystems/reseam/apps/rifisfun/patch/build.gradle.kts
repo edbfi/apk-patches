@@ -18,7 +18,7 @@ dependencies {
 
 // Patch-time Java from behaviour/patch/, which Morphe's patches compile too. The JUnit 4 tests of what the Sync module
 // shares run here.
-for (leaf in listOf("imgur/options", "reddit/oauth", "rifisfun/typedtext")) {
+for (leaf in listOf("imgur/options", "reddit/oauth", "rifisfun/platinum", "rifisfun/typedtext")) {
     val behaviour = rootDir.resolve("../../behaviour/patch/$leaf")
     the<SourceSetContainer>().named("main") { java.srcDir(behaviour.resolve("src/main/java")) }
     the<SourceSetContainer>().named("test") { java.srcDir(behaviour.resolve("src/test/java")) }
