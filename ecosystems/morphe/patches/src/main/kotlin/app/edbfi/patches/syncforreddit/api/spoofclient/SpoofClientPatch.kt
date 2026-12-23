@@ -32,7 +32,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
-private const val WWW_HOST = "https://www.reddit.com/"
+private const val WWW_API = "https://www.reddit.com/api/v1/"
 private const val SPOOF = "$EXTENSION/SpoofClient;"
 
 @Suppress("unused")
@@ -93,8 +93,9 @@ val spoofClientPatch =
             val withClientId = AuthorizeUrlFingerprint.matchSingle().method.rewriteStrings { it.withClientId(id) }.expect(1, "authorize URL")
 
             // ssl.reddit.com answers 301 to www.reddit.com, which turns the token POSTs into GETs.
-            val toWww = SslUrlFingerprint.matchAllOrNull().orEmpty().map { match -> match.method.rewriteStrings { it.onWwwHost() } }
-            if (toWww.sumOf { it.count } == 0) throw PatchException("Found no ssl.reddit.com URLs to rewrite")
+            val toWww = SslApiFingerprint.matchAllOrNull().orEmpty().map { match -> match.method.rewriteStrings { it.onWwwApi() } }
+            val urls = toWww.sumOf { it.count }
+            if (urls != 6) throw PatchException("Expected 6 ssl.reddit.com API URLs, found $urls")
 
             // The authorize URL is an ssl.reddit.com URL too: its host is rewritten after its client ID. The returns go in
             // last, as they move the instructions the rewrites point at.
@@ -104,7 +105,7 @@ val spoofClientPatch =
 
 private fun String.withClientId(id: String) = if (startsWith(AUTHORIZE_PREFIX)) replace(Regex("client_id=[^&]*"), "client_id=$id") else null
 
-private fun String.onWwwHost() = if (startsWith(SSL_HOST)) WWW_HOST + removePrefix(SSL_HOST) else null
+private fun String.onWwwApi() = if (startsWith(SSL_API)) WWW_API + removePrefix(SSL_API) else null
 
 /**
  * Replaces the redirect check's body, a prefix check, with SpoofClient.matchesEndpoint of the URL and the redirect URI
