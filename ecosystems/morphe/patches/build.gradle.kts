@@ -33,7 +33,8 @@ ktlint {
     version = libs.versions.ktlint
 }
 
-// Patch-time Java from behaviour/patch/, which Reseam's patch modules compile too, with its JUnit 4 tests.
+// Patch-time Java from behaviour/patch/, which Reseam's patch modules compile too (xml/dom only for their tests), with its
+// JUnit 4 tests.
 for (leaf in listOf(
     "imgur/options",
     "reddit/oauth",

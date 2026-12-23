@@ -66,6 +66,7 @@ public class UltraScreensTest {
         refuses(BACKUP, divider, divider + divider);
         refuses(BACKUP, divider, "<PreferenceCategory>" + divider + "</PreferenceCategory>");
         refuses(BACKUP, divider, divider.replace("/>", "><a/></" + P + "custom.DividerPreference>"));
+        refuses(BACKUP, "'ultra_backup'><" + HEADER, "'ultra_backup'><" + HEADER + " android:key=''");
         refuses(BACKUP, row("ultra_backup_delete", ""), "");
         refuses(BACKUP, row("ultra_backup_delete", ""), row("ultra_backup_delete", "") + row("another", ""));
         refuses(BACKUP, row("backup_all", ""), row("backup_all", "") + row("ultra_backup_all", ""));
@@ -84,6 +85,7 @@ public class UltraScreensTest {
         refuses(ULTRA, "Cloud services", "Services");
         refuses(ULTRA, "<" + HEADER + " app:categoryTitle='Cloud services'/>", "<a><" + HEADER + " app:categoryTitle='Cloud services'/></a>");
         refuses(ULTRA, "can be cancelled any time", "can be cancelled");
+        refuses(ULTRA, "app:categoryInfoTitle='Monthly", "app:categoryTitle='Monthly");
         refuses(ULTRA, "<PreferenceCategory><", "<PreferenceCategory android:key='terms'><");
         refuses(ULTRA, "<" + INFO + " app:categoryInfoTitle=''/>", "");
     }

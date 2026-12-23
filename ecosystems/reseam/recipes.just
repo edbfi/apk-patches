@@ -15,7 +15,7 @@ build version="0.0.0":
     # Reseam takes every folder here for a module. Git leaves a removed one's build output, which would fail the build.
     for module in shared/*/patch shared/* apps/*/extensions/*; do
         [[ -e "$module/src" || -e "$module/build.gradle.kts" || ! -d "$module/build" ]] ||
-            { rm -r "$module/build" && rmdir -p --ignore-fail-on-non-empty "$module"; }
+            { rm -r "$module/build"; rmdir "$module"; rmdir -p --ignore-fail-on-non-empty "$(dirname "$module")"; }
     done
     RESEAM_BIN="$cli" RESEAM_RELEASE_VERSION={{ quote(version) }} ./gradlew unsignedBundle
 
