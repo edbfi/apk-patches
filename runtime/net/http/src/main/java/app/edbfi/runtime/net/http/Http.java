@@ -87,8 +87,8 @@ public final class Http {
 
     /**
      * Sends one request over the network. A null body sends none. {@code timeoutMs} applies to the connection and to
-     * each read; a body over {@code maxBytes} throws {@link TooLarge}. A redirect that isn't followed and names a
-     * Location is never read past its headers.
+     * each read; a body over {@code maxBytes} throws {@link TooLarge}, and with 0 none is read. A redirect that isn't
+     * followed and names a Location is never read past its headers.
      */
     public static Reply send(String method, String url, Map<String, String> headers, byte[] body,
             boolean followRedirects, int timeoutMs, int maxBytes) throws IOException {
