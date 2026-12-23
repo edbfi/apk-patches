@@ -3,12 +3,17 @@ package app.edbfi.patches.shared
 
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.util.getReference
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
+import app.morphe.patcher.util.smali.toInstructions
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 class HooksTest {
     /** A static `(String)String` with [locals] local registers; a branch lands on instruction 4, its return. */
@@ -96,7 +101,7 @@ class HooksTest {
         newMethod("LApp;", "none", emptyList(), "V", AccessFlags.STATIC.value, locals = 0, "return-void")
         // Two registers: v0 and p0, v1. The wide pair would take v1 and v2, the range v1 and v2.
         val method = method(locals = 1)
-        for (code in listOf("const/4 v2, 0x0", "const-wide/16 v1, 0x0", "invoke-static/range { v1 .. v2 }, LApp;->two(II)V")) {
+        for (code in listOf("const/4 v2, 0x0", "const-wide/16 v1, 0x0", "return-wide v1", "invoke-static/range { v1 .. v2 }, LApp;->two(II)V")) {
             assertFailsWith<PatchException> { method.insert(0, code) }
         }
     }
@@ -113,6 +118,15 @@ class HooksTest {
         val edits = listOf("const/4 p0, 0x0", "nop").map { moved.insertOnEveryPath(4, it) }
         edits[0].apply()
         assertFailsWith<PatchException> { edits[1].apply() }
+    }
+
+    @Test
+    fun `a call of an extension method must be static and pass its parameters`() {
+        val call = { code: String -> code.toInstructions(method()).single().let { it.fitsStatic(it.getReference<MethodReference>()!!) } }
+        assertTrue(call("invoke-static { p0 }, LApp;->hook(Ljava/lang/String;)V"))
+        assertTrue(call("invoke-static/range { v0 .. v1 }, LApp;->hook(J)V"))
+        assertFalse(call("invoke-static { p0 }, LApp;->hook(J)V"))
+        assertFalse(call("invoke-virtual { p0 }, LApp;->hook()V"))
     }
 
     @Test

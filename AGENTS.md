@@ -108,6 +108,7 @@ Paths in the Morphe and Reseam sections are relative to each edition unless stat
   `Edit`s and apply them once every check has passed.
 - Change methods with the helpers in `shared/`: `insert`, or `insertOnEveryPath` where branches land, `replace` and
   `newMethod`. They check branches, registers and every extension method the code calls before the first change.
+  `remove` finds its instructions again, but the patch checks for branches to them.
   Morphe alone quietly rewrites code whose registers don't fit. Compare references with `prototype` or `isCallTo`.
 - Bundles share a class loader. Use `patches/src/main/resources/edbfi/<app>/<feature>/` and name the extension
   `extensions/edbfi/<app>.mpe`.

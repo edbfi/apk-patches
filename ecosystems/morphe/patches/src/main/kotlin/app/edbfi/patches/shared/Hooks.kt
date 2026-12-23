@@ -21,6 +21,7 @@ import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.BuilderInstruction
 import com.android.tools.smali.dexlib2.builder.MethodLocation
 import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
+import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.VariableRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
@@ -129,14 +130,15 @@ private fun MutableMethod.assemble(
         }
         instruction.getReference<MethodReference>()?.takeIf { it.definingClass.startsWith("Lapp/edbfi/extension/") }?.let {
             extensionMethod(it.smali(), AccessFlags.PUBLIC, AccessFlags.STATIC)
-            val static = instruction.opcode == Opcode.INVOKE_STATIC || instruction.opcode == Opcode.INVOKE_STATIC_RANGE
-            if (!static || (instruction as VariableRegisterInstruction).registerCount != MethodUtil.getParameterRegisterCount(it, true)) {
-                throw PatchException("The code for $definingClass->$name doesn't call ${it.smali()} as it is declared")
-            }
+            if (!instruction.fitsStatic(it)) throw PatchException("The code for $definingClass->$name doesn't call ${it.smali()} as it is declared")
         }
     }
     return assembled
 }
+
+/** Whether this calls the static [method] as one, with as many registers as its parameters take. */
+internal fun Instruction.fitsStatic(method: MethodReference): Boolean = (opcode == Opcode.INVOKE_STATIC || opcode == Opcode.INVOKE_STATIC_RANGE) &&
+    (this as VariableRegisterInstruction).registerCount == MethodUtil.getParameterRegisterCount(method, true)
 
 /** Where the instruction at [index] is, which stays with it while the method changes elsewhere. */
 private fun MutableMethod.placeOf(index: Int): MethodLocation = instructions.getOrNull(index)?.location ?: throw PatchException("$definingClass->$name has no instruction $index")

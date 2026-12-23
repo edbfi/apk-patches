@@ -2,9 +2,9 @@
 package app.edbfi.patches.syncforreddit.layout.disablelemmysheet
 
 import app.edbfi.patches.shared.prototype
+import app.edbfi.patches.shared.remove
 import app.edbfi.patches.syncforreddit.SYNC_FOR_REDDIT
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
-import app.morphe.patcher.extensions.InstructionExtensions.removeInstruction
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.getReference
@@ -56,7 +56,7 @@ val disableLemmySheetPatch =
                             reference?.prototype == SHOW_SHEET
                     }
             val show = shows.singleOrNull() ?: throw PatchException("Expected one call that shows $sheet, found ${shows.size}")
-            onCreate.removeInstruction(show)
+            onCreate.remove(show).apply()
         }
     }
 

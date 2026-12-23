@@ -11,7 +11,6 @@ import app.morphe.patcher.patch.classDefByOrNull
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.matchSingle
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
-import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
 private const val SHARE_LINKS = "$EXTENSION/ShareLinks;"
 
