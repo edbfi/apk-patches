@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-package app.edbfi.behaviour.redgifs.api;
+package app.edbfi.behaviour.syncforreddit.redgifs;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
@@ -7,8 +7,15 @@ import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 
 import app.edbfi.behaviour.net.http.Http;
+import app.edbfi.behaviour.redgifs.api.RedgifsApi;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Deque;
+import java.util.List;
+import java.util.Map;
 import org.json.JSONObject;
 import org.junit.Test;
 
@@ -38,7 +45,7 @@ public class RedgifsRequestsTest {
         assertEquals("t1", json(reply).getString("access_token"));
         // The client credentials never leave.
         assertEquals(1, transport.sent.size());
-        assertEquals(RedgifsApi.TOKEN_URL, transport.sent.get(0).url);
+        assertEquals(RedgifsApi.TOKEN_URL, transport.sent.get(0));
     }
 
     @Test
@@ -69,7 +76,7 @@ public class RedgifsRequestsTest {
         assertEquals(200, reply.status);
         assertEquals("mixedcase", json(reply).getJSONObject("gif").getString("id"));
         assertEquals("max-age=60", reply.headers.get("Cache-Control"));
-        assertEquals("https://api.redgifs.com/v2/gifs/mixedcase", transport.sent.get(1).url);
+        assertEquals("https://api.redgifs.com/v2/gifs/mixedcase", transport.sent.get(1));
     }
 
     @Test
@@ -90,5 +97,33 @@ public class RedgifsRequestsTest {
 
     private static void fails(Class<? extends Exception> expected, String url, FakeTransport transport) {
         assertThrows(expected, () -> RedgifsRequests.answer(url, new RedgifsApi(transport)));
+    }
+
+    /** Answers with the replies and errors queued, in order, and keeps the URLs asked for. */
+    private static final class FakeTransport implements RedgifsApi.Transport {
+        final Deque<Object> replies = new ArrayDeque<>();
+        final List<String> sent = new ArrayList<>();
+
+        FakeTransport reply(int status, String body) {
+            replies.add(new Http.Reply(status, body.getBytes(StandardCharsets.UTF_8), Collections.singletonMap("Cache-Control", "max-age=60")));
+            return this;
+        }
+
+        FakeTransport token(String token) {
+            return reply(200, "{\"token\":\"" + token + "\",\"addr\":\"203.0.113.7\"}");
+        }
+
+        FakeTransport fail(IOException error) {
+            replies.add(error);
+            return this;
+        }
+
+        @Override
+        public Http.Reply get(String url, Map<String, String> headers, boolean followRedirects) throws IOException {
+            sent.add(url);
+            Object next = replies.remove();
+            if (next instanceof IOException) throw (IOException) next;
+            return (Http.Reply) next;
+        }
     }
 }

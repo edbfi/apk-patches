@@ -7,6 +7,7 @@ for (leaf in listOf(
     "behaviour/app/mlkit/messages",
     "behaviour/app/syncforreddit/media",
     "behaviour/app/syncforreddit/network",
+    "behaviour/app/syncforreddit/redgifs",
     "behaviour/app/tenor/api",
     "behaviour/app/web/previews",
     "runtime/syncforreddit/gfycat",

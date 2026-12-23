@@ -9,6 +9,7 @@ import java.util.Arrays;
 import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
+import java.util.concurrent.TimeUnit;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -205,14 +206,15 @@ public final class OpenGraph {
     }
 
     /**
-     * Reads the page up to its {@code </head>}, at most {@code maxBytes}, and gives up once the deadline passes: a site
+     * Reads the page up to its {@code </head>}, at most {@code maxBytes}, and gives up after {@code timeoutMs}: a site
      * that slow is refused.
      */
-    public static byte[] readHead(InputStream in, int maxBytes, long deadlineMs) throws IOException {
+    public static byte[] readHead(InputStream in, int maxBytes, long timeoutMs) throws IOException {
+        long start = System.nanoTime();
         byte[] head = new byte[Math.min(FIRST_HEAD_BYTES, maxBytes)];
         int size = 0;
         while (size < maxBytes) {
-            if (System.currentTimeMillis() > deadlineMs) throw new Refused("The page took too long to load");
+            if (System.nanoTime() - start > TimeUnit.MILLISECONDS.toNanos(timeoutMs)) throw new Refused("The page took too long to load");
             if (size == head.length) head = Arrays.copyOf(head, Math.min(size * 2, maxBytes));
             int read = in.read(head, size, head.length - size);
             if (read == -1) break;

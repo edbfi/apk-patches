@@ -3,12 +3,16 @@ package app.edbfi.runtime.rifisfun.api;
 
 import android.content.Context;
 import android.content.SharedPreferences;
-import app.edbfi.behaviour.reddit.api.AppTokenClient;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.util.Locale;
 
 /**
- * Keeps {@link AppTokenClient}'s note of the last app-only token rif handed out in the extension's own preferences, so
- * that rif gets a new token when its cached one was issued to another client. The context is null before rif started;
- * the token then stays as it is, as it does when the preferences don't open.
+ * Keeps a note of the last app-only token rif handed out in the extension's own preferences: the client ID it was issued
+ * to and a hash, so only rif stores the token. rif caches one for up to a day, so a token from another client (an earlier
+ * build with other Spoof client options) would fail every logged-out request until it expired: rif gets a new one. The
+ * context is null before rif started; the token then stays as it is, as it does when the preferences don't open.
  */
 public final class AppTokenNote {
     /** Installed apps have their note in this file, under this key. */
@@ -28,7 +32,7 @@ public final class AppTokenNote {
         Note(String clientId, String token) {
             this.clientId = clientId;
             this.token = token;
-            this.text = AppTokenClient.issuedTo(clientId, token);
+            this.text = clientId + ":" + sha256(token);
         }
     }
 
@@ -68,5 +72,16 @@ public final class AppTokenNote {
             last = note;
         }
         return note.text;
+    }
+
+    private static String sha256(String text) {
+        try {
+            byte[] digest = MessageDigest.getInstance("SHA-256").digest(text.getBytes(StandardCharsets.UTF_8));
+            StringBuilder hex = new StringBuilder(digest.length * 2);
+            for (byte b : digest) hex.append(String.format(Locale.ROOT, "%02x", b));
+            return hex.toString();
+        } catch (NoSuchAlgorithmException error) {
+            throw new IllegalStateException(error);
+        }
     }
 }

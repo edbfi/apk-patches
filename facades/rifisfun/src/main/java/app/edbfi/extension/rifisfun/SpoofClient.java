@@ -11,8 +11,8 @@ import app.reseam.runtime.Export;
 
 /**
  * The parts of "Spoof client" that run in the app. {@code app.edbfi.behaviour.reddit.api} holds the rules: {@code
- * OAuthRedirect} for the login callback, {@code AppToken} and {@code AppTokenClient} for the logged-out token, whose
- * note {@link AppTokenNote} keeps.
+ * OAuthRedirect} for the login callback and {@code AppToken} for the logged-out token, whose client {@link AppTokenNote}
+ * notes.
  */
 public final class SpoofClient {
     private static volatile Context context;
