@@ -164,7 +164,7 @@ public class OpenGraphTest {
     @Test
     public void givesUpOnASlowPageAndRemembersIt() throws IOException {
         try {
-            OpenGraph.readHead(new ByteArrayInputStream(new byte[10]), 1000, System.currentTimeMillis() - 1);
+            OpenGraph.readHead(new ByteArrayInputStream(new byte[10]), 1000, -1);
         } catch (Refused expected) {
             return;
         }

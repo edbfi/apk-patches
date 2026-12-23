@@ -109,7 +109,7 @@ Changes under `runtime/` or `facades/` run the checks of what uses them, in both
   Its failed images stay missing, and appear when it is opened again without the 429 (in rif, from another post:
   the open post page keeps its gallery).
 - `redgifs/api` (`RedgifsClient`): the Redgifs check.
-- `rifisfun/api`: `AppTokenClient` for `AppTokenNote`, `MoreComments` for `CommentRequest` in rif.
+- `rifisfun/api`: `OAuthRedirect` for `AppTokenNote`, `MoreComments` for `CommentRequest` in rif.
 - `rifisfun/imgur` (`ImgurLoader`): `ImgurAlbums` in rif.
 - `rifisfun/links` (`ShareLinkOpener`): `ShareLinks` in rif.
 - `rifisfun/media`: `PostPage` and `GalleryRepair` for `PostListings`, `MediaLinks` for `RedditVideoCache` in rif.
@@ -142,7 +142,7 @@ Run the `PostPage`, `GalleryRepair`, `MoreComments`, `ShareLinks`, Redgifs, Imgu
 
 Load the front page logged out on a fresh install.
 
-### `OAuthRedirect` or `AppTokenClient` · both apps · proxy
+### `OAuthRedirect` or `AppTokenNote` · both apps · proxy
 
 - Fresh install. Front page loads with one POST to `www.reddit.com/api/v1/access_token`.
   Basic uses the configured client ID. User-Agent matches the option. Updating rif with another ID fetches a new token.

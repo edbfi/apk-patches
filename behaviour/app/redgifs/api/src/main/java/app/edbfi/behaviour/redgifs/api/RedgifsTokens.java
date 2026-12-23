@@ -126,7 +126,7 @@ public final class RedgifsTokens {
     }
 
     /** The string at the key, or null for anything else: Android's optString turns a JSON null into "null". */
-    static String string(JSONObject object, String key) {
+    public static String string(JSONObject object, String key) {
         Object value = object.opt(key);
         return value instanceof String ? (String) value : null;
     }

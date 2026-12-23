@@ -20,6 +20,7 @@ extensions.configure<com.android.build.api.dsl.ApplicationExtension> {
         "redgifs/api",
         "syncforreddit/media",
         "syncforreddit/network",
+        "syncforreddit/redgifs",
         "tenor/api",
         "web/previews",
     )

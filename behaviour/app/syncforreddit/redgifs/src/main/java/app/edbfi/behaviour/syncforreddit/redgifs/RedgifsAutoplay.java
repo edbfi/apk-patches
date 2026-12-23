@@ -1,7 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-package app.edbfi.behaviour.redgifs.api;
+package app.edbfi.behaviour.syncforreddit.redgifs;
 
 import app.edbfi.behaviour.net.http.Http;
+import app.edbfi.behaviour.redgifs.api.RedgifsApi;
+import app.edbfi.behaviour.redgifs.api.RedgifsGifs;
+import app.edbfi.behaviour.redgifs.api.RedgifsTokens;
 import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.net.URI;

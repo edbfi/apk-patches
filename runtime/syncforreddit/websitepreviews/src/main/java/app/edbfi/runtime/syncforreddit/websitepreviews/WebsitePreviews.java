@@ -233,9 +233,8 @@ public final class WebsitePreviews implements Interceptor {
             byte[] head = new byte[0];
             if (OpenGraph.isHtml(contentType) && body != null) {
                 // From the answer on, not before: slow DNS or a slow connection is the network's, not the site's.
-                long deadline = System.currentTimeMillis() + PAGE_READ_MS;
                 try (InputStream in = body.byteStream()) {
-                    head = OpenGraph.readHead(in, OpenGraph.MAX_HEAD_BYTES, deadline);
+                    head = OpenGraph.readHead(in, OpenGraph.MAX_HEAD_BYTES, PAGE_READ_MS);
                 }
             }
             return new OpenGraph.Page(response.request().url().toString(), contentType, head);

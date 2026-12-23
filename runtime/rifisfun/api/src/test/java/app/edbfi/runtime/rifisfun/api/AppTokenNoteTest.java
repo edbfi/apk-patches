@@ -7,7 +7,6 @@ import static org.junit.Assert.assertSame;
 import android.content.Context;
 import android.content.ContextWrapper;
 import android.content.SharedPreferences;
-import app.edbfi.behaviour.reddit.api.AppTokenClient;
 import java.lang.reflect.Proxy;
 import java.util.Collections;
 import java.util.HashMap;
@@ -63,21 +62,22 @@ public final class AppTokenNoteTest {
 
     @Test
     public void readsTheNoteOfAnInstalledApp() {
-        stored.put("app_token_client", AppTokenClient.issuedTo(CLIENT, "token"));
+        // The client ID and the token's SHA-256, so only rif stores the token.
+        stored.put("app_token_client", CLIENT + ":3c469e9d6c5875d37a43f353d4f88e61fcf812c66eee3457465a40b0da4153e0");
         assertEquals(1234L, AppTokenNote.expiry(rif, CLIENT, "token", 1234L));
         AppTokenNote.issued(rif, CLIENT, "token");
         assertEquals(0, writes);
         AppTokenNote.issued(rif, CLIENT, "new-token");
         assertEquals(1, writes);
-        assertEquals(Collections.singletonMap("app_token_client", AppTokenClient.issuedTo(CLIENT, "new-token")), stored);
+        assertEquals(Collections.singletonMap("app_token_client", CLIENT + ":348e9df2a42bd6e3c6356ca9c95c5f1fe9a6b3e5cd25f4ae58df0f09049c3209"), stored);
     }
 
     @Test
     public void hashesATokenOnce() {
         String note = AppTokenNote.note(CLIENT, "token");
         assertSame(note, AppTokenNote.note(new String(CLIENT), new String("token")));
-        assertEquals(AppTokenClient.issuedTo(CLIENT, "other-token"), AppTokenNote.note(CLIENT, "other-token"));
-        assertEquals(AppTokenClient.issuedTo("otherClient", "other-token"), AppTokenNote.note("otherClient", "other-token"));
+        assertEquals(CLIENT + ":6c67163bbed989f232b31acc4f04df54b31285bfc01bd022c735b71e041a4754", AppTokenNote.note(CLIENT, "other-token"));
+        assertEquals("otherClient:6c67163bbed989f232b31acc4f04df54b31285bfc01bd022c735b71e041a4754", AppTokenNote.note("otherClient", "other-token"));
     }
 
     @Test

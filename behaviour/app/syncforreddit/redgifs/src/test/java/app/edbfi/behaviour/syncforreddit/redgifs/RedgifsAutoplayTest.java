@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-package app.edbfi.behaviour.redgifs.api;
+package app.edbfi.behaviour.syncforreddit.redgifs;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNull;
