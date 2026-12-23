@@ -11,8 +11,8 @@ import static org.junit.Assert.fail;
 import app.edbfi.behaviour.net.http.Http;
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
-import java.util.TreeMap;
 import org.junit.Test;
 
 public final class ImageProbeTest {
@@ -59,7 +59,7 @@ public final class ImageProbeTest {
         int[] status = {429};
         Http.Transport network = (method, url, headers, body, followRedirects, timeoutMs, maxBytes) -> {
             assertEquals("HEAD", method);
-            return new Http.Reply(status[0], new byte[0], new TreeMap<>(String.CASE_INSENSITIVE_ORDER));
+            return new Http.Reply(status[0], new byte[0], Collections.emptyMap());
         };
         ImageProbe probe = new ImageProbe(network, 1, true);
         for (int failure : new int[] {429, 500, 503}) {
@@ -84,7 +84,7 @@ public final class ImageProbeTest {
         List<String> asked = new ArrayList<>();
         Http.Transport network = (method, url, headers, body, followRedirects, timeoutMs, maxBytes) -> {
             asked.add(url);
-            return new Http.Reply(200, new byte[0], new TreeMap<>(String.CASE_INSENSITIVE_ORDER));
+            return new Http.Reply(200, new byte[0], Collections.emptyMap());
         };
         ImageProbe probe = new ImageProbe(network, 1, false);
         assertTrue(probe.exists("https://i.redd.it/a.png"));

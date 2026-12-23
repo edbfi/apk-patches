@@ -16,10 +16,10 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.TreeMap;
 import okhttp3.Call;
 import okhttp3.OkHttpClient;
 import okhttp3.Protocol;
@@ -48,7 +48,7 @@ public class ImgurAnswerTest {
 
         FakeApi answer(String path, int status, String body) {
             replies.put(path, new Http.Reply(status, body.getBytes(StandardCharsets.UTF_8),
-                    new TreeMap<>(String.CASE_INSENSITIVE_ORDER)));
+                    Collections.emptyMap()));
             return this;
         }
 
@@ -65,7 +65,7 @@ public class ImgurAnswerTest {
             this.contentType = contentType;
             Http.Reply reply = replies.get(path);
             if (reply != null) return reply;
-            return new Http.Reply(404, new byte[0], new TreeMap<>(String.CASE_INSENSITIVE_ORDER));
+            return new Http.Reply(404, new byte[0], Collections.emptyMap());
         }
     }
 

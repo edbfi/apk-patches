@@ -83,8 +83,11 @@ public class RedgifsRequestsTest {
         fails("https://api.redgifs.com/v2/gifs/../auth", new FakeTransport());
         fails("https://api.redgifs.com/v2/oauth/client", new FakeTransport().reply(503, ""));
         fails("https://api.redgifs.com/info", new FakeTransport().reply(200, "{\"token\":\"bad token\"}"));
-        fails("https://api.redgifs.com/v2/gifs/abc", new FakeTransport().token("t1").fail(new IOException("offline")));
-        fails("https://api.redgifs.com/v2/gifs/abc", new FakeTransport().fail(new IOException("offline")));
+        String gif = "https://api.redgifs.com/v2/gifs/abc";
+        RedgifsApi lost = new RedgifsApi(new FakeTransport().token("t1").fail(new IOException("offline")));
+        assertThrows(IOException.class, () -> RedgifsRequests.answer(gif, lost));
+        RedgifsApi offline = new RedgifsApi(new FakeTransport().fail(new IOException("offline")));
+        assertThrows(IOException.class, () -> RedgifsRequests.answer(gif, offline));
     }
 
     private static void fails(String url, FakeTransport transport) {

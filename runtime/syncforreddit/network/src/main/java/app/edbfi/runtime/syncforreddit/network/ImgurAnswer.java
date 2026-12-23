@@ -12,7 +12,6 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.Map;
-import java.util.TreeMap;
 import java.util.concurrent.TimeUnit;
 import okhttp3.Call;
 import okhttp3.MediaType;
@@ -146,10 +145,9 @@ public final class ImgurAnswer {
     }
 
     private static Http.Reply withCacheControl(Http.Reply reply, String cacheControl) {
-        Map<String, String> headers = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
-        headers.putAll(reply.headers);
-        headers.put("Cache-Control", cacheControl);
-        return new Http.Reply(reply.status, reply.body, headers);
+        Http.Reply copy = new Http.Reply(reply.status, reply.body, reply.headers);
+        copy.headers.put("Cache-Control", cacheControl);
+        return copy;
     }
 
     /** The ID at the end of Sync's mirror URL, {@code …/a/<hash>/<id>}, or null. Imgur IDs are case-sensitive. */

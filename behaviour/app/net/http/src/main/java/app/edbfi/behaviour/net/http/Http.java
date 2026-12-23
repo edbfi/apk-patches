@@ -146,16 +146,16 @@ public final class Http {
                 }
             }
             int status = connection.getResponseCode();
-            Map<String, List<String>> fields = connection.getHeaderFields();
-            Reply unread = Reply.received(status, null, fields);
+            byte[] content = null;
             if (!(status == HttpURLConnection.HTTP_OK ? okBody : otherBody)
-                    || (!followRedirects && Redirects.isRedirect(status) && unread.header("Location") != null)) {
+                    || (!followRedirects && Redirects.isRedirect(status) && connection.getHeaderField("Location") != null)) {
                 // Its body is never used: closed unread, so a gzip stream's inflater goes with it.
                 closeUnread(connection, status);
-                return unread;
+            } else {
+                InputStream in = status >= 400 ? connection.getErrorStream() : connection.getInputStream();
+                if (in != null) content = read(in, maxBytes);
             }
-            InputStream in = status >= 400 ? connection.getErrorStream() : connection.getInputStream();
-            return in == null ? unread : Reply.received(status, read(in, maxBytes), fields);
+            return Reply.received(status, content, connection.getHeaderFields());
         } finally {
             connection.disconnect();
         }
