@@ -31,16 +31,12 @@ import org.json.JSONObject;
  *       gets it as {@code u}, which Sync reads.</li>
  *   <li>Its largest sized preview with a Reddit media URL, as the source.</li>
  *   <li>An image on i.redd.it, its extension from the entry's type or the post's thumbnail, else from HEAD requests
- *       through the {@link Probe}, at most {@link #MAX_PROBES} per gallery, the last extension that worked first, and
- *       none after the first that fails.</li>
+ *       through the {@link Probe}, the last extension that worked first, and none after the first that fails.</li>
  * </ol>
  * Entries none of these finds are left out, with the items that use them and items whose entry is missing. A post
  * that isn't a gallery, or would have no item left, is left as it is for the app to report.
  */
 public final class GalleryRepair {
-    /** At most this many HEAD requests per gallery, so a gallery of lost images doesn't keep the viewer waiting. */
-    public static final int MAX_PROBES = 40;
-
     /** Every extension Reddit gives gallery images, most common first. */
     public static final List<String> EXTENSIONS =
             Collections.unmodifiableList(Arrays.asList("jpg", "jpeg", "png", "gif", "webp"));
@@ -50,7 +46,10 @@ public final class GalleryRepair {
     private static final Set<String> MEDIA_HOSTS = new LinkedHashSet<>(
             Arrays.asList("i.redd.it", "v.redd.it", "preview.redd.it", "external-preview.redd.it"));
 
-    /** Whether an image exists at a URL. The caller reports a failure before throwing it. */
+    /**
+     * Whether an image exists at a URL. The probe reports a failure before throwing it, and throws to end a search that
+     * takes too long.
+     */
     public interface Probe {
         boolean exists(String url) throws IOException;
     }
@@ -204,12 +203,11 @@ public final class GalleryRepair {
                 .put("id", id);
     }
 
-    /** Finds images by trying each extension, the last one that worked first, within {@link #MAX_PROBES}. */
+    /** Finds images by trying each extension, the last one that worked first. */
     private static final class Prober {
         private final Probe probe;
         private String last;
-        private int probes;
-        private boolean offline;
+        private boolean failed;
 
         Prober(Probe probe) {
             this.probe = probe;
@@ -220,16 +218,15 @@ public final class GalleryRepair {
             if (last != null) order.add(last);
             for (String extension : EXTENSIONS) if (!extension.equals(last)) order.add(extension);
             for (String extension : order) {
-                if (offline || probes >= MAX_PROBES) return null;
-                probes++;
+                if (failed) return null;
                 try {
                     if (probe.exists(imageUrl(id, extension))) {
                         last = extension;
                         return extension;
                     }
                 } catch (IOException error) {
-                    // Without a network the other images won't be found either; the probe reported it.
-                    offline = true;
+                    // Without a network or time the other images won't be found either; the probe reported it.
+                    failed = true;
                 }
             }
             return null;

@@ -196,19 +196,6 @@ public class GalleryRepairTest {
         assertEquals(Arrays.asList("a"), items(post));
     }
 
-    @Test
-    public void capsTheLookupsPerGallery() throws JSONException {
-        StringBuilder media = new StringBuilder("\"a\":" + VALID);
-        List<String> ids = new ArrayList<>(Arrays.asList("a"));
-        for (int i = 0; i < 20; i++) {
-            media.append(",\"f").append(i).append("\":").append(FAILED);
-            ids.add("f" + i);
-        }
-        FakeProbe probe = new FakeProbe();
-        GalleryRepair.repair(gallery(media.toString(), ids.toArray(new String[0])), probe);
-        assertEquals(GalleryRepair.MAX_PROBES, probe.asked.size());
-    }
-
     /**
      * Rewritten from Morphe rif's seesAnImageInASourceOrASizedPreview, which counted an entry with only a sized
      * preview as shown: rif's gallery adapter reads the entry's source, so such an entry crashed it.
