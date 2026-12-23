@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 package app.edbfi.patches.syncforreddit.misc.fixmedialinks
 
+import app.edbfi.patches.shared.localRegisters
 import app.edbfi.patches.syncforreddit.SYNC_FOR_REDDIT
 import app.edbfi.patches.syncforreddit.misc.extension.EXTENSION
 import app.edbfi.patches.syncforreddit.misc.extension.extensionPatch
@@ -27,7 +28,7 @@ val fixMediaLinksPatch =
 
         execute {
             val router = LinkRouterFingerprint.matchSingle().method
-            val locals = (router.implementation?.registerCount ?: 0) - router.parameters.sumOf { if (it.type == "J" || it.type == "D") 2 else 1 }
+            val locals = router.localRegisters()
             if (locals < 1) throw PatchException("The link router has no local register")
             // The URL is p3, which may be above v15. Its order beside Fix /s/ links' hook doesn't matter: a share
             // link's path is never one this unwraps.

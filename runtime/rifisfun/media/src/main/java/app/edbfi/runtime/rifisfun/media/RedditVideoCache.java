@@ -4,7 +4,7 @@ package app.edbfi.runtime.rifisfun.media;
 import android.os.Handler;
 import android.os.Looper;
 import android.util.Log;
-import app.edbfi.behaviour.reddit.media.RedditVideos;
+import app.edbfi.behaviour.rifisfun.media.RedditVideos;
 import app.edbfi.runtime.net.http.Http;
 import com.andrewshu.android.reddit.things.objects.ThreadMediaRedditVideo;
 import com.bluelinelabs.logansquare.LoganSquare;
@@ -27,7 +27,7 @@ import java.util.concurrent.TimeUnit;
 
 /**
  * Answers rif's Reddit video cache for videos its API can't describe. {@code
- * app.edbfi.behaviour.reddit.media.RedditVideos} holds the rules.
+ * app.edbfi.behaviour.rifisfun.media.RedditVideos} holds the rules.
  *
  * <p>rif plays a Reddit video from the metadata Reddit's API gives for its post, which no video embedded in a comment
  * has. The cache answers such a video with metadata naming its playlists. Before rif's player first sets up such a

@@ -8,7 +8,7 @@ import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
-import app.edbfi.behaviour.imgur.api.ImgurCache;
+import app.edbfi.behaviour.syncforreddit.network.ImgurCache;
 import app.edbfi.runtime.net.http.Http;
 import com.android.volley.NetworkResponse;
 import com.android.volley.Request;

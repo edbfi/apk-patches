@@ -18,8 +18,7 @@ val fixTenorPatch =
         dependsOn(imageClientHookPatch)
 
         execute {
-            TenorPreviewFingerprint.matchSingle()
-            WebsitePreviewUrlFingerprint.matchSingle()
+            tenorPreviewFingerprints.forEach { it.matchSingle() }
             enableInExtension("Tenor")
         }
     }

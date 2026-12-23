@@ -1,0 +1,83 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+package app.edbfi.runtime.rifisfun.api;
+
+import static org.junit.Assert.assertEquals;
+
+import androidx.core.util.c;
+import app.edbfi.behaviour.reddit.api.MoreComments.Wanted;
+import app.edbfi.runtime.net.http.Http;
+import java.io.ByteArrayInputStream;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import org.json.JSONArray;
+import org.json.JSONException;
+import org.json.JSONObject;
+import org.junit.Test;
+
+public class CommentRequestTest {
+    private static final String ORIGIN = "https://oauth.reddit.com";
+
+    private static c pair(String key, String value) {
+        c pair = new c();
+        pair.a = key;
+        pair.b = value;
+        return pair;
+    }
+
+    private static Wanted wanted(String children) {
+        return CommentRequest.wanted(Arrays.asList(pair("link_id", "t3_1xsg0uh"), pair("id", "t1_19sfzx2qaf8ww"),
+                pair("api_type", "json"), pair("r", "AskReddit"), pair("children", children), pair("sort", "confidence")));
+    }
+
+    private static JSONObject comment(String id, String parent, JSONObject... replies) throws JSONException {
+        JSONObject data = new JSONObject().put("id", id).put("name", "t1_" + id).put("parent_id", parent)
+                .put("link_id", "t3_1xsg0uh").put("body", "comment " + id);
+        if (replies.length == 0) {
+            data.put("replies", "");
+        } else {
+            JSONArray children = new JSONArray();
+            for (JSONObject reply : replies) children.put(reply);
+            data.put("replies", new JSONObject().put("kind", "Listing")
+                    .put("data", new JSONObject().put("children", children)));
+        }
+        return new JSONObject().put("kind", "t1").put("data", data);
+    }
+
+    private static InputStream page(JSONObject... comments) throws JSONException {
+        JSONArray children = new JSONArray();
+        for (JSONObject comment : comments) children.put(comment);
+        JSONArray page = new JSONArray().put(new JSONObject().put("kind", "Listing"))
+                .put(new JSONObject().put("kind", "Listing").put("data", new JSONObject().put("children", children)));
+        return new ByteArrayInputStream(page.toString().getBytes(StandardCharsets.UTF_8));
+    }
+
+    private static List<String> rows(JSONArray things) throws JSONException {
+        List<String> rows = new ArrayList<>();
+        for (int i = 0; i < things.length(); i++) {
+            JSONObject data = things.getJSONObject(i).getJSONObject("data");
+            assertEquals("", data.get("replies"));
+            rows.add(data.getString("id") + " under " + data.getString("parent_id"));
+        }
+        return rows;
+    }
+
+    @Test
+    public void sendsTheAppsRequestAsAGetOfTheFirstCommentsPage() throws Exception {
+        Wanted wanted = wanted("19sfzx2qaf8ww,19sgymk4pl9ls");
+        assertEquals("https://oauth.reddit.com/comments/1xsg0uh/_/19sfzx2qaf8ww.json?limit=50&sort=confidence",
+                CommentRequest.firstPage(ORIGIN, wanted));
+    }
+
+    @Test
+    public void answersOneCommentFromTheAppsOwnReplyAlone() throws Exception {
+        InputStream body = CommentRequest.answer(page(comment("a", "t1_p", comment("a1", "t1_a"))),
+                wanted("a"), ORIGIN, "token", "rif", () -> false);
+
+        JSONObject answer = new JSONObject(new String(Http.read(body, Integer.MAX_VALUE), StandardCharsets.UTF_8));
+        assertEquals(Arrays.asList("a under t1_p", "a1 under t1_a"),
+                rows(answer.getJSONObject("json").getJSONObject("data").getJSONArray("things")));
+    }
+}

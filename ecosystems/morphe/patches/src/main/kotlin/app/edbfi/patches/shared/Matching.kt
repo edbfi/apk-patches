@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 package app.edbfi.patches.shared
 
+import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.util.numberOfParameterRegisters
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
@@ -10,6 +12,12 @@ import com.android.tools.smali.dexlib2.iface.reference.MethodReference
  * method's flags, so a fingerprint that needs only some of them checks them with this in its `custom` condition.
  */
 internal fun Method.hasFlags(vararg flags: AccessFlags): Boolean = flags.all { it.isSet(accessFlags) }
+
+/** Registers before p0. The patcher counts the receiver and both halves of long and double parameters. */
+internal fun Method.localRegisters(): Int {
+    val registers = implementation?.registerCount ?: throw PatchException("$definingClass->$name has no implementation")
+    return registers - numberOfParameterRegisters
+}
 
 /** Whether [reference] names [method]: same class, name, parameter types and return type. */
 internal fun isCallTo(

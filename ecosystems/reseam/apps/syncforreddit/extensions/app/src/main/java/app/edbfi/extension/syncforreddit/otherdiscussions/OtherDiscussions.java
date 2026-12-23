@@ -7,7 +7,7 @@ import app.reseam.runtime.Export;
 
 /**
  * Turns Sync's "Other discussions" listing into a Reddit search for the link.
- * {@code app.edbfi.behaviour.reddit.api.OtherDiscussions} holds the rule.
+ * {@code app.edbfi.behaviour.syncforreddit.network.OtherDiscussions} holds the rule.
  */
 public final class OtherDiscussions {
     private static final String TAG = "edbfi";
@@ -21,7 +21,7 @@ public final class OtherDiscussions {
     @Export
     public static String asSearch(String key) {
         try {
-            return app.edbfi.behaviour.reddit.api.OtherDiscussions.asSearch(key);
+            return app.edbfi.behaviour.syncforreddit.network.OtherDiscussions.asSearch(key);
         } catch (RuntimeException error) {
             Log.w(TAG, "Fix Other discussions failed", error);
             return key;

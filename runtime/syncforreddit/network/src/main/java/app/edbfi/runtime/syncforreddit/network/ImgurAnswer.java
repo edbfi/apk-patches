@@ -3,8 +3,8 @@ package app.edbfi.runtime.syncforreddit.network;
 
 import android.util.Log;
 import app.edbfi.behaviour.imgur.api.ImgurAlbums;
-import app.edbfi.behaviour.imgur.api.ImgurCache;
 import app.edbfi.behaviour.imgur.api.ImgurLinks;
+import app.edbfi.behaviour.syncforreddit.network.ImgurCache;
 import app.edbfi.runtime.net.http.Http;
 import com.android.volley.NetworkResponse;
 import com.android.volley.Request;

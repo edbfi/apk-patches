@@ -7,7 +7,7 @@ import app.reseam.runtime.Export;
 
 /**
  * Shows markdown links that Reddit leaves as text as the links they were written as.
- * {@code app.edbfi.behaviour.reddit.links.MarkdownLinks} holds the rules.
+ * {@code app.edbfi.behaviour.rifisfun.links.MarkdownLinks} holds the rules.
  */
 public final class MarkdownLinks {
     private static final String TAG = "edbfi";
@@ -18,7 +18,7 @@ public final class MarkdownLinks {
     @Export
     public static String fix(String html) {
         try {
-            return app.edbfi.behaviour.reddit.links.MarkdownLinks.fix(html);
+            return app.edbfi.behaviour.rifisfun.links.MarkdownLinks.fix(html);
         } catch (RuntimeException error) {
             Log.w(TAG, "Fix markdown links failed", error);
             return html;

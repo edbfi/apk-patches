@@ -2,12 +2,14 @@
 package app.edbfi.patches.syncforreddit.media.imgur
 
 import app.edbfi.behaviour.imgur.options.ImgurOptions
+import app.edbfi.behaviour.syncforreddit.media.MediaLiteral
 import app.edbfi.extension.syncforreddit.imgur.bindings.Imgur
 import app.edbfi.patches.syncforreddit.ImageClientPart
 import app.edbfi.patches.syncforreddit.SyncPatchStrings
 import app.edbfi.patches.syncforreddit.addToImageClient
 import app.edbfi.patches.syncforreddit.answerRequests
 import app.edbfi.patches.syncforreddit.imageClient
+import app.edbfi.patches.syncforreddit.media.mediaMethods
 import app.edbfi.patches.syncforreddit.media.thumbnails.postThumbnail
 import app.edbfi.patches.syncforreddit.performRequest
 import app.edbfi.patches.syncforreddit.syncForReddit
@@ -19,24 +21,7 @@ import app.reseam.patch.klass
 import app.reseam.patch.method
 import app.reseam.patch.patch
 
-/**
- * Sync's Imgur requests and the URL each holds: album and single image through the mirror, the upload, the upload switch
- * it checks first, and album previews in comments and posts through its image server. Each must still hold the URL the
- * extension answers.
- */
-private val imgurRequests = mapOf(
-    "ExternalGallery.java" to "https://images.syncforreddit.com/a/",
-    "SingleImage.java" to "https://images.syncforreddit.com/image/",
-    "UploadImgurRequest.java" to "https://imgur-apiv3.p.rapidapi.com/3/image",
-    "CheckUploadStatusRequest.java" to
-        "https://raw.githubusercontent.com/laurencedawson/reddit-sync-development/master/api/upload.json",
-    "SpannableTextViewStringBuilder.java" to "https://ap.syncforreddit.com/image?url=imgur-album-",
-).map { (source, url) ->
-    method("Sync Imgur request to $url") {
-        strings(url)
-        custom { classDef.sourceFile == source }
-    }
-}
+private val imgurRequests = mediaMethods(MediaLiteral.IMGUR)
 
 // Cuts one path segment of an Imgur link down to the ID; it logs "Error: " if that fails.
 private val imgurId = method("Stock Imgur ID cleanup") {

@@ -4,7 +4,6 @@ package app.edbfi.patches.rifisfun.misc.requesthook
 import app.edbfi.patches.rifisfun.misc.extension.EXTENSION
 import app.edbfi.patches.rifisfun.misc.extension.extensionPatch
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.patch.PatchException
@@ -12,22 +11,20 @@ import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.getReference
 import app.morphe.patcher.util.matchSingle
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
+import app.morphe.patcher.util.registersUsed
 import app.morphe.patcher.util.smali.ExternalLabel
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.BuilderInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
-import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
-import com.android.tools.smali.dexlib2.iface.instruction.ThreeRegisterInstruction
-import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
 private const val HOOK = "$EXTENSION/RequestHook;"
 
 /**
- * Routes the Reddit request engine through the extension's `RequestHook`, which changes nothing until a feature turns
- * a handler on. Three calls go into the engine's send method: with the URL (and the token and form) just before it
+ * Routes the Reddit request engine through the extension's `RequestHook`, which only rewrites requests for enabled
+ * features. Three calls go into the engine's send method: with the URL (and the token and form) just before it
  * builds the request, where it adds the form, and with the reply's body before it parses it. The form is read only for
  * the engine's form subclasses (POST, PUT); other requests pass none. The extension also asks the engine whether the app
  * cancelled its task.
@@ -66,8 +63,8 @@ internal val requestHookPatch =
             val scratch = send.implementation!!.registerCount - 2
             val used = setOf(engineRegister, url, token, stream)
             if (scratch in used || (used + scratch).any { it > 15 }) throw PatchException("The engine's send method has no free low register")
-            val touches = send.instructions.withIndex().filter { (index, instruction) -> index > urlString && scratch in instruction.registers() }
-            if (touches.isNotEmpty()) throw PatchException("v$scratch is in use after the request URL, at ${touches.first().index}")
+            val touch = send.instructions.withIndex().firstOrNull { (index, instruction) -> index > urlString && instruction.touches(scratch) }
+            if (touch != null) throw PatchException("v$scratch is in use after the request URL, at ${touch.index}")
             // Inserting before an instruction a branch lands on would leave the branch skipping the hook.
             for (index in listOf(urlString + 2, addForm, parse)) {
                 if (send.getInstruction<BuilderInstruction>(index).location.labels.isNotEmpty()) {
@@ -100,7 +97,7 @@ internal val requestHookPatch =
                     move-result-object v$stream
                 """,
             )
-            send.addInstructionsWithLabels(
+            send.addInstructions(
                 addForm,
                 """
                     invoke-static { }, $HOOK->sendsForm()Z
@@ -109,7 +106,7 @@ internal val requestHookPatch =
                 """,
                 ExternalLabel("skip_form", afterForm),
             )
-            send.addInstructionsWithLabels(
+            send.addInstructions(
                 urlString + 2,
                 """
                     $readForm
@@ -171,17 +168,11 @@ private fun Instruction.engineCall(
     return reference.definingClass == engine && reference.parameterTypes.map { it.toString() }.parameters()
 }
 
-/** Every register the instruction names, both halves of a wide value included. */
-private fun Instruction.registers(): Set<Int> {
-    val named =
-        when (this) {
-            is FiveRegisterInstruction -> listOf(registerC, registerD, registerE, registerF, registerG).take(registerCount)
-            is RegisterRangeInstruction -> (startRegister until startRegister + registerCount).toList()
-            is ThreeRegisterInstruction -> listOf(registerA, registerB, registerC)
-            is TwoRegisterInstruction -> listOf(registerA, registerB)
-            is OneRegisterInstruction -> listOf(registerA)
-            else -> emptyList()
-        }
-    val wide = listOf("WIDE", "LONG", "DOUBLE").any { it in opcode.name }
-    return (if (wide) named.flatMap { listOf(it, it + 1) } else named).toSet()
+/** The patcher lists explicit operands. Conservatively allow for either half of a wide value. */
+private fun Instruction.touches(register: Int): Boolean {
+    val named = registersUsed
+    if (register in named) return true
+    if (register - 1 !in named) return false
+    // dexlib's name field is the smali mnemonic, for example "move-wide".
+    return "wide" in opcode.name || "long" in opcode.name || "double" in opcode.name
 }

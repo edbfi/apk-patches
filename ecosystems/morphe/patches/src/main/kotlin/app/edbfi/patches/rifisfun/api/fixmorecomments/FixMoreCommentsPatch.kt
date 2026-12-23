@@ -10,6 +10,7 @@ import app.morphe.patcher.patch.classDefByOrNull
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.getReference
 import app.morphe.patcher.util.matchSingle
+import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 
@@ -37,6 +38,14 @@ val fixMoreCommentsPatch =
  * `MoreCommentsResponse` (a kept JSON model).
  */
 private fun checkMoreCommentsRequest() {
+    // CommentRequest reads the two public fields of rif's R8-renamed AndroidX Pair through a compile-only stub.
+    val pair = classDefByOrNull("Landroidx/core/util/c;") ?: throw PatchException("Missing rif form pair")
+    for (name in listOf("a", "b")) {
+        val field = pair.instanceFields.singleOrNull { it.name == name }
+        if (field?.type != "Ljava/lang/Object;" || !AccessFlags.PUBLIC.isSet(field.accessFlags)) {
+            throw PatchException("Expected public Object $name on rif's form pair")
+        }
+    }
     val form = MoreCommentsFormFingerprint.matchSingle().originalMethod
     val loader = classDefByOrNull(form.definingClass) ?: throw PatchException("No class ${form.definingClass}")
     val methods = loader.methods.mapNotNull { it.implementation?.instructions }
