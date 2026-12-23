@@ -2,12 +2,13 @@
 package app.edbfi.runtime.rifisfun.api;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 
 import androidx.core.util.c;
 import app.edbfi.behaviour.reddit.api.MoreComments.Canceled;
-import app.edbfi.behaviour.reddit.api.MoreComments.Wanted;
 import app.edbfi.runtime.net.http.Http;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
@@ -33,9 +34,12 @@ public class CommentRequestTest {
         return pair;
     }
 
-    private static Wanted wanted(String children) {
-        return CommentRequest.wanted(Arrays.asList(pair("link_id", "t3_1xsg0uh"), pair("id", "t1_19sfzx2qaf8ww"),
-                pair("api_type", "json"), pair("r", "AskReddit"), pair("children", children), pair("sort", "confidence")));
+    private static CommentRequest request(String children) {
+        CommentRequest request = new CommentRequest(Arrays.asList(pair("link_id", "t3_1xsg0uh"),
+                pair("id", "t1_19sfzx2qaf8ww"), pair("api_type", "json"), pair("r", "AskReddit"),
+                pair("children", children), pair("sort", "confidence")));
+        request.sending("token", ORIGIN);
+        return request;
     }
 
     private static JSONObject comment(String id, String parent, JSONObject... replies) throws JSONException {
@@ -72,15 +76,28 @@ public class CommentRequestTest {
 
     @Test
     public void sendsTheAppsRequestAsAGetOfTheFirstCommentsPage() throws Exception {
-        Wanted wanted = wanted("19sfzx2qaf8ww,19sgymk4pl9ls");
+        CommentRequest request = request("19sfzx2qaf8ww,19sgymk4pl9ls");
         assertEquals("https://oauth.reddit.com/comments/1xsg0uh/_/19sfzx2qaf8ww.json?limit=50&sort=confidence",
-                CommentRequest.firstPage(ORIGIN, wanted));
+                request.firstPage(ORIGIN));
+        assertNull(request.form());
+    }
+
+    @Test
+    public void leavesAnUnexpectedFormToRif() throws Exception {
+        List<List<?>> forms = Arrays.asList(Arrays.asList("Pair{link_id t3_abc}", "Pair{children a}"),
+                Arrays.asList(pair("link_id", "t3_abc"), pair("children", "")));
+        for (List<?> form : forms) {
+            CommentRequest request = new CommentRequest(form);
+            assertSame(form, request.form());
+            InputStream body = page();
+            assertSame(body, request.answer(body, "rif", () -> false));
+        }
     }
 
     @Test
     public void reportsCancellationAsAnIoFailure() {
         IOException error = assertThrows(IOException.class, () ->
-                CommentRequest.answer(page(), wanted("a"), ORIGIN, null, "rif", () -> true));
+                request("a").answer(page(), "rif", () -> true));
         assertTrue(error.getCause() instanceof CancellationException);
     }
 
@@ -101,7 +118,7 @@ public class CommentRequestTest {
         };
         try {
             IOException error = assertThrows(IOException.class, () ->
-                    CommentRequest.answer(page(), wanted("a"), ORIGIN, null, "rif", interruptFromWorker));
+                    request("a").answer(page(), "rif", interruptFromWorker));
             assertTrue(error.getCause() instanceof InterruptedException);
             assertTrue(caller.isInterrupted());
         } finally {
@@ -112,8 +129,8 @@ public class CommentRequestTest {
 
     @Test
     public void answersOneCommentFromTheAppsOwnReplyAlone() throws Exception {
-        InputStream body = CommentRequest.answer(page(comment("a", "t1_p", comment("a1", "t1_a"))),
-                wanted("a"), ORIGIN, "token", "rif", () -> false);
+        InputStream body = request("a").answer(page(comment("a", "t1_p", comment("a1", "t1_a"))), "rif",
+                () -> false);
 
         JSONObject answer = new JSONObject(new String(Http.read(body, Integer.MAX_VALUE), StandardCharsets.UTF_8));
         assertEquals(Arrays.asList("a under t1_p", "a1 under t1_a"),

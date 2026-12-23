@@ -1,38 +1,38 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 package app.edbfi.extension.rifisfun;
 
-import app.edbfi.behaviour.reddit.api.AppToken;
-import app.edbfi.behaviour.reddit.api.MoreComments.Wanted;
+import android.net.Uri;
 import app.edbfi.runtime.rifisfun.api.CommentRequest;
-import java.net.URI;
-import java.net.URISyntaxException;
-import java.util.Arrays;
+import java.io.IOException;
+import java.io.InputStream;
+import java.util.List;
 
-/** Answers rif's refused {@code /api/morechildren} requests from comment pages. */
+/** Called by rif's more-comments loader, which keeps its {@link CommentRequest} in a field the patch adds. */
 public final class MoreComments {
     private MoreComments() {}
 
-    /** Turned on by the "Fix load more comments" patch. */
-    public static boolean isEnabled() {
-        return false;
+    public static Object request(List<?> form) {
+        return new CommentRequest(form);
     }
 
-    static RequestHook.Rewrite rewrite(Object engine, String url, String token, Object[] form) {
-        if (form == null || url == null || !url.contains("/api/morechildren")) return null;
-        URI uri;
-        try {
-            uri = new URI(url);
-        } catch (URISyntaxException error) {
-            return null;
-        }
-        if (!"https".equalsIgnoreCase(uri.getScheme())
-                || !app.edbfi.behaviour.reddit.api.MoreComments.isEndpoint(uri.getPath())
-                || !AppToken.usesAppToken(uri.getScheme(), uri.getHost(), uri.getPath())) return null;
-        Wanted wanted = CommentRequest.wanted(Arrays.asList(form));
-        if (wanted == null) return null;
-        String origin = uri.getScheme() + "://" + uri.getHost();
-        return new RequestHook.Rewrite(CommentRequest.firstPage(origin, wanted), false,
-                body -> CommentRequest.answer(body, wanted, origin, token, App.redditUserAgent(),
-                        () -> RequestHook.isCancelled(engine)));
+    public static Uri uri(Object request, Uri endpoint) {
+        return ((CommentRequest) request).uri(endpoint);
+    }
+
+    public static List<?> form(Object request) {
+        return ((CommentRequest) request).form();
+    }
+
+    public static void sending(Object request, String token, Uri uri) {
+        ((CommentRequest) request).sending(token, uri);
+    }
+
+    public static InputStream answer(Object request, Object loader, InputStream body) throws IOException {
+        return ((CommentRequest) request).answer(body, App.redditUserAgent(), () -> isLoadCanceled(loader));
+    }
+
+    /** The patch makes this call rif's renamed AsyncTaskLoader.isLoadInBackgroundCanceled(). */
+    static boolean isLoadCanceled(Object loader) {
+        return false;
     }
 }

@@ -5,7 +5,6 @@ import app.edbfi.behaviour.imgur.options.ImgurOptions
 import app.edbfi.patches.rifisfun.RIF_IS_FUN
 import app.edbfi.patches.rifisfun.misc.extension.EXTENSION
 import app.edbfi.patches.rifisfun.misc.extension.extensionPatch
-import app.edbfi.patches.rifisfun.misc.requesthook.SendFingerprint
 import app.edbfi.patches.shared.returnEarlyEdit
 import app.edbfi.patches.shared.string
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions

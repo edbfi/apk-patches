@@ -37,6 +37,18 @@ internal object ProxyAlbumUrlFingerprint : Fingerprint(
     strings = listOf("api", "imgur", "3", "gallery", "album"),
 )
 
+/**
+ * The send method of the app's Reddit request engine, which every Reddit API request runs through: it moves Reddit URLs
+ * to oauth.reddit.com when it adds a token, builds the OkHttp request, sends it and parses the reply. R8 renamed the
+ * engine and its methods.
+ */
+internal object SendFingerprint : Fingerprint(
+    returnType = "Ljava/lang/Object;",
+    parameters = listOf(),
+    strings = listOf("oauth.reddit.com", "https"),
+    custom = { method, _ -> method.hasFlags(AccessFlags.PRIVATE) },
+)
+
 /** The request engine's background method, which every request task runs: it calls the engine's send method. */
 internal class BackgroundFingerprint(
     engine: String,

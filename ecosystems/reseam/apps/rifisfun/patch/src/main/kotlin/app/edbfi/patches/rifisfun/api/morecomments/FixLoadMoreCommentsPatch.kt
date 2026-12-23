@@ -77,19 +77,10 @@ private val parseReply = method("Parse more comments reply") {
     inClass(moreCommentsLoader)
     params(INPUT_STREAM)
     returns("java.util.List")
+    calls { owner("com.andrewshu.android.reddit.comments.more.MoreCommentsResponseJsonData") }
 }
 
-private val replyBody = parseReply.points("more comments reply body") {
-    invokeStatic {
-        owner("com.andrewshu.android.reddit.things.postresponse.RedditPostResponseHelper")
-        params(INPUT_STREAM, "java.lang.Class")
-    }
-    argument(1) { type("Lcom/andrewshu/android/reddit/comments/more/MoreCommentsResponse;") }
-}.single().captureArgumentAs("body", 0)
-
-private const val WANTED = "edbfiMoreCommentsWanted"
-private const val TOKEN = "edbfiMoreCommentsToken"
-private const val REQUEST_URI = "edbfiMoreCommentsUri"
+private const val REQUEST = "edbfiRequest"
 
 val fixLoadMoreComments = patch(RifPatchStrings.fixLoadMoreComments) {
     description(RifPatchStrings.fixLoadMoreCommentsDescription)
@@ -104,7 +95,7 @@ val fixLoadMoreComments = patch(RifPatchStrings.fixLoadMoreComments) {
             }
         }
         sendRequest.instruction
-        replyBody.instruction
+        parseReply.method
         requestHeaders.method
         loadCanceled.method
         userAgent.method
@@ -112,29 +103,22 @@ val fixLoadMoreComments = patch(RifPatchStrings.fixLoadMoreComments) {
         check(loader.method(requestHeaders.name, requestHeaders.proto) == null) {
             "rif's more comments loader already overrides its request headers"
         }
-        val fields = mapOf(WANTED to Type.Object, TOKEN to Type.String, REQUEST_URI to "Landroid/net/Uri;")
-        check(fields.keys.all { loader.field(it) == null }) { "rif more comments loader fields already exist" }
-        val flags = (AccessFlags.PRIVATE or AccessFlags.SYNTHETIC).toUInt()
-        fields.forEach { (name, type) -> loader.addField(NewField(name, type, flags, null)) }
-        val wantedField = field(moreCommentsLoader.descriptor, WANTED, Type.Object)
-        val tokenField = field(moreCommentsLoader.descriptor, TOKEN, Type.String)
-        val uriField = field(moreCommentsLoader.descriptor, REQUEST_URI, "Landroid/net/Uri;")
+        check(loader.field(REQUEST) == null) { "rif's more comments loader already has a field $REQUEST" }
+        loader.addField(NewField(REQUEST, Type.Object, (AccessFlags.PRIVATE or AccessFlags.SYNTHETIC).toUInt(), null))
+        val requestField = field(moreCommentsLoader.descriptor, REQUEST, Type.Object)
 
-        // The loader asks for the first wanted comment's page with a GET, without the form. Its constructor runs this
-        // before its superclass's, so the request is read here and kept on the loader once it exists.
-        val wanted = requestConstructor.reserveLocal("wanted", Type.Object)
+        // The loader's constructor runs this before its superclass's, so the request is kept on the loader once it
+        // exists.
+        val request = requestConstructor.reserveLocal("request", Type.Object)
         sendRequest.before {
-            local(wanted).assign(MoreCommentsLoader.wanted(capture("form")))
-            whenNotNull(local(wanted)) {
-                capture("endpoint").assign(MoreCommentsLoader.pageUri(capture("endpoint"), local(wanted)))
-                capture("form").assign(nullObject)
-            }
+            local(request).assign(MoreCommentsLoader.request(capture("form")))
+            capture("endpoint").assign(MoreCommentsLoader.uri(local(request), capture("endpoint")))
+            capture("form").assign(MoreCommentsLoader.form(local(request)))
         }
-        sendRequest.after { thisObject.set(wantedField, local(wanted)) }
+        sendRequest.after { thisObject.set(requestField, local(request)) }
         // rif's engine calls this for every request it builds, retries included, with the token it sends and where.
         moreCommentsLoader.addMethod(requestHeaders.name, requestHeaders.proto, accessFlags = AccessFlags.PROTECTED) {
-            thisObject.set(tokenField, param(2))
-            thisObject.set(uriField, param(3))
+            MoreCommentsLoader.sending(thisObject.field(requestField), param(2), param(3))
             thisObject.callSuper(requestLoader.descriptor, requestHeaders.name, requestHeaders.proto,
                 param(0), param(1), param(2), param(3))
             returnVoid()
@@ -142,9 +126,8 @@ val fixLoadMoreComments = patch(RifPatchStrings.fixLoadMoreComments) {
         MoreCommentsLoader.isLoadCanceled.implement {
             returnValue(param(0).cast(asyncLoader.descriptor).call(loadCanceled))
         }
-        replyBody.before {
-            capture("body").assign(MoreCommentsLoader.answer(capture("body"), thisObject, thisObject.field(wantedField),
-                thisObject.field(tokenField), thisObject.field(uriField), call(userAgent)))
+        parseReply.before {
+            param(0).assign(MoreCommentsLoader.answer(thisObject.field(requestField), thisObject, param(0), call(userAgent)))
         }
     }
 }

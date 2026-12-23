@@ -2,7 +2,6 @@
 package app.edbfi.behaviour.reddit.api;
 
 import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
@@ -548,15 +547,6 @@ public class MoreCommentsTest {
                 MoreComments.pageUrl("https://oauth.reddit.com", flags, "post", "abc", false, null));
         assertEquals("https://oauth.reddit.com/comments/post/_/p.json?always_show_media=1&profile_img=true&limit=500"
                 + "&sort=top", MoreComments.pageUrl("https://oauth.reddit.com", flags, "post", "p", true, "top"));
-    }
-
-    @Test
-    public void knowsTheEndpointsPaths() {
-        assertTrue(MoreComments.isEndpoint("/api/morechildren"));
-        assertTrue(MoreComments.isEndpoint("/api/morechildren.json"));
-        assertFalse(MoreComments.isEndpoint("/api/morechildrenx"));
-        assertFalse(MoreComments.isEndpoint("/comments/abc.json"));
-        assertFalse(MoreComments.isEndpoint(null));
     }
 
     /** A transport that answers from {@link Pages} and records each URL. */
