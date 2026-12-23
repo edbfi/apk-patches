@@ -242,7 +242,7 @@ val goldenPlatinum = patch(RifPatchStrings.enableGoldenPlatinum) {
 private fun PatchRuntime.editSettings(): () -> Unit {
     val checkbox = SETTINGS + "CheckIfEnabledCheckBoxPreference"
     val requiresAds = resources.names("string").mapNotNull { name ->
-        resources.getString(name)?.takeIf { ProTexts.requiresAds(it) }?.let { name to it }
+        resources.getString(name)?.let(ProTexts::withoutRequiresAds)?.let { name to it }
     }
     check(requiresAds.size == 7) { "Expected 7 settings that say they need ads on, found ${requiresAds.size}" }
     listOf("pref_ads_enabled", "pref_ads_enabled_summary").forEach { checkNotNull(resources.getString(it)) { "No string $it" } }
@@ -271,7 +271,7 @@ private fun PatchRuntime.editSettings(): () -> Unit {
     return {
         check(resources.setString("pref_ads_enabled", ProTexts.ADS_TITLE))
         check(resources.setString("pref_ads_enabled_summary", ProTexts.ADS_SUMMARY))
-        requiresAds.forEach { (name, text) -> check(resources.setString(name, ProTexts.withoutRequiresAds(text))) }
+        requiresAds.forEach { (name, text) -> check(resources.setString(name, text)) }
         stockPreferenceScreen("general_preferences").use { general ->
             general.requirePreference("MODERATOR_ENABLED", checkbox).removeAttribute("android:dependency")
         }

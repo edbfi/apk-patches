@@ -11,13 +11,9 @@ public final class ProTexts {
 
     private static final String REQUIRES_ADS = "Requires ads enabled";
 
-    /** Whether a setting's summary starts by saying that it needs ads on. */
-    public static boolean requiresAds(String summary) {
-        return summary.startsWith(REQUIRES_ADS);
-    }
-
-    /** Such a summary without that. */
+    /** A pro setting's summary without its "Requires ads enabled", or null for one that doesn't start so. */
     public static String withoutRequiresAds(String summary) {
+        if (!summary.startsWith(REQUIRES_ADS)) return null;
         String rest = summary.substring(REQUIRES_ADS.length());
         return (rest.startsWith(".") ? rest.substring(1) : rest).trim();
     }

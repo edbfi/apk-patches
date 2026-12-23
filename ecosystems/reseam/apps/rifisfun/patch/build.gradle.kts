@@ -13,7 +13,7 @@ tasks.processResources {
 dependencies {
     compileOnly(project(":shared:xml:patch"))
     testImplementation(project(":shared:xml:patch"))
-    add("testImplementation", libs.junit)
+    testImplementation(libs.junit)
 }
 
 // Patch-time Java from behaviour/patch/, which Morphe's patches compile too. The JUnit 4 tests of what the Sync module
@@ -24,4 +24,4 @@ for (leaf in listOf("imgur/options", "reddit/oauth", "rifisfun/platinum", "rifis
     the<SourceSetContainer>().named("test") { java.srcDir(behaviour.resolve("src/test/java")) }
 }
 // The XML the tests read.
-the<SourceSetContainer>().named("test") { java.srcDir(rootDir.resolve("../../behaviour/patch/xml/nodes/src/test/java")) }
+the<SourceSetContainer>().named("test") { for (set in listOf("main", "test")) java.srcDir(rootDir.resolve("../../behaviour/patch/xml/dom/src/$set/java")) }

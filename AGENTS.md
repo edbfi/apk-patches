@@ -64,9 +64,9 @@ Share pure Java and JUnit 4 tests in `behaviour/{app,patch}/<domain>/<area>/`, a
 apps in `runtime/<domain>/<area>/`. When extracting either, move its tests unchanged and remove both editions'
 copies in the same PR. Both toolchains must run the tests.
 
-- `behaviour/patch/` holds what one edition could get wrong unnoticed: options, lists of places to change, texts and the
-  rules for XML files, over `XmlNode`, which each edition implements for its own XML. Matching and bytecode edits stay in
-  the editions, with any literal whose mistake already fails the patch.
+- `behaviour/patch/` holds what one edition could get wrong unnoticed: options, long lists of places to change, texts
+  and the rules for XML files, over `XmlNode`, which wraps each edition's own XML. Matching and bytecode edits stay in the
+  editions, with any literal whose mistake already fails the patch.
 - Behaviour uses Java types, `org.json` and already parsed DOM nodes. Only tests may parse XML with
   `javax.xml.parsers`.
 - Runtime may use Android, compile-only OkHttp and app classes from `runtime/stubs/<app>/`, one stub set per app.

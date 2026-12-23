@@ -133,7 +133,7 @@ val enableGoldenPlatinumPatch =
                 // Check every file before changing any.
                 val title = strings.named("string", "pref_ads_enabled")
                 val summary = strings.named("string", "pref_ads_enabled_summary")
-                val requiresAds = strings.elements("string").filter { ProTexts.requiresAds(it.textContent) }
+                val requiresAds = strings.elements("string").mapNotNull { text -> ProTexts.withoutRequiresAds(text.textContent)?.let { text to it } }
                 if (requiresAds.size != 7) throw PatchException("Expected 7 settings that say they need ads on, found ${requiresAds.size}")
                 val moderator = general.preference("MODERATOR_ENABLED")
                 if (moderator.getAttribute("android:dependency") != "ADS_ENABLED") throw PatchException("MODERATOR_ENABLED no longer depends on ADS_ENABLED")
@@ -156,7 +156,7 @@ val enableGoldenPlatinumPatch =
 
                 title.textContent = ProTexts.ADS_TITLE
                 summary.textContent = ProTexts.ADS_SUMMARY
-                requiresAds.forEach { it.textContent = ProTexts.withoutRequiresAds(it.textContent) }
+                requiresAds.forEach { (text, rest) -> text.textContent = rest }
                 moderator.removeAttribute("android:dependency")
                 about.hide(upgrade)
                 synccit.forEach { history.hide(it) }

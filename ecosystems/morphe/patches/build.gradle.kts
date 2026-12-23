@@ -41,6 +41,7 @@ for (leaf in listOf(
     "rifisfun/typedtext",
     "syncforreddit/media",
     "syncforreddit/ultra",
+    "xml/dom",
     "xml/nodes",
 )) {
     val behaviour = rootDir.resolve("../../behaviour/patch/$leaf")

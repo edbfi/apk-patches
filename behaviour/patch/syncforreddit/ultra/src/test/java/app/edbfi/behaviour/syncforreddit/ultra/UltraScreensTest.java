@@ -5,7 +5,7 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 
-import app.edbfi.behaviour.xml.nodes.DomNode;
+import app.edbfi.behaviour.xml.dom.TestXml;
 import org.junit.Test;
 
 public class UltraScreensTest {
@@ -33,28 +33,28 @@ public class UltraScreensTest {
             + "<" + INFO + " app:categoryInfoTitle='Monthly and yearly subscriptions will automatically renew and can be cancelled any time.'/>"
             + "<" + INFO + " app:categoryInfoTitle='Cloud backups are available for the duration of your subscription and will be "
             + "automatically removed when your subscription expires. Backups can also be manually removed from the backups page of the "
-            + "settings.'/><" + INFO + "/></PreferenceCategory>");
+            + "settings.'/><" + INFO + " app:categoryInfoTitle=''/></PreferenceCategory>");
 
     private static final String SETTINGS = screen("<PreferenceCategory android:key='ultra_wrapper'><" + P + "custom.RootPreference "
             + "android:title='Sync Ultra' android:summary='Website previews, cloud backup, translation &amp; more'/></PreferenceCategory>");
 
     @Test
     public void removesCloudBackupAndRewordsWhatStaysOnTheDevice() throws Exception {
-        DomNode backup = DomNode.parse(BACKUP);
-        DomNode ultra = DomNode.parse(ULTRA);
-        DomNode settings = DomNode.parse(SETTINGS);
-        Runnable edit = UltraScreens.edit(backup, ultra, settings);
+        TestXml backup = new TestXml(BACKUP);
+        TestXml ultra = new TestXml(ULTRA);
+        TestXml settings = new TestXml(SETTINGS);
+        Runnable edit = UltraScreens.edit(backup.root(), ultra.root(), settings.root());
         assertUnchanged(backup, ultra, settings);
 
         edit.run();
-        assertEquals(DomNode.parse(screen(LOCAL_BACKUP)).toString(), backup.toString());
+        assertEquals(new TestXml(screen(LOCAL_BACKUP)).toString(), backup.toString());
         String colors = "Highlight users with colors saved on this device";
         String tags = "Add custom tags saved on this device";
-        assertEquals(DomNode.parse(screen("<PreferenceCategory android:key='ultra_cloud_section'>"
+        assertEquals(new TestXml(screen("<PreferenceCategory android:key='ultra_cloud_section'>"
                 + "<" + HEADER + " app:categoryTitle='On this device'/>" + row("ultra_paint", colors) + row("ultra_tag", tags)
                 + "</PreferenceCategory><PreferenceCategory android:key='ultra_perks'>" + row("ultra_disabled_paint", colors)
                 + row("ultra_disabled_tag", tags) + "</PreferenceCategory>")).toString(), ultra.toString());
-        assertEquals(DomNode.parse(SETTINGS.replace("Website previews, cloud backup, translation", "Translation")).toString(),
+        assertEquals(new TestXml(SETTINGS.replace("Website previews, cloud backup, translation", "Translation")).toString(),
                 settings.toString());
     }
 
@@ -85,7 +85,7 @@ public class UltraScreensTest {
         refuses(ULTRA, "<" + HEADER + " app:categoryTitle='Cloud services'/>", "<a><" + HEADER + " app:categoryTitle='Cloud services'/></a>");
         refuses(ULTRA, "can be cancelled any time", "can be cancelled");
         refuses(ULTRA, "<PreferenceCategory><", "<PreferenceCategory android:key='terms'><");
-        refuses(ULTRA, "<" + INFO + "/>", "");
+        refuses(ULTRA, "<" + INFO + " app:categoryInfoTitle=''/>", "");
     }
 
     @Test
@@ -101,16 +101,16 @@ public class UltraScreensTest {
     private static void refuses(String screen, String from, String to) throws Exception {
         String changed = screen.replace(from, to);
         assertTrue(from, !changed.equals(screen));
-        DomNode backup = DomNode.parse(screen.equals(BACKUP) ? changed : BACKUP);
-        DomNode ultra = DomNode.parse(screen.equals(ULTRA) ? changed : ULTRA);
-        DomNode settings = DomNode.parse(screen.equals(SETTINGS) ? changed : SETTINGS);
+        TestXml backup = new TestXml(screen.equals(BACKUP) ? changed : BACKUP);
+        TestXml ultra = new TestXml(screen.equals(ULTRA) ? changed : ULTRA);
+        TestXml settings = new TestXml(screen.equals(SETTINGS) ? changed : SETTINGS);
         String before = "" + backup + ultra + settings;
-        assertThrows(from + " -> " + to, IllegalStateException.class, () -> UltraScreens.edit(backup, ultra, settings));
+        assertThrows(from + " -> " + to, IllegalStateException.class, () -> UltraScreens.edit(backup.root(), ultra.root(), settings.root()));
         assertEquals(before, "" + backup + ultra + settings);
     }
 
-    private static void assertUnchanged(DomNode backup, DomNode ultra, DomNode settings) throws Exception {
-        assertEquals("" + DomNode.parse(BACKUP) + DomNode.parse(ULTRA) + DomNode.parse(SETTINGS), "" + backup + ultra + settings);
+    private static void assertUnchanged(TestXml backup, TestXml ultra, TestXml settings) throws Exception {
+        assertEquals("" + new TestXml(BACKUP) + new TestXml(ULTRA) + new TestXml(SETTINGS), "" + backup + ultra + settings);
     }
 
     private static String screen(String content) {

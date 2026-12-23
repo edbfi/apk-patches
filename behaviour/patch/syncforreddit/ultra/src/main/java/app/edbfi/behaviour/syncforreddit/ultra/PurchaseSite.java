@@ -8,8 +8,9 @@ import java.util.List;
 /**
  * A method that asks for Sync Ultra where the app talks to Sync's servers about it, or picks where tags are kept. The
  * patches make Ultra's check pass for everyone, so these ask the purchase check instead, which keeps meaning "bought".
- * A site left out would send usernames to Sync's servers. Each is the one method, of the class compiled from its source
- * file, that holds all its literals.
+ * A site left out would contact Sync's servers or hide the user's own tags. The backup screen's check for a cloud backup
+ * asks for Ultra too, but isn't here: the patches empty it. Each site is the one method, of the class compiled from its
+ * source file, that holds all its literals.
  */
 public final class PurchaseSite {
     public static final List<PurchaseSite> ALL = Collections.unmodifiableList(Arrays.asList(

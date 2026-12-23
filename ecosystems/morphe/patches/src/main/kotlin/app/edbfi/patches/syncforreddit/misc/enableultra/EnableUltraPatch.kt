@@ -5,11 +5,11 @@ import app.edbfi.behaviour.syncforreddit.ultra.PurchaseSite
 import app.edbfi.behaviour.syncforreddit.ultra.RemoteFlag
 import app.edbfi.behaviour.syncforreddit.ultra.TranslationCredit
 import app.edbfi.behaviour.syncforreddit.ultra.UltraScreens
+import app.edbfi.behaviour.xml.dom.DomNode
 import app.edbfi.patches.shared.Edit
 import app.edbfi.patches.shared.isCallTo
 import app.edbfi.patches.shared.returnEarlyEdit
 import app.edbfi.patches.shared.rewriteStrings
-import app.edbfi.patches.shared.rootNode
 import app.edbfi.patches.shared.string
 import app.edbfi.patches.syncforreddit.SYNC_FOR_REDDIT
 import app.edbfi.patches.syncforreddit.SourceStringsFingerprint
@@ -113,7 +113,7 @@ val enableUltraPatch =
             document("res/xml/${UltraScreens.BACKUP}.xml").use { backup ->
                 document("res/xml/${UltraScreens.ULTRA}.xml").use { ultra ->
                     document("res/xml/${UltraScreens.SETTINGS}.xml").use { settings ->
-                        UltraScreens.edit(backup.rootNode(), ultra.rootNode(), settings.rootNode()).run()
+                        UltraScreens.edit(DomNode(backup.documentElement), DomNode(ultra.documentElement), DomNode(settings.documentElement)).run()
                         edits.forEach { it.apply() }
                     }
                 }

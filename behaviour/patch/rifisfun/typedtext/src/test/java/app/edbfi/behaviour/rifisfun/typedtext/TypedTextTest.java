@@ -4,7 +4,8 @@ package app.edbfi.behaviour.rifisfun.typedtext;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertThrows;
 
-import app.edbfi.behaviour.xml.nodes.DomNode;
+import app.edbfi.behaviour.xml.dom.TestXml;
+import app.edbfi.behaviour.xml.nodes.XmlNode;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import org.junit.Test;
@@ -15,13 +16,13 @@ public class TypedTextTest {
 
     @Test
     public void turnsTheScrollViewsPaddingIntoAMargin() throws Exception {
-        Map<String, DomNode> layouts = new LinkedHashMap<>();
-        for (String name : TypedText.LAYOUTS) layouts.put(name, DomNode.parse(LAYOUT));
-        Runnable edit = TypedText.edit(layouts);
-        for (DomNode layout : layouts.values()) assertEquals(DomNode.parse(LAYOUT).toString(), layout.toString());
+        TestXml first = new TestXml(LAYOUT);
+        TestXml second = new TestXml(LAYOUT);
+        Runnable edit = TypedText.edit(layouts(first, second));
+        assertEquals("" + new TestXml(LAYOUT) + new TestXml(LAYOUT), "" + first + second);
         edit.run();
         String margin = LAYOUT.replace("ScrollView android:padding", "ScrollView android:layout_margin");
-        for (DomNode layout : layouts.values()) assertEquals(DomNode.parse(margin).toString(), layout.toString());
+        assertEquals("" + new TestXml(margin) + new TestXml(margin), "" + first + second);
     }
 
     @Test
@@ -37,11 +38,17 @@ public class TypedTextTest {
             LAYOUT.replace("FrameLayout", "ViewGroup"),
             "<ScrollView xmlns:android='a' android:padding='1dp'/>",
         }) {
-            Map<String, DomNode> layouts = new LinkedHashMap<>();
-            layouts.put("good", DomNode.parse(LAYOUT));
-            layouts.put("changed", DomNode.parse(changed));
+            TestXml good = new TestXml(LAYOUT);
+            Map<String, XmlNode> layouts = layouts(good, new TestXml(changed));
             assertThrows(changed, IllegalStateException.class, () -> TypedText.edit(layouts));
-            assertEquals(DomNode.parse(LAYOUT).toString(), layouts.get("good").toString());
+            assertEquals("" + new TestXml(LAYOUT), "" + good);
         }
+    }
+
+    private static Map<String, XmlNode> layouts(TestXml first, TestXml second) {
+        Map<String, XmlNode> layouts = new LinkedHashMap<>();
+        layouts.put("first", first.root());
+        layouts.put("second", second.root());
+        return layouts;
     }
 }

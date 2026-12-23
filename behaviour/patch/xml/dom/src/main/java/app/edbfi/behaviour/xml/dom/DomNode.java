@@ -1,38 +1,18 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-package app.edbfi.behaviour.xml.nodes;
+package app.edbfi.behaviour.xml.dom;
 
-import java.io.StringReader;
+import app.edbfi.behaviour.xml.nodes.XmlNode;
 import java.util.ArrayList;
 import java.util.List;
-import javax.xml.parsers.DocumentBuilderFactory;
 import org.w3c.dom.Element;
 import org.w3c.dom.Node;
-import org.xml.sax.InputSource;
 
-/** Test XML as {@link XmlNode}s. */
+/** A DOM element, as Morphe reads the app's XML. */
 public final class DomNode implements XmlNode {
     private final Element element;
 
-    private DomNode(Element element) {
+    public DomNode(Element element) {
         this.element = element;
-    }
-
-    public static DomNode parse(String xml) throws Exception {
-        InputSource source = new InputSource(new StringReader(xml));
-        return new DomNode(DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(source).getDocumentElement());
-    }
-
-    /** The element as text: its tag and attributes, then its children. */
-    @Override
-    public String toString() {
-        StringBuilder text = new StringBuilder("<").append(tag());
-        for (int i = 0; i < element.getAttributes().getLength(); i++) {
-            Node attribute = element.getAttributes().item(i);
-            text.append(' ').append(attribute.getNodeName()).append('=').append(attribute.getNodeValue());
-        }
-        text.append('>');
-        for (XmlNode child : children()) text.append(child);
-        return text.append("</>").toString();
     }
 
     @Override

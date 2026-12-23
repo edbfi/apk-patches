@@ -31,9 +31,9 @@ public final class TypedText {
     private static final List<String> MARGINS = Arrays.asList("", "Top", "Bottom", "Left", "Right", "Start", "End", "Horizontal", "Vertical");
 
     /** Checks every layout, given by its name and root, and returns the edit that changes them. */
-    public static Runnable edit(Map<String, ? extends XmlNode> layouts) {
+    public static Runnable edit(Map<String, XmlNode> layouts) {
         List<XmlNode> scrollViews = new ArrayList<>();
-        for (Map.Entry<String, ? extends XmlNode> layout : layouts.entrySet()) scrollViews.add(scrollView(layout.getKey(), layout.getValue()));
+        for (Map.Entry<String, XmlNode> layout : layouts.entrySet()) scrollViews.add(scrollView(layout.getKey(), layout.getValue()));
         return () -> {
             for (XmlNode scrollView : scrollViews) scrollView.rename(PADDING, MARGIN);
         };

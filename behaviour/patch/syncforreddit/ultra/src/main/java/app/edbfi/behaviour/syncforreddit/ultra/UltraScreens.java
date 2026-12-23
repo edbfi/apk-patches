@@ -41,11 +41,11 @@ public final class UltraScreens {
 
     private static final String TERMS_TITLE = "Terms and conditions";
     private static final List<String> TERMS = Arrays.asList(
-            HEADER + ": " + TERMS_TITLE,
-            INFO + ": Monthly and yearly subscriptions will automatically renew and can be cancelled any time.",
-            INFO + ": Cloud backups are available for the duration of your subscription and will be automatically removed "
-                    + "when your subscription expires. Backups can also be manually removed from the backups page of the settings.",
-            INFO + ": ");
+            described(HEADER, CATEGORY_TITLE, TERMS_TITLE),
+            described(INFO, INFO_TITLE, "Monthly and yearly subscriptions will automatically renew and can be cancelled any time."),
+            described(INFO, INFO_TITLE, "Cloud backups are available for the duration of your subscription and will be automatically removed "
+                    + "when your subscription expires. Backups can also be manually removed from the backups page of the settings."),
+            described(INFO, INFO_TITLE, ""));
 
     /** Checks all three screens, given by their roots, and returns the edit that changes them. */
     public static Runnable edit(XmlNode backup, XmlNode ultra, XmlNode settings) {
@@ -61,10 +61,10 @@ public final class UltraScreens {
         XmlNode category = screen.only(KEY, "ultra_backup", CATEGORY);
         XmlNode divider = screen.only(KEY, CLOUD_BACKUP_DIVIDER, DIVIDER);
         screen.check(isTopLevel(category) && isTopLevel(divider) && divider.children().isEmpty(), "cloud backup layout");
-        List<String> rows = new ArrayList<>(Arrays.asList(HEADER + ": ", INFO + ": "));
+        List<String> rows = new ArrayList<>(Arrays.asList(HEADER, INFO));
         for (String key : CLOUD_BACKUP) {
             screen.only(KEY, key, ROW);
-            rows.add(ROW + ": " + key);
+            rows.add(described(ROW, KEY, key));
         }
         screen.check(describe(category.children(), KEY).equals(rows), "preferences in the cloud backup category");
         for (String key : LOCAL_BACKUP) {
@@ -127,17 +127,22 @@ public final class UltraScreens {
         return node.parent() != null && section.equals(node.parent().get(KEY));
     }
 
-    /** Each element's tag and the text it has in these attributes. */
+    /** Each element's tag, with those of these attributes it has. */
     private static List<String> describe(List<XmlNode> nodes, String... attributes) {
         List<String> rows = new ArrayList<>();
         for (XmlNode node : nodes) {
-            StringBuilder row = new StringBuilder(node.tag()).append(": ");
+            String row = node.tag();
             for (String attribute : attributes) {
-                if (node.get(attribute) != null) row.append(node.get(attribute));
+                String value = node.get(attribute);
+                if (value != null) row = described(row, attribute, value);
             }
-            rows.add(row.toString());
+            rows.add(row);
         }
         return rows;
+    }
+
+    private static String described(String row, String attribute, String value) {
+        return row + " " + attribute + "=" + value;
     }
 
     private static final class Screen {
