@@ -29,13 +29,15 @@ Coordinate with other agents. **Run only one build, patch run or device boot at 
   subscriptions or settings. Only run `just device-reset` at the owner's explicit request.
   On a shared device, verify the Android guest user's ID with `adb shell pm list users`. Clear only that user's data with
   `adb shell pm clear --user <guest-id> <package>`.
-- **Test patch, behaviour and runtime changes with a real login before merging.** The owner keeps a Reddit account just
-  for this. Use it without asking, new logins on the guest. Change nothing on it either. Its `username` and `password`
-  files are in `${XDG_DATA_HOME:-~/.local/share}/apk-patches/accounts/reddit-test/`, outside Git. Look there before you
-  call anything untested for lack of a login. If they are missing, ask through a private prompt and store them there,
-  the directory with mode 700 and the files with 600. Enter any other credentials only when the owner supplies them
-  through a private prompt. Pass all credentials through standard input and keep them out of commands, logs and
-  evidence.
+- **Always test with a real account, whatever app or service a patch is for.** This is imperative: patch, behaviour and
+  runtime changes to an app with a login are not ready to merge until they are tested logged in.
+  - The owner keeps accounts just for this. Use them without asking, new logins on the guest, and change nothing on
+    them either. Each has `username` and `password` files in
+    `${XDG_DATA_HOME:-~/.local/share}/apk-patches/accounts/<service>-test/`, outside Git, such as `reddit-test/`.
+  - Look there before you call anything untested for lack of a login. If a service has no account there, ask the owner
+    for one through a private prompt and store it the same way, the directory with mode 700 and the files with 600.
+  - Enter any other credentials only when the owner supplies them through a private prompt. Pass all credentials through
+    standard input and keep them out of commands, logs and evidence.
 - The owner can also log in through scrcpy. Preserve **Spoof client** options and verify the APK signing certificate
   matches the installed app before `adb install -r`. Both editions use `just test-keystore`. Back up the file it
   prints privately and restore it before patching on a replacement host.
