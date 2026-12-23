@@ -1,14 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 package app.edbfi.behaviour.tenor.api;
 
+import app.edbfi.behaviour.net.http.Http;
 import java.io.IOException;
 import java.io.UnsupportedEncodingException;
 import java.net.URI;
 import java.net.URISyntaxException;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
-import java.util.Map;
-import java.util.TreeMap;
 import org.json.JSONException;
 import org.json.JSONObject;
 
@@ -21,30 +20,6 @@ public final class TenorThumbnails {
     /** The most of an answer a transport reads: oEmbed's is under 2 KiB. */
     public static final int MAX_BODY_BYTES = 64 * 1024;
 
-    /** A reply's status, body and headers, a copy by case-insensitive name. */
-    public static final class Reply {
-        public final int status;
-        public final byte[] body;
-        public final Map<String, String> headers;
-
-        public Reply(int status, byte[] body, Map<String, String> headers) {
-            this.status = status;
-            this.body = body == null ? new byte[0] : body;
-            Map<String, String> copy = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
-            if (headers != null) {
-                for (Map.Entry<String, String> header : headers.entrySet()) {
-                    // HttpURLConnection lists the status line under a null name.
-                    if (header.getKey() != null) copy.put(header.getKey(), header.getValue());
-                }
-            }
-            this.headers = copy;
-        }
-
-        public String header(String name) {
-            return headers.get(name);
-        }
-    }
-
     /**
      * One request to Tenor on the calling thread, sent the system's own User-Agent, never the one the app sends Reddit;
      * a fake in tests.
@@ -55,7 +30,7 @@ public final class TenorThumbnails {
          * none, such as a lost connection. A body over {@link #MAX_BODY_BYTES} is Tenor's answer, not a lost
          * connection, so it throws another exception for it, such as IllegalStateException.
          */
-        Reply send(String method, String url, boolean followRedirects) throws IOException;
+        Http.Reply send(String method, String url, boolean followRedirects) throws IOException;
     }
 
     private TenorThumbnails() {}
@@ -76,7 +51,7 @@ public final class TenorThumbnails {
             if (page == null) throw new IllegalStateException("No Tenor GIF behind " + link);
         }
         // Not followed: a redirect is Tenor's answer, and the transport checks only the host it is given.
-        Reply reply = transport.send("GET", OEMBED + encode(page), false);
+        Http.Reply reply = transport.send("GET", OEMBED + encode(page), false);
         if (reply.status != 200) throw new IllegalStateException("Tenor answered " + reply.status + " for " + page);
         String image;
         try {
@@ -90,7 +65,7 @@ public final class TenorThumbnails {
 
     /** Where a share link redirects, read without following it, so the page itself is never loaded. */
     private static String redirect(String share, Transport transport) throws IOException {
-        Reply reply = transport.send("HEAD", share, false);
+        Http.Reply reply = transport.send("HEAD", share, false);
         String location = reply.header("Location");
         if (reply.status / 100 != 3 || location == null) {
             throw new IllegalStateException("Tenor answered " + reply.status + " for " + share);

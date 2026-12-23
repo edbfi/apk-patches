@@ -35,7 +35,7 @@ public final class RedgifsLookup {
 
     /** The User-Agent of rif's lookup: the one the token was issued to. */
     public static String userAgent() {
-        return RedgifsApi.userAgent();
+        return Http.systemUserAgent();
     }
 
     /** The gif ID rif looks up, lowercased; anything that isn't a plain ID passes through as it was. */

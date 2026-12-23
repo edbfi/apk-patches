@@ -41,13 +41,12 @@ public final class CommentPages {
     }
 
     /** One comment page, following redirects only on {@code host} ({@link RedditApi}). */
-    private static MoreComments.Page page(Http.Transport transport, String url, String host,
+    private static Http.Reply page(Http.Transport transport, String url, String host,
             Map<String, String> headers) throws IOException {
         try {
             Http.Reply reply = RedditApi.get(transport, url, host, headers, MoreComments.PAGE_TIMEOUT_MS);
             if (reply.status != 200) Log.w(TAG, "Reddit returned " + reply.status + " for " + url);
-            return new MoreComments.Page(reply.status, reply.header("X-Ratelimit-Remaining"),
-                    reply.header("X-Ratelimit-Reset"), reply.body);
+            return reply;
         } catch (IOException error) {
             Log.w(TAG, "Comment page failed: " + url, error);
             throw error;

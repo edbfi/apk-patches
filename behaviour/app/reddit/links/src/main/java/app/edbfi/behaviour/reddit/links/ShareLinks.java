@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 package app.edbfi.behaviour.reddit.links;
 
+import app.edbfi.behaviour.net.http.Http;
+import app.edbfi.behaviour.net.http.Redirects;
 import java.io.IOException;
 import java.net.URI;
 import java.net.URISyntaxException;
-import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 import java.util.regex.Pattern;
@@ -26,26 +26,10 @@ public final class ShareLinks {
 
     private ShareLinks() {}
 
-    /** A reply's status and every Location header it has. */
-    public static final class Reply {
-        public final int status;
-        public final List<String> locations;
-
-        public Reply(int status, List<String> locations) {
-            this.status = status;
-            this.locations = locations == null ? Collections.<String>emptyList()
-                    : Collections.unmodifiableList(new ArrayList<>(locations));
-        }
-
-        public Reply(int status, String location) {
-            this(status, location == null ? null : Collections.singletonList(location));
-        }
-    }
-
     /** One GET on the calling thread, without following redirects or reading the body; a fake in tests. */
     public interface Transport {
         /** The reply, whatever its status. Throws IOException only when there is none, such as a lost connection. */
-        Reply get(String url) throws IOException;
+        Http.Reply get(String url) throws IOException;
     }
 
     /** Whether the link is a Reddit share link. */
@@ -72,8 +56,8 @@ public final class ShareLinks {
      * not the login page an unusable answer sends to.
      */
     public static String target(String request, int status, List<String> locations) {
-        boolean redirect = status == 301 || status == 302 || status == 303 || status == 307 || status == 308;
-        if (!redirect || locations == null || locations.size() != 1 || locations.get(0) == null) return null;
+        if (!Redirects.isRedirect(status)) return null;
+        if (locations == null || locations.size() != 1 || locations.get(0) == null) return null;
         URI base = uri(request);
         URI location = uri(locations.get(0).trim());
         if (base == null || location == null) return null;
@@ -103,8 +87,8 @@ public final class ShareLinks {
     public static String resolve(String link, Transport transport) throws IOException {
         String request = request(link);
         if (request == null) return null;
-        Reply reply = transport.get(request);
-        return reply == null ? null : target(request, reply.status, reply.locations);
+        Http.Reply reply = transport.get(request);
+        return reply == null ? null : target(request, reply.status, reply.headers("Location"));
     }
 
     /** Drops the share and campaign parameters Reddit adds to the redirect target. */

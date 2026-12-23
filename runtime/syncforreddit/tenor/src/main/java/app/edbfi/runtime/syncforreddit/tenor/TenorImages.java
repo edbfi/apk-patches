@@ -45,10 +45,9 @@ public final class TenorImages extends LookedUpPreview {
     }
 
     /** One request to Tenor, sent only the system's User-Agent. Too large a body is Tenor's answer. */
-    static TenorThumbnails.Reply ask(Http.Transport transport, String method, String url) throws IOException {
+    static Http.Reply ask(Http.Transport transport, String method, String url) throws IOException {
         if (!url.startsWith("https://tenor.com/")) throw new IllegalArgumentException("Not Tenor: " + url);
-        Http.Reply reply = Http.answer(transport, method, url, Collections.singletonMap("User-Agent", Http.systemUserAgent()),
-                false, TIMEOUT_MS, TenorThumbnails.MAX_BODY_BYTES);
-        return new TenorThumbnails.Reply(reply.status, reply.body, reply.headers);
+        return Http.answer(transport, method, url, Collections.singletonMap("User-Agent", Http.systemUserAgent()), false,
+                TIMEOUT_MS, TenorThumbnails.MAX_BODY_BYTES);
     }
 }

@@ -21,9 +21,8 @@ public final class RedgifsClient implements RedgifsApi.Transport {
 
     /** Too large a body is Redgifs' answer, not a lost connection, so it isn't IOException. */
     @Override
-    public RedgifsApi.Reply get(String url, Map<String, String> headers, boolean followRedirects) throws IOException {
+    public Http.Reply get(String url, Map<String, String> headers, boolean followRedirects) throws IOException {
         if (!url.startsWith(RedgifsApi.API + "/")) throw new IllegalArgumentException("Not Redgifs' API: " + url);
-        Http.Reply reply = Http.answer(transport, "GET", url, headers, followRedirects, timeoutMs, MAX_RESPONSE_BYTES);
-        return new RedgifsApi.Reply(reply.status, reply.body, reply.headers);
+        return Http.answer(transport, "GET", url, headers, followRedirects, timeoutMs, MAX_RESPONSE_BYTES);
     }
 }

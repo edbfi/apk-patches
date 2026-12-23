@@ -52,7 +52,7 @@ public final class Redirects {
     }
 
     /** Whether the status is one of a redirect that names where to go. */
-    static boolean isRedirect(int status) {
+    public static boolean isRedirect(int status) {
         return status == 301 || status == 302 || status == 303 || status == 307 || status == 308;
     }
 

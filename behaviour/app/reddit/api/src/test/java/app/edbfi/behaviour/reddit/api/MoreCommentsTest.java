@@ -7,6 +7,7 @@ import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
+import app.edbfi.behaviour.net.http.Http;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
@@ -599,6 +600,14 @@ public class MoreCommentsTest {
                 + "&sort=top", MoreComments.pageUrl("https://oauth.reddit.com", flags, "post", "p", true, "top"));
     }
 
+    /** Reddit's 200 with this much of its rate limit left. */
+    private static Http.Reply reply(String remaining, String reset, byte[] body) {
+        Map<String, String> headers = new HashMap<>();
+        headers.put("x-ratelimit-remaining", remaining);
+        headers.put("x-ratelimit-reset", reset);
+        return new Http.Reply(200, body, headers);
+    }
+
     /** A transport that answers from {@link Pages} and records each URL. */
     private static MoreComments.Transport transport(final Pages pages, final List<String> urls) {
         return url -> {
@@ -606,7 +615,7 @@ public class MoreCommentsTest {
             String id = url.replaceAll(".*/_/([a-z0-9]+)\\.json.*", "$1");
             try {
                 JSONObject comment = pages.comment(id, url.contains("limit=500"));
-                return new MoreComments.Page(200, "100", "60",
+                return reply("100", "60",
                         page(comment == null ? new JSONObject[0] : new JSONObject[] {comment}).toString()
                                 .getBytes(StandardCharsets.UTF_8));
             } catch (Exception error) {
@@ -649,7 +658,7 @@ public class MoreCommentsTest {
         byte[] body = page(comment("a", LINK)).toString().getBytes(StandardCharsets.UTF_8);
         MoreComments.Transport usedUp = url -> {
             urls.add(url);
-            return new MoreComments.Page(200, "0", "600", body);
+            return reply("0", "600", body);
         };
         int low = ACCOUNT + 1;
         int other = ACCOUNT + 2;
@@ -668,7 +677,7 @@ public class MoreCommentsTest {
     @Test(expected = IOException.class)
     public void aPageThatIsNotOkFailsTheAnswer() throws Exception {
         MoreComments.Transport refused =
-                url -> new MoreComments.Page(403, null, null, "<html>".getBytes(StandardCharsets.UTF_8));
+                url -> new Http.Reply(403, "<html>".getBytes(StandardCharsets.UTF_8), Collections.emptyMap());
         MoreComments.answer(MoreComments.wanted(appForm("a")), "https://oauth.reddit.com", null, null, refused,
                 ACCOUNT, () -> false, POOL, TIMEOUT);
     }

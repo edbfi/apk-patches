@@ -7,6 +7,7 @@ import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
+import app.edbfi.behaviour.net.http.Http;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -16,6 +17,10 @@ import org.junit.Test;
 
 public class ShareLinksTest {
     private static final String SHARE = "https://www.reddit.com/r/pics/s/AbC123xyz";
+
+    private static Http.Reply reply(int status, String... locations) {
+        return Http.Reply.received(status, null, Collections.singletonMap("location", at(locations)));
+    }
 
     private static List<String> at(String... locations) {
         return Arrays.asList(locations);
@@ -193,7 +198,7 @@ public class ShareLinksTest {
         final List<String> asked = new ArrayList<>();
         ShareLinks.Transport reddit = url -> {
             asked.add(url);
-            return new ShareLinks.Reply(301, "https://www.reddit.com/user/Name/comments/abc/t/?share_id=1&utm_term=1");
+            return reply(301, "https://www.reddit.com/user/Name/comments/abc/t/?share_id=1&utm_term=1");
         };
         assertEquals("https://www.reddit.com/user/Name/comments/abc/t/",
                 ShareLinks.resolve("https://np.reddit.com/u/Name/s/Mlmy4PO7Gh?utm_source=share", reddit));
@@ -208,8 +213,9 @@ public class ShareLinksTest {
         };
         assertNull(ShareLinks.resolve("https://www.reddit.com/r/pics/comments/abc/", never));
         assertNull(ShareLinks.resolve(null, never));
-        assertNull(ShareLinks.resolve(SHARE, url -> new ShareLinks.Reply(200, (String) null)));
-        assertNull(ShareLinks.resolve(SHARE, url -> new ShareLinks.Reply(301, url)));
+        assertNull(ShareLinks.resolve(SHARE, url -> reply(200)));
+        assertNull(ShareLinks.resolve(SHARE, url -> reply(301, url)));
+        assertNull(ShareLinks.resolve(SHARE, url -> reply(301, "/comments/abc", "/comments/def")));
         assertNull(ShareLinks.resolve(SHARE, url -> null));
     }
 
