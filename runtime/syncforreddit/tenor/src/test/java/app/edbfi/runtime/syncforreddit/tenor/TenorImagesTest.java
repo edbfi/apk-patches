@@ -43,6 +43,7 @@ public final class TenorImagesTest {
                 // No header Sync sends Reddit, and never the page behind a share link.
                 assertEquals(Collections.singletonMap("User-Agent", Http.systemUserAgent()), headers);
                 assertFalse(followRedirects);
+                assertEquals(4_000, timeoutMs);
                 return tenor.send(method, url, headers, body, followRedirects, timeoutMs, maxBytes);
             };
             client = new OkHttpClient.Builder().addInterceptor(reddit).addInterceptor(new TenorImages(recorded))
@@ -138,7 +139,7 @@ public final class TenorImagesTest {
     @Test
     public void asksOnlyTenor() throws IOException {
         try {
-            new TenorImages(oembed(STILL)).ask("GET", "https://example.org/oembed", true);
+            TenorImages.ask(oembed(STILL), "GET", "https://example.org/oembed");
             fail("Asked a host other than Tenor");
         } catch (IllegalArgumentException expected) {
             assertTrue(expected.getMessage().contains("example.org"));

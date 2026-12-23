@@ -57,6 +57,9 @@ public final class WebsitePreviews implements Interceptor {
     static {
         // A preview that finished in time drops its watchdog, and with it the call it holds.
         WATCHDOG.setRemoveOnCancelPolicy(true);
+        // Its thread ends once idle.
+        WATCHDOG.setKeepAliveTime(DEADLINE_MS, TimeUnit.MILLISECONDS);
+        WATCHDOG.allowCoreThreadTimeOut(true);
     }
 
     // Glide asks again each time a failed preview scrolls back into view.
@@ -219,7 +222,7 @@ public final class WebsitePreviews implements Interceptor {
                     .tag(Guard.class, Guard.ON)
                     .build();
         } catch (IllegalArgumentException error) {
-            throw new IOException("Not a URL: " + link, error);
+            throw new Answer("Not a URL: " + link, error);
         }
         checkHop(page.url());
         // The client's connect timeout holds: this OkHttp reads only the read timeout from the chain.

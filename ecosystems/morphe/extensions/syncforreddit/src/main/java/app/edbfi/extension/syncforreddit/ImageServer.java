@@ -21,7 +21,7 @@ public final class ImageServer {
      * which fails the image server links none of them answered.
      */
     public static OkHttpClient build(OkHttpClient.Builder builder) {
-        if (Imgur.isEnabled()) ImgurCovers.addTo(builder, Imgur.clientId());
+        if (Imgur.isEnabled()) ImgurCovers.addTo(builder, Imgur.clientId(), VolleyHook::client);
         if (Tenor.isEnabled()) TenorImages.addTo(builder, VolleyHook::client);
         if (WebsitePreviews.isEnabled()) app.edbfi.runtime.syncforreddit.websitepreviews.WebsitePreviews.addTo(builder);
         app.edbfi.runtime.syncforreddit.imageserver.ImageServer.addTo(builder);

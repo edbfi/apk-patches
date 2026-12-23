@@ -505,6 +505,20 @@ public class MoreCommentsTest {
     }
 
     @Test
+    public void theLowestReadingOfAWindowCounts() {
+        MoreComments.RateLimit low = MoreComments.rateLimit("25", "60", 0);
+        // An answer that arrives late, and one whose seconds were rounded the other way.
+        MoreComments.RateLimit late = MoreComments.current(low, MoreComments.rateLimit("27", "60", 900));
+        assertEquals(25, late.remaining);
+        assertEquals(60_900, late.windowEnd);
+        MoreComments.RateLimit lower = MoreComments.current(low, MoreComments.rateLimit("24", "58", 1_000));
+        assertEquals(24, lower.remaining);
+        assertEquals(60_000, lower.windowEnd);
+        MoreComments.RateLimit next = MoreComments.rateLimit("990", "600", 60_000);
+        assertSame(next, MoreComments.current(low, next));
+    }
+
+    @Test
     public void answersInTheEndpointsShape() throws Exception {
         JSONArray things = new JSONArray().put(comment("a", LINK));
         JSONObject body = new JSONObject(MoreComments.envelope(things).toString());

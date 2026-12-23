@@ -5,30 +5,22 @@ import app.edbfi.behaviour.tenor.api.TenorLinks;
 import app.edbfi.behaviour.tenor.api.TenorThumbnails;
 import app.edbfi.runtime.net.http.Http;
 import app.edbfi.runtime.syncforreddit.imageserver.ImageServer;
-import app.edbfi.runtime.syncforreddit.imageserver.RecentFailures;
+import app.edbfi.runtime.syncforreddit.imageserver.LookedUpPreview;
 import app.edbfi.runtime.syncforreddit.network.SyncHttp;
 import java.io.IOException;
 import java.util.Collections;
-import okhttp3.Interceptor;
 import okhttp3.OkHttpClient;
-import okhttp3.Request;
-import okhttp3.Response;
 
 /**
- * Runs in Sync's image client, after its own interceptor. Sync loads a Tenor link's preview from its developer's image
- * server ({@link ImageServer#PREFIX}), which refuses it (401). The preview comes from Tenor instead
- * ({@link TenorThumbnails}); a Tenor link with none fails here, so nothing asks that server or loads a page.
+ * Previews of Tenor links, from Tenor ({@link TenorThumbnails}). A Tenor link with none fails here, so nothing asks
+ * Sync's image server or loads a page.
  */
-public final class TenorImages implements Interceptor {
+public final class TenorImages extends LookedUpPreview {
     static final String PREFIX = ImageServer.PREFIX;
-    static final int TIMEOUT_MS = 10_000;
-
-    private final Http.Transport transport;
-    private final RecentFailures failed = new RecentFailures();
 
     /** Asks Tenor for its links' previews over {@code transport}: {@link SyncHttp}, or a fake in tests. */
     public TenorImages(Http.Transport transport) {
-        this.transport = transport;
+        super(transport);
     }
 
     /**
@@ -39,36 +31,22 @@ public final class TenorImages implements Interceptor {
         builder.addInterceptor(new TenorImages(new SyncHttp(client)));
     }
 
-    /** Throws only IOException: anything else thrown here would crash Sync on OkHttp's thread. */
     @Override
-    public Response intercept(Chain chain) throws IOException {
-        Request request = chain.request();
-        String url = request.url().toString();
-        if (!url.startsWith(PREFIX)) return chain.proceed(request);
+    protected String link(String url) {
+        if (!url.startsWith(PREFIX)) return null;
         String link = url.substring(PREFIX.length());
-        if (!TenorLinks.handles(link)) return chain.proceed(request);
-        if (failed.has(url)) throw new IOException("Tenor preview failed recently: " + url);
-        try {
-            String image = TenorThumbnails.thumbnail(link, this::ask);
-            // Sync's interceptor set the User-Agent it sends Reddit; Tenor gets the system's own.
-            Response response = chain.proceed(request.newBuilder().url(image).header("User-Agent", Http.systemUserAgent()).build());
-            // Glide fails on any other answer: don't ask Tenor again each time the preview scrolls into view.
-            if (response.code() / 100 != 2) failed.add(url);
-            return response;
-        } catch (IOException lost) {
-            // A lost connection is tried again when the preview next shows.
-            throw lost;
-        } catch (RuntimeException answer) {
-            // Tenor's answer: nothing to show, a malformed or too large reply, an image OkHttp refuses.
-            failed.add(url);
-            throw new IOException("Tenor preview failed: " + url, answer);
-        }
+        return TenorLinks.handles(link) ? link : null;
+    }
+
+    @Override
+    protected String image(String link, Http.Transport transport) throws IOException {
+        // Never follows a redirect, whatever the caller asks, so ask's host check covers every request.
+        return TenorThumbnails.thumbnail(link, (method, url, followRedirects) -> ask(transport, method, url));
     }
 
     /** One request to Tenor, sent only the system's User-Agent. Too large a body is Tenor's answer. */
-    TenorThumbnails.Reply ask(String method, String url, boolean followRedirects) throws IOException {
+    static TenorThumbnails.Reply ask(Http.Transport transport, String method, String url) throws IOException {
         if (!url.startsWith("https://tenor.com/")) throw new IllegalArgumentException("Not Tenor: " + url);
-        // Never follows a redirect, whatever the caller asks, so the host check above covers every request.
         Http.Reply reply = Http.answer(transport, method, url, Collections.singletonMap("User-Agent", Http.systemUserAgent()),
                 false, TIMEOUT_MS, TenorThumbnails.MAX_BODY_BYTES);
         return new TenorThumbnails.Reply(reply.status, reply.body, reply.headers);

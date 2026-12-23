@@ -9,6 +9,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.Iterator;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
@@ -61,7 +62,11 @@ public final class MoreComments {
     // How often a wait for pages asks whether the app has given up.
     private static final long CANCEL_CHECK_NANOS = TimeUnit.MILLISECONDS.toNanos(100);
 
-    // By account, from its last comment page that had them.
+    // Two readings whose windows end this close together are of one window: Reddit gives the time left in whole seconds,
+    // and an answer takes a while to arrive. The next window ends minutes later.
+    private static final long SAME_WINDOW_MS = 30_000;
+
+    // By account, from its comment pages that had them.
     private static final Map<Integer, RateLimit> RATE_LIMITS = new ConcurrentHashMap<>();
 
     private MoreComments() {}
@@ -204,6 +209,23 @@ public final class MoreComments {
         } catch (NumberFormatException error) {
             return null;
         }
+    }
+
+    /** Keeps the account's reading, and drops every one whose window has ended: each new token is a new account. */
+    private static synchronized void note(int account, RateLimit reading, long now) {
+        RATE_LIMITS.put(account, current(RATE_LIMITS.get(account), reading));
+        for (Iterator<RateLimit> kept = RATE_LIMITS.values().iterator(); kept.hasNext(); ) {
+            if (now >= kept.next().windowEnd) kept.remove();
+        }
+    }
+
+    /**
+     * The reading to go by after another: the new one, or for two of one window the lower count and the later end, as
+     * pages load in parallel and their answers arrive in any order.
+     */
+    static RateLimit current(RateLimit last, RateLimit reading) {
+        if (last == null || Math.abs(reading.windowEnd - last.windowEnd) >= SAME_WINDOW_MS) return reading;
+        return new RateLimit(Math.min(last.remaining, reading.remaining), Math.max(last.windowEnd, reading.windowEnd));
     }
 
     /** {@link #things(String, List, Source, boolean, ExecutorService, long)} with no page in hand. */
@@ -472,9 +494,10 @@ public final class MoreComments {
             }
             String url = pageUrl(origin, flags, wanted.post, id, parent, wanted.sort);
             Page page = transport.get(url);
-            RateLimit reading = rateLimit(page.remaining, page.reset, System.currentTimeMillis());
+            long now = System.currentTimeMillis();
+            RateLimit reading = rateLimit(page.remaining, page.reset, now);
             // Without one, the last reading stays.
-            if (reading != null) RATE_LIMITS.put(account, reading);
+            if (reading != null) note(account, reading, now);
             if (page.status != 200) throw new IOException("Reddit returned " + page.status + " for " + url);
             return focus(new JSONArray(new String(page.body, StandardCharsets.UTF_8)), id);
         }

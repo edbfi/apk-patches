@@ -2,15 +2,21 @@
 package app.edbfi.runtime.syncforreddit.network;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
 import app.edbfi.runtime.net.http.Http;
 import app.edbfi.runtime.syncforreddit.imageserver.ImageServer;
+import java.io.ByteArrayInputStream;
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
+import java.util.Map;
+import okhttp3.Call;
 import okhttp3.Interceptor;
 import okhttp3.OkHttpClient;
 import okhttp3.Protocol;
@@ -26,37 +32,40 @@ public final class ImgurCoversTest {
     private static final String COVER = "{\"data\":{\"cover\":\"CoVeR12\"}}";
     private static final String API = "https://api.imgur.com/3/";
 
-    /** Sync's image client with covers, its own interceptor first, then a network where Imgur's API and images answer. */
+    /** Sync's image client with covers, its own interceptor first, then a network where images answer; and Imgur's API. */
     private static final class Sync {
-        final List<Request> asked = new ArrayList<>();
+        final List<String> asked = new ArrayList<>();
         final List<Request> sent = new ArrayList<>();
         final OkHttpClient client;
+        // The call in progress, and whether Glide cancels it while Imgur's API answers.
+        Call call;
+        boolean cancels;
 
         /** An API status below 0 is no answer at all. */
         Sync(int apiStatus, String apiBody, int imageStatus) {
             Interceptor reddit = chain -> chain.proceed(chain.request().newBuilder().header("User-Agent", "Sync for Reddit").build());
             OkHttpClient.Builder builder = new OkHttpClient.Builder().addInterceptor(reddit);
-            ImgurCovers.addTo(builder, "FixtureOnly");
-            client = builder.addInterceptor(chain -> {
-                Request request = chain.request();
-                boolean api = request.url().toString().startsWith(API);
-                (api ? asked : sent).add(request);
-                // Only Imgur's API gives up early: the image keeps the client's time.
-                assertEquals(api ? 4_000 : 10_000, chain.readTimeoutMillis());
-                if (api && apiStatus < 0) throw new IOException("offline");
-                return new Response.Builder().request(request).protocol(Protocol.HTTP_1_1).code(api ? apiStatus : imageStatus)
-                        .message("").body(ResponseBody.create(api ? apiBody : "image", null)).build();
+            Http.Transport imgur = (method, url, headers, body, followRedirects, timeoutMs, maxBytes) -> {
+                asked.add(method + " " + url);
+                assertEquals(Map.of("Authorization", "Client-ID FixtureOnly", "Accept", "application/json",
+                        "User-Agent", Http.systemUserAgent()), headers);
+                assertFalse(followRedirects);
+                assertEquals(4_000, timeoutMs);
+                if (cancels) call.cancel();
+                if (apiStatus < 0) throw new IOException("offline");
+                byte[] reply = Http.read(new ByteArrayInputStream(apiBody.getBytes(StandardCharsets.UTF_8)), maxBytes);
+                return new Http.Reply(apiStatus, reply, Collections.emptyMap());
+            };
+            client = builder.addInterceptor(new ImgurCovers("FixtureOnly", imgur)).addInterceptor(chain -> {
+                sent.add(chain.request());
+                return new Response.Builder().request(chain.request()).protocol(Protocol.HTTP_1_1).code(imageStatus)
+                        .message("").body(ResponseBody.create("image", null)).build();
             }).build();
         }
 
-        List<String> paths() {
-            List<String> paths = new ArrayList<>();
-            for (Request request : asked) paths.add(request.url().toString().substring(API.length()));
-            return paths;
-        }
-
         int get(String url) throws IOException {
-            try (Response response = client.newCall(new Request.Builder().url(url).build()).execute()) {
+            call = client.newCall(new Request.Builder().url(url).build());
+            try (Response response = call.execute()) {
                 return response.code();
             }
         }
@@ -79,12 +88,10 @@ public final class ImgurCoversTest {
         for (String url : new String[] {ALBUM + "SrvAlb1", "https://imgur.com/a/SrvAlb1"}) {
             Sync sync = new Sync(200, COVER, 200);
             assertEquals(200, sync.get(url));
-            assertEquals(List.of("album/SrvAlb1"), sync.paths());
-            assertEquals("Client-ID FixtureOnly", sync.asked.get(0).header("Authorization"));
+            assertEquals(List.of("GET " + API + "album/SrvAlb1"), sync.asked);
             assertEquals(1, sync.sent.size());
             assertEquals("https://i.imgur.com/CoVeR12m.jpg", sync.sent.get(0).url().toString());
             assertNull(sync.sent.get(0).header("Authorization"));
-            assertEquals(Http.systemUserAgent(), sync.asked.get(0).header("User-Agent"));
             assertEquals(Http.systemUserAgent(), sync.sent.get(0).header("User-Agent"));
         }
     }
@@ -139,6 +146,24 @@ public final class ImgurCoversTest {
         sync.fails(ALBUM + "SrvAlb7");
         sync.fails(ALBUM + "SrvAlb7");
         assertEquals(2, sync.asked.size());
+    }
+
+    @Test
+    public void sendsNothingMoreOnceCanceled() throws IOException {
+        // Neither the image of a cover, nor the request for a missing album's image.
+        for (int status : new int[] {200, 404}) {
+            Sync sync = new Sync(status, COVER, 200);
+            sync.cancels = true;
+            sync.fails(ALBUM + "SrvAlb8");
+            assertEquals(1, sync.asked.size());
+            assertTrue(sync.sent.isEmpty());
+        }
+        // It is no answer: the preview loads when it next shows.
+        Sync sync = new Sync(200, COVER, 200);
+        sync.cancels = true;
+        sync.fails(ALBUM + "SrvAlb8");
+        sync.cancels = false;
+        assertEquals(200, sync.get(ALBUM + "SrvAlb8"));
     }
 
     private static JSONObject post(String url, String thumbnail) throws JSONException {
