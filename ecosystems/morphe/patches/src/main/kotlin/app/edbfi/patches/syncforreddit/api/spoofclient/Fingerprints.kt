@@ -14,8 +14,8 @@ import app.morphe.patcher.string
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.iface.Method
 
-internal const val SSL_HOST = "https://ssl.reddit.com/"
-internal const val AUTHORIZE_PREFIX = "${SSL_HOST}api/v1/authorize.compact?"
+internal const val SSL_API = "https://ssl.reddit.com/api/v1/"
+internal const val AUTHORIZE_PREFIX = "${SSL_API}authorize.compact?"
 
 /** Whether the method loads a string literal that [predicate] accepts. */
 private fun Method.holdsString(predicate: (String) -> Boolean) = implementation?.instructions?.any { it.string?.let(predicate) == true } == true
@@ -84,7 +84,7 @@ internal object UserAgentFingerprint : Fingerprint(
     },
 )
 
-/** Every method holding an ssl.reddit.com URL. */
-internal object SslUrlFingerprint : Fingerprint(
-    strings = listOf(string(SSL_HOST, StringComparisonType.STARTS_WITH)),
+/** The login's methods holding an ssl.reddit.com URL: four token requests, the authorize URL and the login page's check for it. */
+internal object SslApiFingerprint : Fingerprint(
+    strings = listOf(string(SSL_API, StringComparisonType.STARTS_WITH)),
 )

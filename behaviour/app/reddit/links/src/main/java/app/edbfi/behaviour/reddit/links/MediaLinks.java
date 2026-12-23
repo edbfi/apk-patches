@@ -41,6 +41,7 @@ public final class MediaLinks {
     /**
      * The image URL a media viewer link wraps, {@code https://v.redd.it/<media ID>} for a video it wraps or a video
      * player link, or the link unchanged. Each edition calls it first in the app's link opener.
+     * Never throws.
      */
     public static String unwrap(String url) {
         // Called for every link. Both supported raw paths contain one of these literal segments.
