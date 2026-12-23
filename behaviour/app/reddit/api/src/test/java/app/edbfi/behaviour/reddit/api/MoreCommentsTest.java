@@ -36,6 +36,7 @@ public class MoreCommentsTest {
     private static final String LINK = "t3_post";
     private static final ExecutorService POOL = Executors.newFixedThreadPool(4);
     private static final long TIMEOUT = 10_000;
+    private static final int ACCOUNT = 1;
 
     @AfterClass
     public static void stopPool() {
@@ -53,6 +54,8 @@ public class MoreCommentsTest {
         // The budget Reddit reports once a parent's page is back, or -1 to keep it.
         volatile int budgetAfterParent = -1;
         volatile boolean canceled;
+        // The comment whose page hangs, with the app giving up meanwhile, or null.
+        String hanging;
         // How long every page takes, and a parent's page.
         volatile long delayMs;
         volatile long parentDelayMs;
@@ -75,6 +78,10 @@ public class MoreCommentsTest {
             requested.add(id + (parent ? " (parent)" : ""));
             if (budgetAfterFirst >= 0) budget = budgetAfterFirst;
             if (parent && budgetAfterParent >= 0) budget = budgetAfterParent;
+            if (id.equals(hanging)) {
+                canceled = true;
+                Thread.sleep(TIMEOUT);
+            }
             if (delayMs > 0) Thread.sleep(delayMs);
             if (parent && parentDelayMs > 0) Thread.sleep(parentDelayMs);
             if (failing.contains(id)) throw new IOException("Reddit returned 500");
@@ -274,6 +281,29 @@ public class MoreCommentsTest {
     }
 
     @Test
+    public void aCancelEndsTheWaitAndFreesThePool() throws Exception {
+        // The first comment's page, then one of the others'.
+        for (String hanging : ids(2)) {
+            Pages pages = new Pages();
+            for (String id : ids(4)) pages.with(comment(id, LINK));
+            pages.hanging = hanging;
+            ExecutorService pool = Executors.newFixedThreadPool(1);
+            long start = System.nanoTime();
+            try {
+                MoreComments.things(LINK, ids(4), pages, pool, TIMEOUT);
+                fail();
+            } catch (CancellationException expected) {
+                // Runs only once the hanging page is interrupted and the queued ones are passed over.
+                pool.submit(() -> {}).get(TIMEOUT / 2, TimeUnit.MILLISECONDS);
+                assertTrue(System.nanoTime() - start < TimeUnit.MILLISECONDS.toNanos(TIMEOUT / 2));
+                assertEquals(hanging.equals("c0") ? Arrays.asList("c0") : Arrays.asList("c0", "c1"), pages.requested);
+            } finally {
+                pool.shutdownNow();
+            }
+        }
+    }
+
+    @Test
     public void theParentsPageIsSkippedWhenEveryCommentIsFound() throws Exception {
         Pages pages = new Pages().with(comment("p", LINK, comment("a", "t1_p")));
 
@@ -451,21 +481,21 @@ public class MoreCommentsTest {
 
     @Test
     public void readsRedditsRateLimitHeaders() {
-        MoreComments.RateLimit reading = MoreComments.rateLimit("299.0", "120", 1_000);
+        MoreComments.RateLimit reading = MoreComments.rateLimit(ACCOUNT, "299.0", "120", 1_000);
         assertEquals(299, reading.remaining);
         assertEquals(121_000, reading.windowEnd);
-        assertNull(MoreComments.rateLimit(null, "120", 1_000));
-        assertNull(MoreComments.rateLimit("299", null, 1_000));
-        assertNull(MoreComments.rateLimit("many", "120", 1_000));
+        assertNull(MoreComments.rateLimit(ACCOUNT, null, "120", 1_000));
+        assertNull(MoreComments.rateLimit(ACCOUNT, "299", null, 1_000));
+        assertNull(MoreComments.rateLimit(ACCOUNT, "many", "120", 1_000));
     }
 
     @Test
     public void theBudgetKeepsTheReserveUntilTheWindowEnds() {
-        MoreComments.RateLimit reading = MoreComments.rateLimit("25", "60", 0);
-        assertEquals(MoreComments.BATCH, MoreComments.budget(null, 0));
-        assertEquals(5, MoreComments.budget(reading, 59_999));
-        assertEquals(-5, MoreComments.budget(MoreComments.rateLimit("15", "60", 0), 1_000));
-        assertEquals(MoreComments.BATCH, MoreComments.budget(reading, 60_000));
+        MoreComments.RateLimit reading = MoreComments.rateLimit(ACCOUNT, "25", "60", 0);
+        assertEquals(MoreComments.BATCH, MoreComments.budget(null, ACCOUNT, 0));
+        assertEquals(5, MoreComments.budget(reading, ACCOUNT, 59_999));
+        assertEquals(-5, MoreComments.budget(MoreComments.rateLimit(ACCOUNT, "15", "60", 0), ACCOUNT, 1_000));
+        assertEquals(MoreComments.BATCH, MoreComments.budget(reading, ACCOUNT, 60_000));
     }
 
     @Test
@@ -570,7 +600,7 @@ public class MoreCommentsTest {
         Pages pages = new Pages();
         List<String> urls = Collections.synchronizedList(new ArrayList<>());
         JSONObject answer = MoreComments.answer(MoreComments.wanted(appForm("a")), "https://oauth.reddit.com", null,
-                page(comment("a", "t1_p", comment("a1", "t1_a"))), transport(pages, urls), () -> false, POOL, TIMEOUT);
+                page(comment("a", "t1_p", comment("a1", "t1_a"))), transport(pages, urls), ACCOUNT, () -> false, POOL, TIMEOUT);
 
         assertEquals(Arrays.asList("a under t1_p", "a1 under t1_a"),
                 rows(answer.getJSONObject("json").getJSONObject("data").getJSONArray("things")));
@@ -584,7 +614,7 @@ public class MoreCommentsTest {
         Map<String, String> form = appForm("a,b");
         form.put("sort", "top");
         JSONObject answer = MoreComments.answer(MoreComments.wanted(form), "https://oauth.reddit.com",
-                "always_show_media=1&profile_img=true", null, transport(pages, urls), () -> false, POOL, TIMEOUT);
+                "always_show_media=1&profile_img=true", null, transport(pages, urls), ACCOUNT, () -> false, POOL, TIMEOUT);
 
         assertEquals(Arrays.asList("a under t1_p", "b under t1_p"),
                 rows(answer.getJSONObject("json").getJSONObject("data").getJSONArray("things")));
@@ -593,11 +623,33 @@ public class MoreCommentsTest {
                 "https://oauth.reddit.com/comments/1xsg0uh/_/p.json" + flags + "&limit=500&sort=top"), urls);
     }
 
+    @Test
+    public void anAccountsUsedUpRateLimitStopsOnlyThatAccount() throws Exception {
+        List<String> urls = new ArrayList<>();
+        byte[] body = page(comment("a", LINK)).toString().getBytes(StandardCharsets.UTF_8);
+        MoreComments.Transport usedUp = url -> {
+            urls.add(url);
+            return new MoreComments.Page(200, "0", "600", body);
+        };
+        int low = ACCOUNT + 1;
+        int other = ACCOUNT + 2;
+        for (int account : new int[] {low, low, other}) {
+            try {
+                MoreComments.answer(MoreComments.wanted(appForm("a")), "https://oauth.reddit.com", null, null, usedUp,
+                        account, () -> false, POOL, TIMEOUT);
+            } catch (IOException refused) {
+                assertEquals(low, account);
+            }
+        }
+        // The low account's second answer sent nothing.
+        assertEquals(2, urls.size());
+    }
+
     @Test(expected = IOException.class)
     public void aPageThatIsNotOkFailsTheAnswer() throws Exception {
         MoreComments.Transport refused =
                 url -> new MoreComments.Page(403, null, null, "<html>".getBytes(StandardCharsets.UTF_8));
         MoreComments.answer(MoreComments.wanted(appForm("a")), "https://oauth.reddit.com", null, null, refused,
-                () -> false, POOL, TIMEOUT);
+                ACCOUNT, () -> false, POOL, TIMEOUT);
     }
 }

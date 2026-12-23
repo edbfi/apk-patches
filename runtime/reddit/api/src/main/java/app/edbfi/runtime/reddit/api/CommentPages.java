@@ -8,6 +8,7 @@ import java.io.IOException;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.util.Map;
+import java.util.Objects;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.ThreadPoolExecutor;
@@ -27,14 +28,16 @@ public final class CommentPages {
      * requested over {@code transport} with {@code headers}, the token and Reddit's User-Agent among them. {@code flags}
      * is the query the app's own comment requests start with, and {@code firstPage} the first wanted comment's page when
      * the app already has it; either may be null. Blocks for at most {@link MoreComments#ANSWER_DEADLINE_MS}. Throws
-     * when no comment could be loaded, and {@link java.util.concurrent.CancellationException} once the app has given up.
+     * when no comment could be loaded, and {@link java.util.concurrent.CancellationException} soon after the app gives up.
      */
     public static byte[] answer(Http.Transport transport, MoreComments.Wanted wanted, String origin, String flags,
             byte[] firstPage, Map<String, String> headers, MoreComments.Canceled canceled) throws Exception {
         String host = URI.create(origin).getHost();
         JSONArray first = firstPage == null ? null : new JSONArray(new String(firstPage, StandardCharsets.UTF_8));
-        return MoreComments.answer(wanted, origin, flags, first, url -> page(transport, url, host, headers), canceled, POOL,
-                MoreComments.ANSWER_DEADLINE_MS).toString().getBytes(StandardCharsets.UTF_8);
+        // Tells accounts apart without keeping their tokens.
+        int account = Objects.hashCode(headers.get("Authorization"));
+        return MoreComments.answer(wanted, origin, flags, first, url -> page(transport, url, host, headers), account,
+                canceled, POOL, MoreComments.ANSWER_DEADLINE_MS).toString().getBytes(StandardCharsets.UTF_8);
     }
 
     /** One comment page, following redirects only on {@code host} ({@link RedditApi}). */
