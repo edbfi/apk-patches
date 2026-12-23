@@ -3,8 +3,6 @@ package app.edbfi.patches.rifisfun.misc.extension
 
 import app.edbfi.patches.rifisfun.OkHttpClientFactoryFingerprint
 import app.edbfi.patches.rifisfun.UserAgentFingerprint
-import app.edbfi.patches.shared.Edit
-import app.edbfi.patches.shared.extensionSwitch
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.classDefByOrNull
@@ -46,9 +44,3 @@ internal val extensionPatch =
             )
         }
     }
-
-/**
- * Makes the extension class's `isEnabled()`, false as built, return true once applied. Look it up with the rest of a
- * patch's checks, before its first change.
- */
-internal fun extensionSwitch(className: String): Edit = extensionSwitch(EXTENSION, className)
