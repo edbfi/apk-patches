@@ -1,8 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 package app.edbfi.patches.syncforreddit.misc.enableultra
 
+import app.edbfi.behaviour.syncforreddit.ultra.PurchaseSite
+import app.edbfi.behaviour.syncforreddit.ultra.RemoteFlag
+import app.edbfi.behaviour.syncforreddit.ultra.TranslationCredit
+import app.edbfi.behaviour.syncforreddit.ultra.UltraScreens
+import app.edbfi.behaviour.xml.dom.DomNode
 import app.edbfi.patches.shared.Edit
-import app.edbfi.patches.shared.elements
 import app.edbfi.patches.shared.isCallTo
 import app.edbfi.patches.shared.returnEarlyEdit
 import app.edbfi.patches.shared.rewriteStrings
@@ -35,10 +39,6 @@ import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
-import org.w3c.dom.Document
-import org.w3c.dom.Element
-
-private const val TRANSLATE_BADGE = "https://todo.syncforreddit.com"
 
 // The image server URL ImageServer answers for website previews.
 private const val IMAGE_SERVER = "https://ap.syncforreddit.com/image?url="
@@ -49,39 +49,9 @@ private const val PREFERENCE = "Landroidx/preference/Preference;"
 
 // Sync's build obfuscates the AndroidX preference click listener interface.
 private const val CLICK_LISTENER = "Landroidx/preference/Preference\$d;"
-private const val PREFERENCES = "com.laurencedawson.reddit_sync.ui.preferences"
-private const val SYNC_PREFERENCE = "$PREFERENCES.defaults.SyncPreference"
-private const val CATEGORY_HEADER = "$PREFERENCES.defaults.CategoryHeaderPreference"
-private const val INFO_HEADER = "$PREFERENCES.CategoryInfoHeaderPreference"
-private const val DIVIDER = "$PREFERENCES.custom.DividerPreference"
-private const val KEY = "android:key"
-private const val SUMMARY = "android:summary"
-private const val CATEGORY_TITLE = "app:categoryTitle"
-private const val INFO_TITLE = "app:categoryInfoTitle"
-
-private const val ROOT_XML = "cat_root"
-private const val ULTRA_XML = "cat_ultra"
-private const val BACKUP_XML = "cat_backup"
-
-/** The Settings entry's summary, which stock starts "Website previews, cloud backup". */
-private const val ULTRA_SUMMARY = "Translation & more"
-private const val SUBSCRIBER_SECTION = "ultra_cloud_section"
-private const val GUEST_SECTION = "ultra_perks"
-private const val CLOUD_SHORTCUT = "ultra_cloud"
 
 // The shortcut's lookup, its result, the listener's creation and constructor, and its registration.
 private const val SHORTCUT_REGISTRATION = 6
-private val ULTRA_TERMS = listOf(
-    CATEGORY_HEADER to "Terms and conditions",
-    INFO_HEADER to "Monthly and yearly subscriptions will automatically renew and can be cancelled any time.",
-    INFO_HEADER to "Cloud backups are available for the duration of your subscription and will be automatically removed " +
-        "when your subscription expires. Backups can also be manually removed from the backups page of the settings.",
-    INFO_HEADER to "",
-)
-
-private val LOCAL_BACKUP = listOf("backup_dir", "backup_all", "backup_restore")
-private val CLOUD_BACKUP = listOf("ultra_backup_all", "ultra_backup_restore", "ultra_backup_delete")
-private const val CLOUD_BACKUP_DIVIDER = "ultra_backup_divider"
 
 @Suppress("unused")
 val enableUltraPatch =
@@ -105,39 +75,20 @@ val enableUltraPatch =
 
             // Every Ultra feature asks isUltra(); the purchase check keeps meaning "bought", for what needs Sync's servers.
             edits += isUltra.returnEarlyEdit(true)
-            // Remote Config can switch Ultra off for anyone without a Play purchase token; Restore comment reads
-            // Pushshift, which is gone. Translate runs on the device (ML Kit).
-            edits += RemoteFlagFingerprint("c4266fa").matchSingle().method.returnEarlyEdit(false)
-            edits += RemoteFlagFingerprint("ultra_restore").matchSingle().method.returnEarlyEdit(false)
-            edits += RemoteFlagFingerprint("ultra_translate").matchSingle().method.returnEarlyEdit(true)
+            RemoteFlag.ALL.forEach { edits += RemoteFlagFingerprint(it.key).matchSingle().method.returnEarlyEdit(it.value) }
+            PurchaseSite.ALL.forEach {
+                edits += methodIn(it.sourceFile, *it.literals.toTypedArray()).callInstead(isUltra, hasPurchase, it.checks)
+            }
 
-            // Where the app talks to Sync's servers about Ultra, or picks where tags are kept, it asks the purchase check.
-            listOf(
-                // Each start: sends the Reddit username, SIM country, FCM token and installer to Sync ("hmmm").
-                methodIn("BaseActivity.java", ".AO-") to 1,
-                // Ultra tags live under other keys, filled from Sync's servers: the user's own tags would disappear.
-                methodIn("NewUserTagManager.java", "###USER_TAG_ULTRA###") to 1,
-                methodIn("NewUserTagManager.java", "user_tags_ultra") to 1,
-                // Fetching tags and paints from Sync, from Force refresh and from Sync's push messages.
-                methodIn("UltraGrabTagsJob.java", " scheduling") to 1,
-                methodIn("UltraGrabPaintsJob.java", " scheduling") to 1,
-                // Force refresh and Import local (which only uploads) in the tags sheet.
-                methodIn("UltraManageTagSelectionBottomSheet.java", "Force refresh", "Import local (") to 2,
-                // Clear all sends the account's username to Sync to clear its copy.
-                methodIn("UltraManageTagSelectionBottomSheet.java", "TODO", "Refreshing") to 1,
-                methodIn("UltraManagePaintSelectionBottomSheet.java", "TODO", "Refreshing") to 1,
-            ).forEach { (method, count) -> edits += method.callInstead(isUltra, hasPurchase, count) }
-
-            // A `translate` link, which ended every translation stored before this patch, draws a "Translated by Google"
-            // badge from Sync's server. An empty image fails in Glide without a request; new translations end in plain text.
-            edits += methodIn("SyncHtmlToSpannedConverter.java", "$TRANSLATE_BADGE/translate_white.png", "$TRANSLATE_BADGE/translate_grey.png")
-                .rewriteStrings { if (it.startsWith("$TRANSLATE_BADGE/")) "" else null }
-                .expect(2, "Translate badges")
+            // An empty image fails in Glide without a request; new translations end in plain text.
+            edits += methodIn("SyncHtmlToSpannedConverter.java", *TranslationCredit.BADGES.toTypedArray())
+                .rewriteStrings { if (it.startsWith(TranslationCredit.BADGE_SERVER)) "" else null }
+                .expect(TranslationCredit.BADGES.size, "Translate badges")
             // Translate and Extract text.
             edits += mlKitEdits()
 
             edits += returnUnlessBought(methodIn("UltraManagePreference.java", "getSubscriptionInformationCallable"), hasPurchase)
-            val ultraSettings = methodIn("PreferencesUltraFragment.java", "ultra_manage_preference", CLOUD_SHORTCUT)
+            val ultraSettings = methodIn("PreferencesUltraFragment.java", "ultra_manage_preference", UltraScreens.CLOUD_SHORTCUT)
             val (findPreference, setVisible) = cloudSectionVisibility(ultraSettings)
             // Adds code at the end only: the shortcut's removal below keeps its indices.
             edits += showOnlyIfBought(ultraSettings, hasPurchase, findPreference, setVisible)
@@ -145,7 +96,8 @@ val enableUltraPatch =
 
             // Cloud backup keeps settings on Sync's servers. Its rows go from the backup screen, so its setup stops before
             // it looks them up, and the check whether a backup exists, also run on a backup status event, does nothing.
-            val backupSetup = methodIn("PreferencesBackupFragment.java", *(LOCAL_BACKUP + CLOUD_BACKUP + CLOUD_BACKUP_DIVIDER).toTypedArray())
+            val backupKeys = UltraScreens.LOCAL_BACKUP + UltraScreens.CLOUD_BACKUP + UltraScreens.CLOUD_BACKUP_DIVIDER
+            val backupSetup = methodIn("PreferencesBackupFragment.java", *backupKeys.toTypedArray())
             val backupExists = methodIn("PreferencesBackupFragment.java", "backupExistsCallable")
             edits += stopBeforeCloudBackup(backupSetup, backupExists)
             edits += backupExists.returnEarlyEdit()
@@ -158,12 +110,10 @@ val enableUltraPatch =
             methodIn("WebsitePreviewHelper.java", IMAGE_SERVER)
             edits += extensionSwitch("WebsitePreviews")
 
-            document("res/xml/$BACKUP_XML.xml").use { backup ->
-                document("res/xml/$ULTRA_XML.xml").use { ultra ->
-                    document("res/xml/$ROOT_XML.xml").use { root ->
-                        // Check every screen before changing any.
-                        val layoutEdits = listOf(backup.cloudBackupEdit(), ultra.ultraPageEdit(), root.ultraEntryEdit())
-                        layoutEdits.forEach { it() }
+            document("res/xml/${UltraScreens.BACKUP}.xml").use { backup ->
+                document("res/xml/${UltraScreens.ULTRA}.xml").use { ultra ->
+                    document("res/xml/${UltraScreens.SETTINGS}.xml").use { settings ->
+                        UltraScreens.edit(DomNode(backup.documentElement), DomNode(ultra.documentElement), DomNode(settings.documentElement)).run()
                         edits.forEach { it.apply() }
                     }
                 }
@@ -221,15 +171,15 @@ private fun returnUnlessBought(
  */
 private fun cloudSectionVisibility(method: MutableMethod): Pair<MethodReference, MethodReference> {
     val code = method.instructions
-    val section = code.indices.singleOrNull { code[it].string == "ultra_cloud_section" }
-        ?: throw PatchException("Expected one \"ultra_cloud_section\" in ${method.name}")
+    val section = code.indices.singleOrNull { code[it].string == UltraScreens.SUBSCRIBER_SECTION }
+        ?: throw PatchException("Expected one \"${UltraScreens.SUBSCRIBER_SECTION}\" in ${method.name}")
     val find = code.getOrNull(section + 1)?.getReference<MethodReference>()
     val setVisible = code.getOrNull(section + 3)?.getReference<MethodReference>()
     if (find?.parameterTypes?.map { it.toString() } != listOf("Ljava/lang/CharSequence;") || find.returnType != PREFERENCE) {
-        throw PatchException("${method.name} doesn't look up \"ultra_cloud_section\" by key")
+        throw PatchException("${method.name} doesn't look up \"${UltraScreens.SUBSCRIBER_SECTION}\" by key")
     }
     if (setVisible?.definingClass != PREFERENCE || setVisible.parameterTypes.map { it.toString() } != listOf("Z") || setVisible.returnType != "V") {
-        throw PatchException("${method.name} doesn't set \"ultra_cloud_section\"'s visibility")
+        throw PatchException("${method.name} doesn't set \"${UltraScreens.SUBSCRIBER_SECTION}\"'s visibility")
     }
     return find to setVisible
 }
@@ -280,8 +230,8 @@ private fun removeCloudShortcut(
     find: MethodReference,
 ): Edit {
     val code = method.instructions
-    val start = code.indices.singleOrNull { code[it].string == CLOUD_SHORTCUT }
-        ?: throw PatchException("Expected one \"$CLOUD_SHORTCUT\" in ${method.name}")
+    val start = code.indices.singleOrNull { code[it].string == UltraScreens.CLOUD_SHORTCUT }
+        ?: throw PatchException("Expected one \"${UltraScreens.CLOUD_SHORTCUT}\" in ${method.name}")
     val registration = (start until start + SHORTCUT_REGISTRATION).map { code.getOrNull(it) }
     val (lookup, result, listener, init, register) = registration.drop(1)
     val listenerType = (listener?.getReference<TypeReference>())?.type
@@ -294,9 +244,9 @@ private fun removeCloudShortcut(
         register?.opcode == Opcode.INVOKE_VIRTUAL && registerReference?.definingClass == PREFERENCE &&
         registerReference.parameterTypes.map { it.toString() } == listOf(CLICK_LISTENER) && registerReference.returnType == "V" &&
         (register as FiveRegisterInstruction).registerC == (result as OneRegisterInstruction).registerA
-    if (!shaped) throw PatchException("${method.name} doesn't register a listener on \"$CLOUD_SHORTCUT\" as expected")
+    if (!shaped) throw PatchException("${method.name} doesn't register a listener on \"${UltraScreens.CLOUD_SHORTCUT}\" as expected")
     if (registration.any { (it as BuilderInstruction).location.labels.isNotEmpty() }) {
-        throw PatchException("A branch lands in ${method.name}'s \"$CLOUD_SHORTCUT\" registration")
+        throw PatchException("A branch lands in ${method.name}'s \"${UltraScreens.CLOUD_SHORTCUT}\" registration")
     }
     return Edit(1) { method.removeInstructions(start, SHORTCUT_REGISTRATION) }
 }
@@ -312,10 +262,10 @@ private fun stopBeforeCloudBackup(
     val code = setup.instructions
     fun only(key: String) = code.indices.singleOrNull { code[it].string == key }
         ?: throw PatchException("Expected one \"$key\" in ${setup.name}")
-    val local = LOCAL_BACKUP.map(::only)
-    val cloud = only(CLOUD_BACKUP.first())
+    val local = UltraScreens.LOCAL_BACKUP.map(::only)
+    val cloud = only(UltraScreens.CLOUD_BACKUP.first())
     // Every other cloud row is looked up after the first, so the early return skips them all.
-    val laterCloud = (CLOUD_BACKUP.drop(1) + CLOUD_BACKUP_DIVIDER).map(::only)
+    val laterCloud = (UltraScreens.CLOUD_BACKUP.drop(1) + UltraScreens.CLOUD_BACKUP_DIVIDER).map(::only)
     val calls = code.indices.filter { isCallTo(code[it].getReference<MethodReference>(), backupExists) }
     val status = calls.singleOrNull() ?: throw PatchException("Expected one backup check in ${setup.name}, found ${calls.size}")
     if (setup.returnType != "V" || backupExists.definingClass != setup.definingClass || (local + cloud + status).zipWithNext().any { (a, b) -> a >= b } ||
@@ -425,105 +375,4 @@ private fun skipHiddenRowsInSearch(
             )
         }
     }
-}
-
-private fun Element.childElements(): List<Element> = childNodes.let { nodes -> (0 until nodes.length).mapNotNull { nodes.item(it) as? Element } }
-
-private fun Document.only(
-    layout: String,
-    attribute: String,
-    value: String,
-    tag: String,
-): Element {
-    val found = elements("*").filter { it.getAttribute(attribute) == value }
-    val element = found.singleOrNull() ?: throw PatchException("Expected one element with $attribute=$value in $layout, found ${found.size}")
-    if (element.tagName != tag) throw PatchException("Expected $attribute=$value to be a $tag in $layout")
-    return element
-}
-
-private fun Document.checkRoot(layout: String) {
-    if (documentElement.tagName != "PreferenceScreen") throw PatchException("Unexpected $layout root ${documentElement.tagName}")
-}
-
-/** Removes the backup screen's cloud backup section and the divider above it. */
-private fun Document.cloudBackupEdit(): () -> Unit {
-    checkRoot(BACKUP_XML)
-    val category = only(BACKUP_XML, KEY, "ultra_backup", "PreferenceCategory")
-    val divider = only(BACKUP_XML, KEY, CLOUD_BACKUP_DIVIDER, DIVIDER)
-    if (listOf(category, divider).any { it.parentNode != documentElement } || divider.childElements().isNotEmpty()) {
-        throw PatchException("Unexpected cloud backup layout in $BACKUP_XML")
-    }
-    val expected = listOf(CATEGORY_HEADER to "", INFO_HEADER to "") + CLOUD_BACKUP.map { SYNC_PREFERENCE to it }
-    if (category.childElements().map { it.tagName to it.getAttribute(KEY) } != expected) {
-        throw PatchException("Unexpected preferences in the cloud backup category of $BACKUP_XML")
-    }
-    LOCAL_BACKUP.forEach { key ->
-        val parent = only(BACKUP_XML, KEY, key, SYNC_PREFERENCE).parentNode as? Element
-        if (parent?.tagName != "PreferenceCategory" || parent.hasAttribute(KEY) || parent.parentNode != documentElement) {
-            throw PatchException("Expected $key in a local backup category of $BACKUP_XML")
-        }
-    }
-    return {
-        documentElement.removeChild(category)
-        documentElement.removeChild(divider)
-    }
-}
-
-/**
- * Makes the Ultra page say that tags and paints stay on this device, and removes the cloud backup shortcut, its perk and
- * the terms, which are the subscription's and the cloud backup's.
- */
-private fun Document.ultraPageEdit(): () -> Unit {
-    checkRoot(ULTRA_XML)
-    listOf(SUBSCRIBER_SECTION, GUEST_SECTION).forEach { key ->
-        if (only(ULTRA_XML, KEY, key, "PreferenceCategory").parentNode != documentElement) throw PatchException("Unexpected $key section in $ULTRA_XML")
-    }
-    fun row(
-        key: String,
-        section: String,
-        summary: String,
-    ) = only(ULTRA_XML, KEY, key, SYNC_PREFERENCE).also {
-        if ((it.parentNode as? Element)?.getAttribute(KEY) != section || it.childElements().isNotEmpty() || it.getAttribute(SUMMARY) != summary) {
-            throw PatchException("Unexpected $key row in $ULTRA_XML")
-        }
-    }
-    val shortcut = row(CLOUD_SHORTCUT, SUBSCRIBER_SECTION, "Backup and restore settings per-account to the cloud")
-    val perk = row("ultra_disabled_cloud", GUEST_SECTION, "Backup setting to the cloud and share across devices")
-    val paints = listOf(
-        row("ultra_paint", SUBSCRIBER_SECTION, "Highlight users with custom colors and built-in automatic cloud-sync"),
-        row("ultra_disabled_paint", GUEST_SECTION, "Tag users with custom colors and automatically sync across devices"),
-    )
-    val tags = listOf(
-        row("ultra_tag", SUBSCRIBER_SECTION, "Tag users with custom text and built-in automatic cloud-sync"),
-        row("ultra_disabled_tag", GUEST_SECTION, "Tag users with custom tags and automatically sync across devices"),
-    )
-    val header = only(ULTRA_XML, CATEGORY_TITLE, "Cloud services", CATEGORY_HEADER)
-    if ((header.parentNode as? Element)?.getAttribute(KEY) != SUBSCRIBER_SECTION) throw PatchException("Unexpected Cloud services header in $ULTRA_XML")
-    val terms = only(ULTRA_XML, CATEGORY_TITLE, "Terms and conditions", CATEGORY_HEADER).parentNode as? Element
-    if (terms?.tagName != "PreferenceCategory" || terms.parentNode != documentElement || terms.hasAttribute(KEY) ||
-        terms.childElements().map { it.tagName to (it.getAttribute(CATEGORY_TITLE) + it.getAttribute(INFO_TITLE)) } != ULTRA_TERMS
-    ) {
-        throw PatchException("Unexpected terms in $ULTRA_XML")
-    }
-
-    return {
-        listOf(shortcut, perk).forEach { it.parentNode.removeChild(it) }
-        documentElement.removeChild(terms)
-        header.setAttribute(CATEGORY_TITLE, "On this device")
-        paints.forEach { it.setAttribute(SUMMARY, "Highlight users with colors saved on this device") }
-        tags.forEach { it.setAttribute(SUMMARY, "Add custom tags saved on this device") }
-    }
-}
-
-/** Makes the Settings entry for Sync Ultra name what it holds without cloud backup. */
-private fun Document.ultraEntryEdit(): () -> Unit {
-    checkRoot(ROOT_XML)
-    val entry = only(ROOT_XML, SUMMARY, "Website previews, cloud backup, translation & more", "com.laurencedawson.reddit_sync.ui.preferences.custom.RootPreference")
-    val parent = entry.parentNode as? Element
-    if (entry.getAttribute("android:title") != "Sync Ultra" || entry.childElements().isNotEmpty() || parent?.tagName != "PreferenceCategory" ||
-        parent.getAttribute(KEY) != "ultra_wrapper" || parent.parentNode != documentElement
-    ) {
-        throw PatchException("Unexpected Sync Ultra entry in $ROOT_XML")
-    }
-    return { entry.setAttribute(SUMMARY, ULTRA_SUMMARY) }
 }

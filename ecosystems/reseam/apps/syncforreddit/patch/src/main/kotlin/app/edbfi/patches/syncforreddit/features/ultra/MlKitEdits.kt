@@ -2,6 +2,8 @@
 
 package app.edbfi.patches.syncforreddit.features.ultra
 
+import app.edbfi.behaviour.syncforreddit.ultra.MlKitSheetsCall
+import app.edbfi.behaviour.syncforreddit.ultra.TranslationCredit
 import app.edbfi.extension.syncforreddit.mlkit.bindings.MlKit
 import app.reseam.patch.BytecodeScope
 import app.reseam.patch.PatchRuntime
@@ -28,8 +30,6 @@ private const val EXCEPTION = "java.lang.Exception"
 private const val CONTENT_VALUES_ARRAY = "[Landroid/content/ContentValues;"
 private const val DRAWABLE = "Landroid/graphics/drawable/Drawable;"
 private const val ON_SUCCESS = "Lcom/google/android/gms/tasks/OnSuccessListener;"
-private const val PLAY_SERVICES = "Lcom/google/android/gms/common/GoogleApiAvailability;"
-private const val STOCK_ATTRIBUTION = "[Translated by Google](translate)"
 private const val UNDETECTED = "Could not detect language"
 private const val EXTRACTION_FAILED = "Error extracting text"
 private const val NO_TEXT = "No text found"
@@ -97,7 +97,7 @@ internal fun PatchRuntime.resolveMlKitEdits(): () -> Unit {
     val formats = listOf("comment" to saveBody, "post" to saveSelfText).map { (kind, save) ->
         methods("Format a $kind translation with an attribution badge") {
             calledBy(save)
-            strings(STOCK_ATTRIBUTION, "\n\n-----\n")
+            strings(TranslationCredit.LINK, "\n\n-----\n")
             flags(AccessFlags.PUBLIC or AccessFlags.STATIC)
             paramCount(3)
             param(1, Type.String)
@@ -106,7 +106,7 @@ internal fun PatchRuntime.resolveMlKitEdits(): () -> Unit {
         }.single()
     }
     check(formats.map { it.ref }.distinct().size == 2) { "Expected distinct comment and post translation formats" }
-    formats.forEach { it.points("The badge markup") { string(STOCK_ATTRIBUTION) }.single().index }
+    formats.forEach { it.points("The badge markup") { string(TranslationCredit.LINK) }.single().index }
 
     // A translation that finishes late is saved, and closes only a live sheet.
     val closes = listOf(saveBody, saveSelfText).map { save ->
@@ -272,7 +272,7 @@ internal fun PatchRuntime.resolveMlKitEdits(): () -> Unit {
     }
 
     return {
-        formats.forEach { check(it.method.replaceAllStrings(STOCK_ATTRIBUTION, "Translated by Google") == 1) }
+        formats.forEach { check(it.method.replaceAllStrings(TranslationCredit.LINK, TranslationCredit.TEXT) == 1) }
         closes.forEach { it.before { whenFalse(thisObject.call(isLive)) { returnVoid() } } }
 
         // The branch for no detected language does nothing once its sheet is no longer live. Sync only detects a
@@ -321,18 +321,9 @@ internal fun PatchRuntime.resolveMlKitEdits(): () -> Unit {
     }
 }
 
-/** The app's methods the runtime's MlKitSheets calls by the names R8 gave them, as runtime/stubs/syncforreddit declares. */
-private fun BytecodeScope.requireMlKitApi() {
-    fun require(owner: String, name: String, proto: String, static: Boolean) {
-        val type = checkNotNull(findClass(owner)) { "Missing $owner for the runtime's MlKitSheets" }
-        val method = type.methods.singleOrNull { it.name == name && it.proto == proto }
-        check(method != null && AccessFlags.PUBLIC.isSet(method.info.accessFlags) && method.isStatic == static) {
-            "Expected public ${if (static) "static " else ""}$owner->$name$proto for the runtime's MlKitSheets"
-        }
+private fun BytecodeScope.requireMlKitApi() = MlKitSheetsCall.ALL.forEach { call ->
+    val method = findClass(call.owner)?.methods?.singleOrNull { it.name == call.name && it.proto == call.prototype }
+    check(method != null && AccessFlags.PUBLIC.isSet(method.info.accessFlags) && method.isStatic == call.isStatic) {
+        "Expected $call for the runtime's MlKitSheets"
     }
-    require(PLAY_SERVICES, "q", "()$PLAY_SERVICES", static = true)
-    require(PLAY_SERVICES, "i", "(Landroid/content/Context;)I", static = false)
-    require("Lcom/google/mlkit/common/MlKitException;", "a", "()I", static = false)
-    require("Lcom/laurencedawson/reddit_sync/RedditApplication;", "f", "()Landroid/content/Context;", static = true)
-    require(ON_SUCCESS, "onSuccess", "(Ljava/lang/Object;)V", static = false)
 }

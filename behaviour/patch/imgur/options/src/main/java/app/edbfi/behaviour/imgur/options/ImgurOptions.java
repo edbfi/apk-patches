@@ -10,6 +10,12 @@ import java.util.regex.Pattern;
 public final class ImgurOptions {
     private ImgurOptions() {}
 
+    /** rif's own client ID, which Imgur still accepts with its full quota. */
+    public static final String RIF_DEFAULT_CLIENT_ID = "4d7e2f74f1a519c";
+
+    /** RedReader's public client ID. Sync's own has no quota left (429). */
+    public static final String SYNC_DEFAULT_CLIENT_ID = "c3713d9e7674477";
+
     private static final Pattern CLIENT_ID = Pattern.compile("[A-Za-z0-9]+");
 
     /** Null for a client ID the patch can use, else why it can't; a missing value is a problem. */

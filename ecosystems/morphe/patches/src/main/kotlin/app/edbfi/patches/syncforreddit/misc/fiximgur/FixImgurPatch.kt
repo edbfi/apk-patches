@@ -18,9 +18,6 @@ import app.morphe.patcher.patch.stringOption
 import app.morphe.patcher.util.matchSingle
 import app.morphe.patcher.util.smali.ExternalLabel
 
-// RedReader's public Imgur client ID. The app's own has no quota left (429).
-private const val DEFAULT_CLIENT_ID = "c3713d9e7674477"
-
 @Suppress("unused")
 val fixImgurPatch =
     patch(
@@ -33,7 +30,7 @@ val fixImgurPatch =
 
         val clientId by stringOption(
             key = "Imgur client ID",
-            default = DEFAULT_CLIENT_ID,
+            default = ImgurOptions.SYNC_DEFAULT_CLIENT_ID,
             description = "The Imgur API client ID to load albums and upload images with. The default is RedReader's.",
             required = true,
         ) { ImgurOptions.clientIdProblem(it) == null }

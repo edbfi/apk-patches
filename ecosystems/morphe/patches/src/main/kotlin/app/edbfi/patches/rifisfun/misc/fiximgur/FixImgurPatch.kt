@@ -30,9 +30,6 @@ import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
 
 private const val IMGUR = "$EXTENSION/Imgur;"
 
-// The app's own Imgur client ID, which Imgur still accepts with its full quota.
-private const val DEFAULT_CLIENT_ID = "4d7e2f74f1a519c"
-
 @Suppress("unused")
 val fixImgurPatch =
     patch(
@@ -45,7 +42,7 @@ val fixImgurPatch =
 
         val clientId by stringOption(
             key = "Imgur client ID",
-            default = DEFAULT_CLIENT_ID,
+            default = ImgurOptions.RIF_DEFAULT_CLIENT_ID,
             description = "The Imgur API client ID to load albums with. The default is the app's own.",
             required = true,
         ) { ImgurOptions.clientIdProblem(it) == null }

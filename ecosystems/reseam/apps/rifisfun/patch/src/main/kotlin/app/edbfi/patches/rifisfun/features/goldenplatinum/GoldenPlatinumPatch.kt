@@ -2,6 +2,7 @@
 
 package app.edbfi.patches.rifisfun.features.goldenplatinum
 
+import app.edbfi.behaviour.rifisfun.platinum.ProTexts
 import app.edbfi.patches.rifisfun.RifPatchStrings
 import app.edbfi.patches.rifisfun.checkStockPreferenceScreen
 import app.edbfi.patches.rifisfun.editStockPreferenceScreen
@@ -44,7 +45,6 @@ private const val SYNCCIT = "SYNCCIT_ENABLED"
 private const val SYNCCIT_SETTINGS = "SYNCCIT_PREFS"
 private const val NEW_POSTS = "ENABLE_NEW_POST_NOTIFICATIONS"
 private const val MANAGE_NEW_POSTS = "MANAGE_NEW_POST_NOTIFICATIONS"
-private const val REQUIRES_ADS = "Requires ads enabled"
 private const val APP_NAMESPACE = "http://schemas.android.com/apk/res-auto"
 private const val HIDDEN = "app:isPreferenceVisible"
 private const val PREFERENCES = "android.content.SharedPreferences"
@@ -241,11 +241,10 @@ val goldenPlatinum = patch(RifPatchStrings.enableGoldenPlatinum) {
 /** Checks the settings, theme screen and their texts, and returns the edit that hides and rewords them. */
 private fun PatchRuntime.editSettings(): () -> Unit {
     val checkbox = SETTINGS + "CheckIfEnabledCheckBoxPreference"
-    // The pro settings' summaries start "Requires ads enabled".
     val requiresAds = resources.names("string").mapNotNull { name ->
-        resources.getString(name)?.takeIf { it.startsWith(REQUIRES_ADS) }?.let { name to it }
+        resources.getString(name)?.let(ProTexts::withoutRequiresAds)?.let { name to it }
     }
-    check(requiresAds.size == 7) { "Expected 7 settings that say \"$REQUIRES_ADS\", found ${requiresAds.size}" }
+    check(requiresAds.size == 7) { "Expected 7 settings that say they need ads on, found ${requiresAds.size}" }
     listOf("pref_ads_enabled", "pref_ads_enabled_summary").forEach { checkNotNull(resources.getString(it)) { "No string $it" } }
     checkNotNull(resources.id("attr", "isPreferenceVisible")) { "No attr isPreferenceVisible" }
     listOf("general_preferences", "about_preferences", "history_preferences", "notification_preferences").forEach {
@@ -270,9 +269,9 @@ private fun PatchRuntime.editSettings(): () -> Unit {
     resources.xml("menu", "themeshop").use { it.withId(refreshId) }
 
     return {
-        check(resources.setString("pref_ads_enabled", "Show ads"))
-        check(resources.setString("pref_ads_enabled_summary", "Pro features stay on either way"))
-        requiresAds.forEach { (name, text) -> check(resources.setString(name, text.removePrefix(REQUIRES_ADS).removePrefix(".").trim())) }
+        check(resources.setString("pref_ads_enabled", ProTexts.ADS_TITLE))
+        check(resources.setString("pref_ads_enabled_summary", ProTexts.ADS_SUMMARY))
+        requiresAds.forEach { (name, text) -> check(resources.setString(name, text)) }
         stockPreferenceScreen("general_preferences").use { general ->
             general.requirePreference("MODERATOR_ENABLED", checkbox).removeAttribute("android:dependency")
         }
