@@ -74,6 +74,15 @@ public final class SyncHttpTest {
             assertArrayEquals("missing".getBytes(StandardCharsets.UTF_8), reply.body);
             assertEquals(Arrays.asList("public", "max-age=60"), reply.headers("cache-control"));
             assertThrows(Http.TooLarge.class, () -> get(server, Collections.emptyMap(), 6));
+            assertEquals(0, get(server, Collections.emptyMap(), 0).body.length);
+        }
+    }
+
+    @Test
+    public void followsNoRedirectBetweenHttpAndHttps() throws IOException {
+        try (ServerSocket server = answering("302 Found", "Location: https://127.0.0.1/\r\n", "")) {
+            String url = "http://127.0.0.1:" + server.getLocalPort() + "/";
+            assertEquals(302, http.send("GET", url, Collections.emptyMap(), null, true, 5_000, 16).status);
         }
     }
 

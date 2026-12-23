@@ -2,7 +2,6 @@
 package app.edbfi.extension.syncforreddit;
 
 import app.edbfi.runtime.syncforreddit.network.MoreCommentsAnswer;
-import app.edbfi.runtime.syncforreddit.network.RedgifsAnswer;
 import com.android.volley.NetworkResponse;
 import com.android.volley.Request;
 import okhttp3.OkHttpClient;
@@ -16,7 +15,7 @@ public final class VolleyHook {
     private VolleyHook() {}
 
     public static NetworkResponse perform(Request<?> request) {
-        NetworkResponse answer = Redgifs.isEnabled() ? RedgifsAnswer.answer(request) : null;
+        NetworkResponse answer = Redgifs.isEnabled() ? Redgifs.answer(request) : null;
         if (answer == null && MoreComments.isEnabled()) answer = MoreCommentsAnswer.answer(request, VolleyHook::client);
         if (answer == null && Imgur.isEnabled()) answer = Imgur.answer(request);
         return answer;

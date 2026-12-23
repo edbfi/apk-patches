@@ -5,7 +5,7 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
-import app.edbfi.behaviour.tenor.api.TenorThumbnails;
+import app.edbfi.runtime.net.http.Http;
 import app.edbfi.runtime.syncforreddit.imageserver.ImageServer;
 import app.edbfi.runtime.syncforreddit.tenor.TenorImages;
 import app.edbfi.runtime.syncforreddit.websitepreviews.WebsitePreviews;
@@ -40,10 +40,10 @@ public final class ImageClientTest {
         Interceptor reddit = chain -> chain.proceed(chain.request().newBuilder().header("User-Agent", "Sync for Reddit").build());
         OkHttpClient.Builder builder = new OkHttpClient.Builder().addInterceptor(reddit);
         if (tenor) {
-            // TenorImages.addTo(builder), with a Tenor that answers here.
-            builder.addInterceptor(new TenorImages((method, url, followRedirects) -> {
+            // As TenorImages.addTo adds it, with a Tenor that answers here.
+            builder.addInterceptor(new TenorImages((method, url, headers, body, followRedirects, timeoutMs, maxBytes) -> {
                 tenorAsked.add(url);
-                return new TenorThumbnails.Reply(200,
+                return new Http.Reply(200,
                         ("{\"thumbnail_url\":\"" + STILL + "\"}").getBytes(StandardCharsets.UTF_8), Collections.emptyMap());
             }));
         }

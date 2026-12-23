@@ -2,6 +2,7 @@
 
 package app.edbfi.extension.syncforreddit.tenor;
 
+import app.edbfi.extension.syncforreddit.volley.Volley;
 import app.reseam.runtime.Export;
 import okhttp3.OkHttpClient;
 
@@ -12,6 +13,6 @@ public final class TenorImages {
     /** Adds Tenor previews to Sync's image client as it is built, on both of its paths (with and without DNS over HTTPS). */
     @Export
     public static void addTo(OkHttpClient.Builder builder) {
-        app.edbfi.runtime.syncforreddit.tenor.TenorImages.addTo(builder);
+        app.edbfi.runtime.syncforreddit.tenor.TenorImages.addTo(builder, Volley::client);
     }
 }

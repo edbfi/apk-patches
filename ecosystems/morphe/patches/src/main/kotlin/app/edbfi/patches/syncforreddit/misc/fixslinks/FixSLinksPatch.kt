@@ -5,7 +5,7 @@ import app.edbfi.patches.shared.localRegisters
 import app.edbfi.patches.syncforreddit.SYNC_FOR_REDDIT
 import app.edbfi.patches.syncforreddit.api.spoofclient.UserAgentFingerprint
 import app.edbfi.patches.syncforreddit.misc.extension.EXTENSION
-import app.edbfi.patches.syncforreddit.misc.extension.extensionPatch
+import app.edbfi.patches.syncforreddit.misc.volley.volleyHookPatch
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.PatchException
@@ -21,7 +21,7 @@ val fixSLinksPatch =
         default = true,
     ) {
         compatibleWith(SYNC_FOR_REDDIT)
-        dependsOn(extensionPatch)
+        dependsOn(volleyHookPatch)
 
         execute {
             // The redirect is resolved with the User-Agent the app sends to Reddit, Spoof client's if applied.

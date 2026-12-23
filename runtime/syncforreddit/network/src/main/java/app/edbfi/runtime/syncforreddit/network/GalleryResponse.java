@@ -20,9 +20,16 @@ import org.json.JSONException;
  * So the cache must hold a repaired listing: reading one needs no network, and it has room for the position.
  */
 public final class GalleryResponse {
-    private static final ImageProbe PROBE = new ImageProbe(Answers.TIMEOUT_MS, true);
+    private final ImageProbe images;
 
-    private GalleryResponse() {}
+    /** Looks images up with Sync's {@code client}. */
+    public GalleryResponse(SyncHttp.Client client) {
+        this(new ImageProbe(new SyncHttp(client), Answers.TIMEOUT_MS, true));
+    }
+
+    GalleryResponse(ImageProbe images) {
+        this.images = images;
+    }
 
     /** The post's page for Sync's gallery URL, which is also its cache key, or that URL for any other. */
     public static String pageUrl(String url) {
@@ -36,11 +43,7 @@ public final class GalleryResponse {
      * only because a lookup failed isn't cached, so the next open repairs it again. Never throws: Volley's cache thread
      * catches nothing.
      */
-    public static NetworkResponse read(Request<?> request, NetworkResponse response) {
-        return read(request, response, PROBE);
-    }
-
-    static NetworkResponse read(Request<?> request, NetworkResponse response, ImageProbe images) {
+    public NetworkResponse read(Request<?> request, NetworkResponse response) {
         // Volley gives a cached response no network time. An earlier Reseam bundle cached the page itself: left to Sync's
         // parser, which refuses it, Volley drops it and asks Reddit again.
         if (response.networkTimeMs == 0 || !isPage(response.data)) return response;

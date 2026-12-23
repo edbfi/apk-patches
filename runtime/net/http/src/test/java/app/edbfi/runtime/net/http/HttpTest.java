@@ -96,7 +96,7 @@ public class HttpTest {
     @Test
     public void answersALargerFinalAnswerAsTheServers() throws Exception {
         try (ServerSocket server = answering("200 OK", "", 17)) {
-            Http.answer("GET", url(server), Collections.emptyMap(), null, false, 5_000, 16);
+            Http.answer(Http.NETWORK, "GET", url(server), Collections.emptyMap(), false, 5_000, 16);
             fail("Read a body past the limit");
         } catch (IllegalStateException expected) {
             // Not an IOException, which callers such as Imgur's and Tenor's take for a lost connection.

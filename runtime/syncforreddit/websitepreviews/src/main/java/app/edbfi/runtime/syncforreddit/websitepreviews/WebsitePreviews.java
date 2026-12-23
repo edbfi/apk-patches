@@ -69,9 +69,11 @@ public final class WebsitePreviews implements Interceptor {
      * HTTPS): this interceptor, {@link Guard} for each hop, and {@link PreviewDns} around the DNS the client already has.
      */
     public static void addTo(OkHttpClient.Builder builder) {
-        // The builder's own DNS has no public getter: a client built from it has.
-        Dns dns = builder.build().dns();
-        builder.addInterceptor(new WebsitePreviews()).addNetworkInterceptor(new Guard()).dns(new PreviewDns(dns));
+        // The builder's own DNS has no public getter: a client built from it has. Building one sets TLS up, which the
+        // client Sync builds next then shares.
+        OkHttpClient built = builder.build();
+        builder.sslSocketFactory(built.sslSocketFactory(), built.x509TrustManager())
+                .addInterceptor(new WebsitePreviews()).addNetworkInterceptor(new Guard()).dns(new PreviewDns(built.dns()));
     }
 
     /**

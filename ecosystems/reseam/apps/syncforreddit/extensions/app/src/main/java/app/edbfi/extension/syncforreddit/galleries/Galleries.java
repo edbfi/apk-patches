@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 package app.edbfi.extension.syncforreddit.galleries;
 
+import app.edbfi.extension.syncforreddit.volley.Volley;
 import app.edbfi.runtime.syncforreddit.network.GalleryResponse;
 import app.reseam.runtime.Export;
 import com.android.volley.NetworkResponse;
@@ -8,6 +9,8 @@ import com.android.volley.Request;
 
 /** Sync's gallery request, sent to the post's page and read back as the listing Sync expects: {@link GalleryResponse}. */
 public final class Galleries {
+    private static final GalleryResponse GALLERY = new GalleryResponse(Volley::client);
+
     private Galleries() {}
 
     /** Changes the URL Sync builds for a gallery, also its cache key: {@link GalleryResponse#pageUrl}. */
@@ -19,6 +22,6 @@ public final class Galleries {
     /** Called first by Sync's gallery parser with the response it reads: {@link GalleryResponse#read}. */
     @Export
     public static NetworkResponse read(Request<?> request, NetworkResponse response) {
-        return GalleryResponse.read(request, response);
+        return GALLERY.read(request, response);
     }
 }

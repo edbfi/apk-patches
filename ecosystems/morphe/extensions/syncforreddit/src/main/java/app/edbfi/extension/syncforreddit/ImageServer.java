@@ -22,7 +22,7 @@ public final class ImageServer {
      */
     public static OkHttpClient build(OkHttpClient.Builder builder) {
         if (Imgur.isEnabled()) ImgurCovers.addTo(builder, Imgur.clientId());
-        if (Tenor.isEnabled()) TenorImages.addTo(builder);
+        if (Tenor.isEnabled()) TenorImages.addTo(builder, VolleyHook::client);
         if (WebsitePreviews.isEnabled()) app.edbfi.runtime.syncforreddit.websitepreviews.WebsitePreviews.addTo(builder);
         app.edbfi.runtime.syncforreddit.imageserver.ImageServer.addTo(builder);
         return builder.build();

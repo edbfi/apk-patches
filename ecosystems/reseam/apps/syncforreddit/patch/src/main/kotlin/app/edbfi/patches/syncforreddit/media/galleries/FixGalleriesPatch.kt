@@ -6,6 +6,7 @@ import app.edbfi.extension.syncforreddit.galleries.bindings.Galleries
 import app.edbfi.patches.syncforreddit.SyncPatchStrings
 import app.edbfi.patches.syncforreddit.VOLLEY_RESPONSE
 import app.edbfi.patches.syncforreddit.syncForReddit
+import app.edbfi.patches.syncforreddit.volley
 import app.reseam.patch.Type
 import app.reseam.patch.after
 import app.reseam.patch.before
@@ -28,6 +29,7 @@ private val galleryResponse = method("Parse Sync Reddit gallery") {
 val fixGalleries = patch(SyncPatchStrings.fixGalleries) {
     description(SyncPatchStrings.fixGalleriesDescription)
     compatibleWith(syncForReddit)
+    dependsOn(volley)
 
     execute {
         galleryUrl.method

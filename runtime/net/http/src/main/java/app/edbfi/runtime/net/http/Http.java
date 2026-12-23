@@ -61,22 +61,14 @@ public final class Http {
         TooLarge(int maxBytes) {
             super("The answer exceeded the size limit of " + maxBytes + " bytes");
         }
-
-        /**
-         * This as the server's answer, for callers that take IOException to mean there was none, such as a lost
-         * connection, and so would try again.
-         */
-        IllegalStateException asAnswer() {
-            return new IllegalStateException(getMessage(), this);
-        }
     }
 
-    /** Sends one request: the network on the phone, a fake in tests. */
+    /** Sends one request: {@link #NETWORK} or an app's own client on the phone, a fake in tests. */
     public interface Transport {
         /**
          * The reply, whatever its status. A redirect that isn't followed and names a Location comes back as the reply,
-         * without its body. Throws IOException when there is none, such as a lost connection, and {@link TooLarge} for
-         * a body over {@code maxBytes}.
+         * without its body, and so does any reply when {@code maxBytes} is 0. Throws IOException when there is none,
+         * such as a lost connection, and {@link TooLarge} for a body over {@code maxBytes}.
          */
         Reply send(String method, String url, Map<String, String> headers, byte[] body, boolean followRedirects,
                 int timeoutMs, int maxBytes) throws IOException;
@@ -95,8 +87,8 @@ public final class Http {
 
     /**
      * Sends one request over the network. A null body sends none. {@code timeoutMs} applies to the connection and to
-     * each read; a body over {@code maxBytes} throws {@link TooLarge}. A redirect that isn't followed and names a
-     * Location is never read past its headers.
+     * each read; a body over {@code maxBytes} throws {@link TooLarge}, and with 0 none is read. A redirect that isn't
+     * followed and names a Location is never read past its headers.
      */
     public static Reply send(String method, String url, Map<String, String> headers, byte[] body,
             boolean followRedirects, int timeoutMs, int maxBytes) throws IOException {
@@ -110,7 +102,7 @@ public final class Http {
      */
     public static Reply send(String method, String url, Map<String, String> headers, byte[] body,
             boolean followRedirects, int timeoutMs, int maxBytes, boolean okBodyOnly) throws IOException {
-        return send(method, url, headers, body, followRedirects, timeoutMs, maxBytes, true, !okBodyOnly);
+        return send(method, url, headers, body, followRedirects, timeoutMs, maxBytes, maxBytes > 0, maxBytes > 0 && !okBodyOnly);
     }
 
     /**
@@ -118,7 +110,7 @@ public final class Http {
      * status, so each comes back without its body.
      */
     public static Reply headersOnly(String url, Map<String, String> headers, int timeoutMs) throws IOException {
-        return send("GET", url, headers, null, false, timeoutMs, 0, false, false);
+        return send("GET", url, headers, null, false, timeoutMs, 0);
     }
 
     /** One request that reads a 200's body only with {@code okBody}, and any other's only with {@code otherBody}. */
@@ -167,16 +159,16 @@ public final class Http {
     }
 
     /**
-     * Sends one request as {@link #send} does, for callers that take IOException to mean there was no answer, such as
-     * a lost connection, and so would try again: a body over {@code maxBytes} is the server's answer, an
-     * IllegalStateException caused by {@link TooLarge}.
+     * Sends one request without a body over {@code transport}, for callers that take IOException to mean there was no
+     * answer, such as a lost connection, and so would try again: a body over {@code maxBytes} is the server's answer,
+     * an IllegalStateException caused by {@link TooLarge}.
      */
-    public static Reply answer(String method, String url, Map<String, String> headers, byte[] body,
+    public static Reply answer(Transport transport, String method, String url, Map<String, String> headers,
             boolean followRedirects, int timeoutMs, int maxBytes) throws IOException {
         try {
-            return send(method, url, headers, body, followRedirects, timeoutMs, maxBytes);
+            return transport.send(method, url, headers, null, followRedirects, timeoutMs, maxBytes);
         } catch (TooLarge tooLarge) {
-            throw tooLarge.asAnswer();
+            throw new IllegalStateException(tooLarge.getMessage(), tooLarge);
         }
     }
 

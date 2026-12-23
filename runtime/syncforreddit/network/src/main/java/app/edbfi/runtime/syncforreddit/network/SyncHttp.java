@@ -17,21 +17,22 @@ import okhttp3.Response;
  * setting and share its connections. That client adds no headers and keeps no cache.
  */
 public final class SyncHttp implements Http.Transport {
-    /** Sync's client, asked for again each time: Sync makes a new one when its DNS over HTTPS setting changes. */
+    /** Sync's client, asked for with each request: Sync builds it as it starts, by its DNS over HTTPS setting. */
     public interface Client {
         OkHttpClient get();
     }
 
     private final Client client;
 
-    SyncHttp(Client client) {
+    public SyncHttp(Client client) {
         this.client = client;
     }
 
     @Override
     public Http.Reply send(String method, String url, Map<String, String> headers, byte[] body, boolean followRedirects,
             int timeoutMs, int maxBytes) throws IOException {
-        OkHttpClient http = client.get().newBuilder().followRedirects(followRedirects).followSslRedirects(followRedirects)
+        // As HttpURLConnection, never follows a redirect between http and https.
+        OkHttpClient http = client.get().newBuilder().followRedirects(followRedirects).followSslRedirects(false)
                 .connectTimeout(timeoutMs, TimeUnit.MILLISECONDS).readTimeout(timeoutMs, TimeUnit.MILLISECONDS)
                 .writeTimeout(timeoutMs, TimeUnit.MILLISECONDS).build();
         Request.Builder request = new Request.Builder();
@@ -45,7 +46,7 @@ public final class SyncHttp implements Http.Transport {
         try (Response response = http.newCall(request.build()).execute()) {
             // The body of a redirect the caller follows itself is never read.
             boolean redirect = !followRedirects && response.isRedirect() && response.header("Location") != null;
-            return redirect ? reply(response, new byte[0]) : reply(response, maxBytes);
+            return redirect || maxBytes == 0 ? reply(response, new byte[0]) : reply(response, maxBytes);
         }
     }
 
