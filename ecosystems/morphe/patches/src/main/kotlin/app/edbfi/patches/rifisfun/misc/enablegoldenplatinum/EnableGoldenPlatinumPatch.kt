@@ -35,72 +35,6 @@ import org.w3c.dom.Element
 // their scripts, moderator tools, Reddit's visited-links sync, synccit and new post notifications.
 private const val PRO_CHECKS = 24
 
-/**
- * The paid build is a package of its own; the free one has the same features while its "Ads & pro features" setting is
- * on. Each pro check asks both: here the package comparison passes, so the setting only switches ads, as the paid
- * build has none. The package name itself stays, as the account type, providers and push messages are keyed on it.
- * Synccit and new post notifications need servers that are gone: they stay off.
- */
-internal val unlockPatch =
-    patch {
-        execute {
-            val adsEnabled = settingGetter("ADS_ENABLED")
-            val synccitEnabled = settingGetter("SYNCCIT_ENABLED").getMutableMethod()
-            val newPostsEnabled = settingGetter("ENABLE_NEW_POST_NOTIFICATIONS").getMutableMethod()
-            val backend = NewPostPushInitFingerprint.matchSingle().originalMethod.definingClass
-            val newPostPush = NewPostPushAvailableFingerprint(backend).matchSingle().method
-            val checks = proChecks(adsEnabled)
-            val count = checks.sumOf { it.equals.size }
-            if (count != PRO_CHECKS) throw PatchException("Expected $PRO_CHECKS pro checks, found $count")
-            val albumAdapter = AlbumAdapterFingerprint.matchSingle().method
-            val albumAdsOn = AlbumAdsEnabledFingerprint.matchSingle().originalMethod
-            // It has no register of its own, and first overwrites its unused Activity parameter: the check can use that.
-            val first = albumAdapter.implementation?.instructions?.firstOrNull()
-            val activity = (albumAdapter.implementation?.registerCount ?: 0) - 2
-            if (first?.opcode != Opcode.NEW_INSTANCE || (first as OneRegisterInstruction).registerA != activity) {
-                throw PatchException("${albumAdapter.name} doesn't start by overwriting its Activity parameter")
-            }
-            val builtWithAds = builtWithAdsChecks()
-            if (builtWithAds.size != 4) throw PatchException("Expected 4 settings checks of built_with_ads, found ${builtWithAds.size}")
-
-            val edits = mutableListOf<Edit>()
-            // `"…redditdonation".equals(packageName)` becomes the literal compared to itself: true.
-            checks.forEach { check ->
-                edits += Edit(check.equals.size) {
-                    check.equals.forEach { (index, receiver) ->
-                        check.method.replaceInstruction(index, "invoke-virtual { v$receiver, v$receiver }, Ljava/lang/String;->equals(Ljava/lang/Object;)Z")
-                    }
-                }
-            }
-            // As in the paid build, the settings screens don't grey out the pro settings while ads are off.
-            builtWithAds.forEach { (method, index) ->
-                val register = method.getInstruction<OneRegisterInstruction>(index).registerA
-                edits += Edit(1) { method.replaceInstruction(index, if (register <= 15) "const/4 v$register, 0x0" else "const/16 v$register, 0x0") }
-            }
-            // The free app opened albums only with ads on, so it always slotted ads between the images; with ads off now,
-            // the slots would stay "Loading ad…".
-            edits += Edit(1) {
-                albumAdapter.addInstructionsWithLabels(
-                    0,
-                    """
-                        invoke-direct { p0 }, ${albumAdsOn.definingClass}->${albumAdsOn.name}()Z
-                        move-result p1
-                        if-nez p1, :ads
-                        return-object p2
-                    """,
-                    ExternalLabel("ads", albumAdapter.getInstruction(0)),
-                )
-            }
-            // synccit.com no longer answers (Cloudflare 522); rifnotifier.talklittle.com has no address. The new post
-            // setting goes off too, so a new push token doesn't subscribe again and the drawer shows no notify badge.
-            edits += synccitEnabled.returnEarlyEdit(false)
-            edits += newPostsEnabled.returnEarlyEdit(false)
-            edits += newPostPush.returnEarlyEdit(false)
-
-            edits.forEach { it.apply() }
-        }
-    }
-
 private const val NEW_POSTS = "ENABLE_NEW_POST_NOTIFICATIONS"
 private const val MANAGE_NEW_POSTS = "MANAGE_NEW_POST_NOTIFICATIONS"
 
@@ -114,13 +48,11 @@ val enableGoldenPlatinumPatch =
         default = true,
     ) {
         compatibleWith(RIF_IS_FUN)
-        // Runs first: should a check here fail, the app keeps a complete unlock and only its settings stay as they were.
-        dependsOn(unlockPatch)
 
         execute {
             val search = SettingsSearchParserFingerprint.matchSingle().method
             val themeShopRequest = ThemeShopRequestFingerprint.matchSingle().method
-            val edits = listOf(
+            val edits = unlockEdits() + listOf(
                 skipHiddenInSearch(search),
                 // The theme list stays empty, so the screen asks redditthemes.com for nothing.
                 Edit(1) { themeShopRequest.returnEarly() },
@@ -170,6 +102,68 @@ val enableGoldenPlatinumPatch =
             }
         }
     }
+
+/**
+ * The paid build is a package of its own; the free one has the same features while its "Ads & pro features" setting is
+ * on. Each pro check asks both: here the package comparison passes, so the setting only switches ads, as the paid
+ * build has none. The package name itself stays, as the account type, providers and push messages are keyed on it.
+ * Synccit and new post notifications need servers that are gone: they stay off.
+ */
+private fun unlockEdits(): List<Edit> {
+    val adsEnabled = settingGetter("ADS_ENABLED")
+    val synccitEnabled = settingGetter("SYNCCIT_ENABLED").getMutableMethod()
+    val newPostsEnabled = settingGetter(NEW_POSTS).getMutableMethod()
+    val backend = NewPostPushInitFingerprint.matchSingle().originalMethod.definingClass
+    val newPostPush = NewPostPushAvailableFingerprint(backend).matchSingle().method
+    val checks = proChecks(adsEnabled)
+    val count = checks.sumOf { it.equals.size }
+    if (count != PRO_CHECKS) throw PatchException("Expected $PRO_CHECKS pro checks, found $count")
+    val albumAdapter = AlbumAdapterFingerprint.matchSingle().method
+    val albumAdsOn = AlbumAdsEnabledFingerprint.matchSingle().originalMethod
+    // It has no register of its own, and first overwrites its unused Activity parameter: the check can use that.
+    val first = albumAdapter.implementation?.instructions?.firstOrNull()
+    val activity = (albumAdapter.implementation?.registerCount ?: 0) - 2
+    if (first?.opcode != Opcode.NEW_INSTANCE || (first as OneRegisterInstruction).registerA != activity) {
+        throw PatchException("${albumAdapter.name} doesn't start by overwriting its Activity parameter")
+    }
+    val builtWithAds = builtWithAdsChecks()
+    if (builtWithAds.size != 4) throw PatchException("Expected 4 settings checks of built_with_ads, found ${builtWithAds.size}")
+
+    val edits = mutableListOf<Edit>()
+    // `"…redditdonation".equals(packageName)` becomes the literal compared to itself: true.
+    checks.forEach { check ->
+        edits += Edit(check.equals.size) {
+            check.equals.forEach { (index, receiver) ->
+                check.method.replaceInstruction(index, "invoke-virtual { v$receiver, v$receiver }, Ljava/lang/String;->equals(Ljava/lang/Object;)Z")
+            }
+        }
+    }
+    // As in the paid build, the settings screens don't grey out the pro settings while ads are off.
+    builtWithAds.forEach { (method, index) ->
+        val register = method.getInstruction<OneRegisterInstruction>(index).registerA
+        edits += Edit(1) { method.replaceInstruction(index, if (register <= 15) "const/4 v$register, 0x0" else "const/16 v$register, 0x0") }
+    }
+    // The free app opened albums only with ads on, so it always slotted ads between the images; with ads off now,
+    // the slots would stay "Loading ad…".
+    edits += Edit(1) {
+        albumAdapter.addInstructionsWithLabels(
+            0,
+            """
+                invoke-direct { p0 }, ${albumAdsOn.definingClass}->${albumAdsOn.name}()Z
+                move-result p1
+                if-nez p1, :ads
+                return-object p2
+            """,
+            ExternalLabel("ads", albumAdapter.getInstruction(0)),
+        )
+    }
+    // synccit.com no longer answers (Cloudflare 522); rifnotifier.talklittle.com has no address. The new post
+    // setting goes off too, so a new push token doesn't subscribe again and the drawer shows no notify badge.
+    edits += synccitEnabled.returnEarlyEdit(false)
+    edits += newPostsEnabled.returnEarlyEdit(false)
+    edits += newPostPush.returnEarlyEdit(false)
+    return edits
+}
 
 private fun Document.named(
     tag: String,
