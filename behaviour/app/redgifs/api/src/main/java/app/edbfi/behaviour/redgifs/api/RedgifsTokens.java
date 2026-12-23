@@ -100,15 +100,17 @@ public final class RedgifsTokens {
     private RedgifsTokens() {}
 
     /**
-     * Whether the thread was interrupted, which OkHttp's DNS over HTTPS reports as the cause of an unknown host. A
-     * timeout, which is an InterruptedIOException too, isn't that.
+     * Whether the thread was interrupted, which OkHttp's DNS over HTTPS reports as the cause of an unknown host, or adds
+     * to an earlier cause. A timeout, which is an InterruptedIOException too, isn't that.
      */
     private static boolean isInterrupt(Throwable error) {
-        for (; error != null; error = error.getCause()) {
-            if (error instanceof InterruptedException
-                    || error instanceof InterruptedIOException && !(error instanceof SocketTimeoutException)) return true;
+        if (error == null) return false;
+        if (error instanceof InterruptedException
+                || error instanceof InterruptedIOException && !(error instanceof SocketTimeoutException)) return true;
+        for (Throwable added : error.getSuppressed()) {
+            if (isInterrupt(added)) return true;
         }
-        return false;
+        return isInterrupt(error.getCause());
     }
 
     /**
