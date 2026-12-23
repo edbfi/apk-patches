@@ -9,10 +9,8 @@ import java.io.InputStream;
 public final class Imgur {
     private Imgur() {}
 
-    /** The patch's "Imgur client ID" option. */
-    public static String clientId() {
-        return "";
-    }
+    /** The patch's "Imgur client ID" option, put here by FixImgurPatch.kt. */
+    private static native String clientId();
 
     /** Called by the album viewer in place of its request to the proxy URL it built: {@link ImgurLoader#album}. */
     public static InputStream album(Uri proxyUrl) {

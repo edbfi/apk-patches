@@ -14,10 +14,8 @@ import app.edbfi.runtime.rifisfun.api.AppTokenNote;
 public final class SpoofClient {
     private SpoofClient() {}
 
-    /** The "OAuth client ID" option, put here by the patch. */
-    public static String clientId() {
-        return "";
-    }
+    /** The "OAuth client ID" option, put here by SpoofClientPatch.kt. */
+    private static native String clientId();
 
     /**
      * Replaces the login WebView's check that a URL starts with the redirect URI: whether it is a navigation to the

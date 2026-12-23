@@ -6,27 +6,24 @@ import app.edbfi.runtime.syncforreddit.network.ImgurAnswer;
 import app.edbfi.runtime.syncforreddit.network.ImgurCovers;
 import com.android.volley.NetworkResponse;
 import com.android.volley.Request;
+import okhttp3.OkHttpClient;
 import org.json.JSONObject;
 
-/**
- * Sync's Imgur requests, answered by {@link ImgurAnswer}, and album covers, loaded by {@link ImgurCovers}: the switch
- * and client ID that {@link VolleyHook} and {@link ImageServer} read, and what FixImgurPatch.kt's hooks call.
- */
+/** Sync's Imgur requests, answered by {@link ImgurAnswer}, and album covers, loaded by {@link ImgurCovers}. */
 public final class Imgur {
     private Imgur() {}
 
-    /** Turned on by the "Fix Imgur" patch. */
-    public static boolean isEnabled() {
-        return false;
+    /** The patch's "Imgur client ID" option, put here by FixImgurPatch.kt. */
+    private static native String clientId();
+
+    /** {@link ImgurAnswer#answer}. */
+    public static NetworkResponse answer(Request<?> request) {
+        return ImgurAnswer.answer(request, clientId(), Volley::client);
     }
 
-    /** The patch's "Imgur client ID" option. */
-    public static String clientId() {
-        return "";
-    }
-
-    static NetworkResponse answer(Request<?> request) {
-        return ImgurAnswer.answer(request, clientId(), VolleyHook::client);
+    /** Adds album covers to Sync's image client as it is built: {@link ImgurCovers#addTo}. */
+    public static void addTo(OkHttpClient.Builder builder) {
+        ImgurCovers.addTo(builder, clientId(), Volley::client);
     }
 
     /** Called by Sync's thumbnail helper before its own rules: {@link ImgurCovers#postThumbnail}. */

@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 package app.edbfi.patches.rifisfun.api.spoofclient
 
-import app.edbfi.patches.rifisfun.misc.extension.EXTENSION
 import app.edbfi.patches.shared.hasFlags
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.InstructionLocation.MatchAfterImmediately
@@ -79,12 +78,4 @@ internal object AppTokenCheckFingerprint : Fingerprint(
     parameters = listOf("Landroid/net/Uri;"),
     strings = listOf("oauth.reddit.com", "/api/v1/"),
     custom = { method, _ -> method.hasFlags(AccessFlags.PUBLIC, AccessFlags.STATIC) },
-)
-
-/** The extension method the client ID option goes in. */
-internal object ClientIdOptionFingerprint : Fingerprint(
-    definingClass = "$EXTENSION/SpoofClient;",
-    name = "clientId",
-    returnType = "Ljava/lang/String;",
-    parameters = listOf(),
 )

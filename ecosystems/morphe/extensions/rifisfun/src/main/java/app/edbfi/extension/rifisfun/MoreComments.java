@@ -32,7 +32,5 @@ public final class MoreComments {
     }
 
     /** The patch makes this call rif's renamed AsyncTaskLoader.isLoadInBackgroundCanceled(). */
-    static boolean isLoadCanceled(Object loader) {
-        return false;
-    }
+    private static native boolean isLoadCanceled(Object loader);
 }

@@ -35,5 +35,5 @@ public final class MediaLinks {
     }
 
     /** The app's player's call once its video's metadata is in: FixMediaLinksPatch.kt makes it call the app's. */
-    private static void reload(Object player) {}
+    private static native void reload(Object player);
 }

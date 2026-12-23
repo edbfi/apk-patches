@@ -4,18 +4,19 @@ package app.edbfi.patches.syncforreddit.api.spoofclient
 import app.edbfi.behaviour.reddit.oauth.OAuthOptions
 import app.edbfi.patches.shared.Edit
 import app.edbfi.patches.shared.checkKeeps
-import app.edbfi.patches.shared.checkNoBranchTo
 import app.edbfi.patches.shared.ignoreInvalidResponses
+import app.edbfi.patches.shared.insert
 import app.edbfi.patches.shared.isCallTo
+import app.edbfi.patches.shared.parameterList
+import app.edbfi.patches.shared.prototype
 import app.edbfi.patches.shared.queryParameterRead
 import app.edbfi.patches.shared.resultOfOneCall
 import app.edbfi.patches.shared.returnEarlyEdit
 import app.edbfi.patches.shared.rewriteStrings
+import app.edbfi.patches.shared.smali
 import app.edbfi.patches.syncforreddit.SYNC_FOR_REDDIT
 import app.edbfi.patches.syncforreddit.misc.extension.EXTENSION
 import app.edbfi.patches.syncforreddit.misc.extension.extensionPatch
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.patch.PatchException
@@ -24,7 +25,6 @@ import app.morphe.patcher.patch.stringOption
 import app.morphe.patcher.util.getReference
 import app.morphe.patcher.util.matchSingle
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
-import app.morphe.patcher.util.smali.ExternalLabel
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
@@ -82,12 +82,11 @@ val spoofClientPatch =
             val edits =
                 listOf(
                     checkRedirect,
-                    checkCallback,
                     CodeExchangeFingerprint.matchSingle().method.encodeCode(),
                     redirectMethod.returnEarlyEdit(redirectUri!!),
                     BasicAuthFingerprint.matchSingle().method.returnEarlyEdit(basic),
                     UserAgentFingerprint.matchSingle().method.returnEarlyEdit(OAuthOptions.userAgent(userAgent!!)),
-                )
+                ) + checkCallback
 
             // The client ID is a literal in the authorize URL; the redirect URI is appended from the method above.
             val withClientId = AuthorizeUrlFingerprint.matchSingle().method.rewriteStrings { it.withClientId(id) }.expect(1, "authorize URL")
@@ -111,23 +110,17 @@ private fun String.onWwwApi() = if (startsWith(SSL_API)) WWW_API + removePrefix(
  * Replaces the redirect check's body, a prefix check, with SpoofClient.matchesEndpoint of the URL and the redirect URI
  * that [redirect] returns.
  */
-private fun MutableMethod.matchEndpoint(redirect: MutableMethod): Edit {
-    val registers = implementation?.registerCount ?: 0
-    if (registers !in 2..16) throw PatchException("$name has no register to spare, or too many")
-    val url = registers - 1
-    return Edit(1) {
-        addInstructions(
-            0,
-            """
-                invoke-static { }, ${redirect.definingClass}->${redirect.name}()Ljava/lang/String;
-                move-result-object v0
-                invoke-static { v$url, v0 }, $SPOOF->matchesEndpoint(Ljava/lang/String;Ljava/lang/String;)Z
-                move-result v0
-                return v0
-            """,
-        )
-    }
-}
+private fun MutableMethod.matchEndpoint(redirect: MutableMethod): Edit = insert(
+    0,
+    """
+        invoke-static { }, ${redirect.smali()}
+        move-result-object v0
+        invoke-static { p0, v0 }, $SPOOF->matchesEndpoint(Ljava/lang/String;Ljava/lang/String;)Z
+        move-result v0
+        return v0
+    """,
+    locals = 1,
+)
 
 /**
  * Makes the login WebView's callback ignore a navigation to the redirect URI that isn't Reddit's answer, and an error
@@ -137,7 +130,7 @@ private fun MutableMethod.matchEndpoint(redirect: MutableMethod): Edit {
 private fun MutableMethod.checkCallback(
     redirectCheck: MutableMethod,
     helper: String,
-): Edit {
+): List<Edit> {
     val endpoint = resultOfOneCall("redirect URI check") { _, reference -> isCallTo(reference, redirectCheck) }
     val url = getInstruction<FiveRegisterInstruction>(endpoint - 1).registerC
     if (url != implementation!!.registerCount - 1) throw PatchException("$name doesn't check its URL")
@@ -147,32 +140,25 @@ private fun MutableMethod.checkCallback(
     val (stateRead, uri) = queryParameterRead("state")
     val stateOk =
         resultOfOneCall("state check") { instruction, reference ->
-            instruction.opcode == Opcode.INVOKE_STATIC && reference.definingClass == helper && reference.returnType == "Z" &&
-                reference.parameterTypes.map(CharSequence::toString) == listOf("Landroid/content/Context;", "Ljava/lang/String;")
+            instruction.opcode == Opcode.INVOKE_STATIC && reference.definingClass == helper &&
+                reference.prototype == "(Landroid/content/Context;Ljava/lang/String;)Z"
         }
     if (stateOk <= endpoint || stateRead >= stateOk) throw PatchException("$name doesn't check the state after the URL")
     checkKeeps(uri, stateRead..stateOk)
     val result = getInstruction<OneRegisterInstruction>(stateOk).registerA
-    if (result > 15) throw PatchException("$name keeps its state check above v15")
-    val onBadState = stateOk + 1
-    checkNoBranchTo(onBadState)
-
-    return Edit(2) {
-        // The last insert first, so it doesn't move the other. The check's result register is 0 on the way to the error.
-        addInstructionsWithLabels(
-            onBadState,
-            """
-                if-nez v$result, :stock
-                invoke-static/range { v$uri .. v$uri }, $SPOOF->hasError(Landroid/net/Uri;)Z
-                move-result v$result
-                if-eqz v$result, :stock
-                const/4 v$result, 0x1
-                return v$result
-            """,
-            ExternalLabel("stock", getInstruction(onBadState)),
-        )
-        ignoreInvalid.apply()
-    }
+    val ignoreError = insert(
+        stateOk + 1,
+        // The check's result register is 0 on the way to the error.
+        """
+            if-nez v$result, :original
+            invoke-static/range { v$uri .. v$uri }, $SPOOF->hasError(Landroid/net/Uri;)Z
+            move-result v$result
+            if-eqz v$result, :original
+            const/4 v$result, 0x1
+            return v$result
+        """,
+    )
+    return listOf(ignoreInvalid, ignoreError)
 }
 
 /** Encodes the login code between the token form's one read of it, from the request's field, and its append. */
@@ -187,19 +173,16 @@ private fun MutableMethod.encodeCode(): Edit {
     val append = getInstruction<Instruction>(read + 1)
     val appended = append.getReference<MethodReference>()
     if (append.opcode != Opcode.INVOKE_VIRTUAL || appended?.definingClass != "Ljava/lang/StringBuilder;" || appended.name != "append" ||
-        appended.parameterTypes.map(CharSequence::toString) != listOf("Ljava/lang/String;") ||
+        appended.parameterList != "Ljava/lang/String;" ||
         (append as FiveRegisterInstruction).registerD != code
     ) {
         throw PatchException("$name doesn't append the login code it reads")
     }
-    checkNoBranchTo(read + 1)
-    return Edit(1) {
-        addInstructions(
-            read + 1,
-            """
-                invoke-static { v$code }, $SPOOF->encodeCode(Ljava/lang/String;)Ljava/lang/String;
-                move-result-object v$code
-            """,
-        )
-    }
+    return insert(
+        read + 1,
+        """
+            invoke-static { v$code }, $SPOOF->encodeCode(Ljava/lang/String;)Ljava/lang/String;
+            move-result-object v$code
+        """,
+    )
 }

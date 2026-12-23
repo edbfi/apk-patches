@@ -3,10 +3,10 @@ package app.edbfi.patches.rifisfun.ads.disableads
 
 import app.edbfi.patches.rifisfun.RIF_IS_FUN
 import app.edbfi.patches.shared.disableProvider
+import app.edbfi.patches.shared.insert
 import app.edbfi.patches.shared.localRegisters
 import app.edbfi.patches.shared.preference
 import app.edbfi.patches.shared.provider
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.document
 import app.morphe.patcher.patch.patch
@@ -28,11 +28,16 @@ val disableAdsPatch =
             val adHelpers = AdHelpersFingerprint.matchSingle().method
             val initAdsSdk = InitAdsSdkFingerprint.matchSingle().method
             val feedAdCheck = FeedAdCheckFingerprint.matchSingle().method
-            val savedAdRow = SavedAdRowFingerprint.matchSingle().method
-            // The code below passes its parameter's register to a 4-bit invoke.
-            if ((savedAdRow.implementation?.registerCount ?: 0) !in 2..16) throw PatchException("${savedAdRow.name}'s registers don't fit the code")
             val bannerCheck = BannerCheckFingerprint.matchSingle().method
             if (bannerCheck.localRegisters() < 1) throw PatchException("The banner check has no register for its result")
+            val refuseSavedAdRow = SavedAdRowFingerprint.matchSingle().method.insert(
+                0,
+                """
+                    new-instance p1, Ljava/io/IOException;
+                    invoke-direct { p1 }, Ljava/io/IOException;-><init>()V
+                    throw p1
+                """,
+            )
             document("AndroidManifest.xml").use { manifest ->
                 document("res/xml/$SECURITY_PRIVACY.xml").use { privacy ->
                     // The SDKs' manifest providers start them at process start, before the app runs any code of its own.
@@ -50,14 +55,7 @@ val disableAdsPatch =
                     // No feed ad row: the list would crash asking the missing helper for its view.
                     feedAdCheck.returnEarly(false)
                     // Nor one from a list saved before an update that added this patch. The app loads a list it can't read again.
-                    savedAdRow.addInstructions(
-                        0,
-                        """
-                            new-instance p1, Ljava/io/IOException;
-                            invoke-direct { p1 }, Ljava/io/IOException;-><init>()V
-                            throw p1
-                        """,
-                    )
+                    refuseSavedAdRow.apply()
                     // No banner: the pane layout then hides the banner's frame, as it does on a layout without room for it.
                     bannerCheck.returnEarly(false)
                     providers.forEach { it.disableProvider() }

@@ -1,15 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 package app.edbfi.patches.shared
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.getReference
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
-import app.morphe.patcher.util.smali.ExternalLabel
 import com.android.tools.smali.dexlib2.Opcode
-import com.android.tools.smali.dexlib2.builder.BuilderInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
@@ -18,11 +15,6 @@ import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 // The login WebView's callback takes the navigation to the redirect URI: Reddit's answer to the login, carrying its
 // state and a code or an error. These edits make it ignore, by returning true (the WebView stays where it is), a
 // navigation to the redirect URI that isn't Reddit's answer, and an error whose state isn't the login's.
-
-/** Inserting before an instruction a branch lands on would leave the branch skipping the insert. */
-internal fun MutableMethod.checkNoBranchTo(index: Int) {
-    if (getInstruction<BuilderInstruction>(index).location.labels.isNotEmpty()) throw PatchException("A branch lands on instruction $index of $name")
-}
 
 /** The index of the one `move-result` right after a call [isCall] accepts, else a [PatchException] naming [what]. */
 internal fun MutableMethod.resultOfOneCall(
@@ -83,22 +75,16 @@ internal fun MutableMethod.ignoreInvalidResponses(
     validResponse: String,
 ): Edit {
     val atEndpoint = getInstruction<OneRegisterInstruction>(resultIndex).registerA
-    if (atEndpoint > 15) throw PatchException("$name keeps its endpoint check above v15")
     if (atEndpoint == url) throw PatchException("$name keeps its endpoint check in the URL's register")
-    val at = resultIndex + 1
-    checkNoBranchTo(at)
-    return Edit(1) {
-        addInstructionsWithLabels(
-            at,
-            """
-                if-eqz v$atEndpoint, :stock
-                invoke-static/range { v$url .. v$url }, $validResponse
-                move-result v$atEndpoint
-                if-nez v$atEndpoint, :stock
-                const/4 v$atEndpoint, 0x1
-                return v$atEndpoint
-            """,
-            ExternalLabel("stock", getInstruction(at)),
-        )
-    }
+    return insert(
+        resultIndex + 1,
+        """
+            if-eqz v$atEndpoint, :original
+            invoke-static/range { v$url .. v$url }, $validResponse
+            move-result v$atEndpoint
+            if-nez v$atEndpoint, :original
+            const/4 v$atEndpoint, 0x1
+            return v$atEndpoint
+        """,
+    )
 }

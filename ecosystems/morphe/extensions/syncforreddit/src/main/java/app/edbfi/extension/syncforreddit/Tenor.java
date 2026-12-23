@@ -2,16 +2,14 @@
 package app.edbfi.extension.syncforreddit;
 
 import app.edbfi.runtime.syncforreddit.tenor.TenorImages;
+import okhttp3.OkHttpClient;
 
-/**
- * Thumbnails for Tenor links in comments and posts, which the app loaded from its developer's image server. The shared
- * runtime's {@link TenorImages} answers them; this is its switch, which {@link ImageServer#build} reads.
- */
+/** Fix Tenor previews' part of Sync's image client: the shared runtime's {@link TenorImages}. */
 public final class Tenor {
     private Tenor() {}
 
-    /** Turned on by the "Fix Tenor previews" patch. */
-    public static boolean isEnabled() {
-        return false;
+    /** Adds Tenor previews to Sync's image client as it is built: {@link TenorImages#addTo}. */
+    public static void addTo(OkHttpClient.Builder builder) {
+        TenorImages.addTo(builder, Volley::client);
     }
 }

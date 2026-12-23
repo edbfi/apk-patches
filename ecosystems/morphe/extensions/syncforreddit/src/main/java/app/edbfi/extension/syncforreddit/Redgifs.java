@@ -6,18 +6,14 @@ import com.android.volley.NetworkResponse;
 import com.android.volley.Request;
 import com.google.android.exoplayer2.upstream.DataSource;
 
-/** Sync's Redgifs requests and videos, answered by {@link RedgifsAnswer}, and the switch {@link VolleyHook} reads. */
+/** Sync's Redgifs requests, answered before Volley sends them, and Enhanced autoplay's Redgifs videos. */
 public final class Redgifs {
-    private static final RedgifsAnswer REDGIFS = new RedgifsAnswer(VolleyHook::client);
+    private static final RedgifsAnswer REDGIFS = new RedgifsAnswer(Volley::client);
 
     private Redgifs() {}
 
-    /** Turned on by the "Fix Redgifs" patch. */
-    public static boolean isEnabled() {
-        return false;
-    }
-
-    static NetworkResponse answer(Request<?> request) {
+    /** {@link RedgifsAnswer#answer}. */
+    public static NetworkResponse answer(Request<?> request) {
         return REDGIFS.answer(request);
     }
 

@@ -3,6 +3,7 @@ package app.edbfi.patches.rifisfun.misc.enablegoldenplatinum
 
 import app.edbfi.patches.shared.hasFlags
 import app.edbfi.patches.shared.isCallTo
+import app.edbfi.patches.shared.prototype
 import app.edbfi.patches.shared.string
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.patch.PatchException
@@ -40,7 +41,7 @@ internal fun settingGetter(key: String): Method {
         val calls = code.drop(read).mapNotNull { it.getReference<MethodReference>() }
         if (calls.firstOrNull()?.let { it.definingClass == SHARED_PREFERENCES && it.name == "getBoolean" } != true) return@mapNotNull null
         val setter = calls.firstOrNull {
-            it.definingClass == method.definingClass && it.parameterTypes.map { p -> p.toString() } == listOf("Z") && it.returnType == "V"
+            it.definingClass == method.definingClass && it.prototype == "(Z)V"
         } ?: return@mapNotNull null
         method to setter
     }
@@ -51,7 +52,7 @@ internal fun settingGetter(key: String): Method {
         ?: throw PatchException("The setter of $key doesn't just store it")
     val getters = settings.methods.filter { method ->
         val getter = method.implementation?.instructions?.toList()
-        method.returnType == "Z" && method.parameterTypes.isEmpty() && !AccessFlags.STATIC.isSet(method.accessFlags) &&
+        method.prototype == "()Z" && !AccessFlags.STATIC.isSet(method.accessFlags) &&
             getter?.map { it.opcode } == listOf(Opcode.IGET_BOOLEAN, Opcode.RETURN) && getter[0].getReference<FieldReference>() == field
     }
     val getter = getters.singleOrNull() ?: throw PatchException("Expected one getter of $key, found ${getters.size}")

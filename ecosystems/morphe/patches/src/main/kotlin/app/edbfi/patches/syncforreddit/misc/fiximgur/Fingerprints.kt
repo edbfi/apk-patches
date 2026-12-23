@@ -8,7 +8,6 @@ import app.edbfi.behaviour.syncforreddit.media.MediaLiteral
 import app.edbfi.patches.shared.hasFlags
 import app.edbfi.patches.syncforreddit.declaredIn
 import app.edbfi.patches.syncforreddit.mediaFingerprints
-import app.edbfi.patches.syncforreddit.misc.extension.EXTENSION
 import app.morphe.patcher.Fingerprint
 import com.android.tools.smali.dexlib2.AccessFlags
 
@@ -23,11 +22,4 @@ internal object ImgurIdFingerprint : Fingerprint(
     parameters = listOf("Ljava/lang/String;"),
     strings = listOf("Error: "),
     custom = declaredIn("ImgurImageHelper.java") { it.hasFlags(AccessFlags.PRIVATE, AccessFlags.STATIC) },
-)
-
-/** The extension method the "Imgur client ID" option goes in. */
-internal object ClientIdOptionFingerprint : Fingerprint(
-    definingClass = "$EXTENSION/Imgur;",
-    name = "clientId",
-    returnType = "Ljava/lang/String;",
 )

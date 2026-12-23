@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 package app.edbfi.patches.syncforreddit.layout.fixpostthumbnails
 
+import app.edbfi.patches.shared.insert
 import app.edbfi.patches.shared.string
 import app.edbfi.patches.syncforreddit.SYNC_FOR_REDDIT
 import app.edbfi.patches.syncforreddit.misc.extension.EXTENSION
 import app.edbfi.patches.syncforreddit.misc.extension.extensionPatch
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.patch
@@ -36,20 +36,16 @@ val fixPostThumbnailsPatch =
             if (read?.name != "optString" || read.definingClass != "Lorg/json/JSONObject;" || result?.opcode != Opcode.MOVE_RESULT_OBJECT) {
                 throw PatchException("The thumbnail is not read with JSONObject.optString")
             }
-            val next = key + 3
-            if (code.getOrNull(next)?.location?.labels?.isEmpty() != true) {
-                throw PatchException("Nothing, or a branch target, follows the thumbnail read")
-            }
             val url = (result as OneRegisterInstruction).registerA
 
             // Listings escape & as &amp; in the URL. Decoding it here, as it is read, leaves titles and other text
             // to the app, which decodes them itself.
-            method.addInstructions(
-                next,
+            method.insert(
+                key + 3,
                 """
                     invoke-static/range { v$url .. v$url }, $EXTENSION/Thumbnails;->decode(Ljava/lang/String;)Ljava/lang/String;
                     move-result-object v$url
                 """,
-            )
+            ).apply()
         }
     }

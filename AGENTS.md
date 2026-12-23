@@ -73,7 +73,7 @@ copies in the same PR. Both toolchains must run the tests.
   It gets options and app callbacks as parameters or small interfaces.
 - Neither uses `app.morphe` or `app.reseam`, `@Export`, Kotlin or patch options. Hooks reject `app.morphe.`,
   `app.reseam.` and `@Export` in their Java, any Kotlin file, and other imports in `behaviour/`.
-  Keep hooks, switches and facades in the editions.
+  Keep hooks and facades in the editions.
 - Patched apps support Android 7.0 (API 24) or later in both editions: Reseam compiles its extensions for API 24, and
   Morphe signs only for it. Morphe still builds and lints against each app's own minimum (21 for rif, 23 for Sync), so
   shared app code must keep to API 21. Wire its sources as described under each edition.
@@ -84,7 +84,8 @@ copies in the same PR. Both toolchains must run the tests.
 ## Patches
 
 Give each named patch a unique imperative name within its app and a third-person description. Declare the app,
-package and supported versions. Expose patches, keep helpers internal and leave shared hooks inert until enabled.
+package and supported versions. Expose patches, keep helpers internal and let each patch add its own part to a shared
+hook: no switches at runtime.
 
 Match stable strings, types, flags and opcodes. Explain unavoidable obfuscated names in comments.
 **Resolve every target uniquely and validate every edit before changing the app.**
@@ -103,12 +104,17 @@ Paths in the Morphe and Reseam sections are relative to each edition unless stat
   versions in `targets`. Morphe saves selections by patch name and options by key. Keep both stable.
 - Use `matchSingle()` or check counts from `matchAll()` or `matchAllOrNull()`. Throw `PatchException` on missing
   or ambiguous matches. Never take the first match. Fingerprint `accessFlags` match exactly. For subsets use
-  `hasFlags` in `custom`. Collect `Edit`s and check counts before applying them. Morphe keeps changes
-  already applied if a patch fails.
+  `hasFlags` in `custom`. Morphe keeps changes already applied if a patch fails, dependencies' included: collect
+  `Edit`s and apply them once every check has passed.
+- Change methods with the helpers in `shared/`: `insert`, or `insertOnEveryPath` where branches land, `replace` and
+  `newMethod`. They check branches, registers and every extension method the code calls before the first change.
+  `remove` finds its instructions again, but the patch checks for branches to them.
+  Morphe alone quietly rewrites code whose registers don't fit. Compare references with `prototype` or `isCallTo`.
 - Bundles share a class loader. Use `patches/src/main/resources/edbfi/<app>/<feature>/` and name the extension
   `extensions/edbfi/<app>.mpe`.
 - Put Morphe-only injected logic and the facades smali calls in `extensions/<app>/` under
   `app.edbfi.extension.<app>`. Call only extension classes from smali so R8 follows their references.
+  Declare a method the patch writes `native` and fill it with `fillStandIn`.
   Keep stubs compile-only, share ProGuard rules and exclude kotlin-stdlib at runtime.
   Add app behaviour and runtime main and test directories directly to each consuming extension's source sets.
   Stub modules compile `runtime/stubs/<app>/`.

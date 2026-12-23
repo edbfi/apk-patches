@@ -15,9 +15,9 @@ public final class ShareLinks {
 
     /** Called first by Sync's link router: {@link ShareLinkOpener#open}. */
     public static boolean open(Context context, String link, String userAgent) {
-        return ShareLinkOpener.open(OPENER, VolleyHook::client, context, link, userAgent);
+        return ShareLinkOpener.open(OPENER, Volley::client, context, link, userAgent);
     }
 
-    /** Sync's own link opener, empty as built: FixSLinksPatch.kt makes it call Sync's. */
-    private static void openResolved(Context context, String url) {}
+    /** Sync's own link opener: FixSLinksPatch.kt makes it call Sync's. */
+    private static native void openResolved(Context context, String url);
 }

@@ -46,10 +46,8 @@ public final class MlKit {
     }
 
     /** Whether Sync's sheet still shows in a live activity: MlKit.kt makes it ask the sheet, by its name in Sync. */
-    private static boolean isLive(Object sheet) {
-        return false;
-    }
+    private static native boolean isLive(Object sheet);
 
     /** Sync's close of Extract text's sheet: its message, then dismissing it. MlKit.kt makes it call Sync's. */
-    private static void closeSheet(Object sheet, String message) {}
+    private static native void closeSheet(Object sheet, String message);
 }

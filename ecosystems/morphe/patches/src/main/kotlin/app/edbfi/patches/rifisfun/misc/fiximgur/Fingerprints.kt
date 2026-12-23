@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 package app.edbfi.patches.rifisfun.misc.fiximgur
 
-import app.edbfi.patches.rifisfun.misc.extension.EXTENSION
 import app.edbfi.patches.shared.hasFlags
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.methodCall
@@ -90,11 +89,4 @@ internal object CoverFingerprint : Fingerprint(
     returnType = "Ljava/lang/String;",
     parameters = listOf("Landroid/net/Uri;"),
     strings = listOf("Could not parse Imgur album JSON", "cover"),
-)
-
-/** The extension method the "Imgur client ID" option goes in. */
-internal object ClientIdOptionFingerprint : Fingerprint(
-    definingClass = "$EXTENSION/Imgur;",
-    name = "clientId",
-    returnType = "Ljava/lang/String;",
 )
