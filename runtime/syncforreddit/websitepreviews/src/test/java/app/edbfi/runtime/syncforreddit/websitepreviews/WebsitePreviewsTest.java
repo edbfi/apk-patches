@@ -148,6 +148,13 @@ public final class WebsitePreviewsTest {
     }
 
     @Test
+    public void remembersALinkOkHttpRefuses() {
+        Client sync = new Client(request -> null);
+        assertTrue(WebsitePreviews.worthRemembering(sync.fails(WebsitePreviews.PREFIX + "https://example.org:99999/")));
+        assertEquals(0, sync.sent.size());
+    }
+
+    @Test
     public void refusesHostsPreviewsMustNotReachWithoutARequest() {
         Client sync = new Client(site("<meta property=og:image content=https://127.0.0.1/a.png>"));
         for (String link : new String[] {"https://127.0.0.1/", "https://192.168.1.1/", "https://[::1]/", "https://nas.local/",
