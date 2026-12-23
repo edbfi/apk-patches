@@ -52,7 +52,8 @@ public final class TypedText {
         // out margins.
         check(scrollView.get("android:background") == null, layout, "has a background of its own");
         XmlNode parent = scrollView.parent();
-        check(parent != null && parent.tag().equals("FrameLayout"), layout, "isn't in a FrameLayout");
+        String place = parent == null ? "the root" : "in " + parent.tag();
+        check(place.equals("in FrameLayout"), layout, "is " + place + ", not in a FrameLayout");
         return scrollView;
     }
 
