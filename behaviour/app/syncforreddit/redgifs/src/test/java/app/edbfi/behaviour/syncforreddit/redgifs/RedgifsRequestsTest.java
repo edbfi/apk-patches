@@ -3,6 +3,7 @@ package app.edbfi.behaviour.syncforreddit.redgifs;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 
@@ -97,6 +98,25 @@ public class RedgifsRequestsTest {
 
     private static void fails(Class<? extends Exception> expected, String url, FakeTransport transport) {
         assertThrows(expected, () -> RedgifsRequests.answer(url, new RedgifsApi(transport)));
+    }
+
+    @Test
+    public void readsTheGifIdFromTheAppsUrl() {
+        assertEquals("trainedmodestseagull",
+                RedgifsRequests.idFromApiUrl("https://api.redgifs.com/v2/gifs/trainedmodestseagull?user-addr=1.2.3.4&user-agent=x"));
+        assertEquals("abc", RedgifsRequests.idFromApiUrl("https://api.redgifs.com/v2/gifs/abc"));
+        assertEquals("bothprivatepigeon", RedgifsRequests.idFromApiUrl("https://api.redgifs.com/v2/gifs/BothPrivatePigeon?user-addr=x"));
+        assertEquals("mixedcase", RedgifsRequests.idFromApiUrl("https://api.redgifs.com/v2/gifs/MixedCase#top"));
+        assertEquals("mixedcase", RedgifsRequests.idFromApiUrl("https://api.redgifs.com/v2/gifs/MixedCase/"));
+    }
+
+    @Test
+    public void rejectsOtherPaths() {
+        assertNull(RedgifsRequests.idFromApiUrl(null));
+        assertNull(RedgifsRequests.idFromApiUrl("https://api.redgifs.com/v2/gifs/"));
+        assertNull(RedgifsRequests.idFromApiUrl("https://api.redgifs.com/v2/gifs/../auth?x"));
+        assertNull(RedgifsRequests.idFromApiUrl("https://api.redgifs.com/info"));
+        assertNull(RedgifsRequests.idFromApiUrl("https://media.redgifs.com/Abc.mp4"));
     }
 
     /** Answers with the replies and errors queued, in order, and keeps the URLs asked for. */

@@ -37,9 +37,21 @@ public final class RedgifsRequests {
             String addr = api.session(0).addr;
             return json("remote-addr", addr == null ? "" : addr);
         }
-        String id = RedgifsGifs.idFromApiUrl(url);
+        String id = idFromApiUrl(url);
         if (id == null) throw new IllegalArgumentException("Not a gif lookup");
         return api.gif(id);
+    }
+
+    /** The lowercased ID in an API lookup URL, {@code https://api.redgifs.com/v2/gifs/<id>?user-addr=…}, or null. */
+    static String idFromApiUrl(String url) {
+        if (url == null || !url.startsWith(RedgifsApi.GIF_URL)) return null;
+        String rest = url.substring(RedgifsApi.GIF_URL.length());
+        int end = rest.length();
+        for (char stop : new char[] {'?', '/', '#'}) {
+            int at = rest.indexOf(stop);
+            if (at >= 0 && at < end) end = at;
+        }
+        return RedgifsGifs.id(rest.substring(0, end));
     }
 
     private static Http.Reply json(String name, String value) throws JSONException {

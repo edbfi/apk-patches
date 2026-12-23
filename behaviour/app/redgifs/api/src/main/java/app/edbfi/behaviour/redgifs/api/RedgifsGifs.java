@@ -16,16 +16,4 @@ public final class RedgifsGifs {
         if (segment == null || !segment.matches("[A-Za-z0-9]+")) return null;
         return segment.toLowerCase(Locale.ROOT);
     }
-
-    /** The lowercased ID in an API lookup URL, {@code https://api.redgifs.com/v2/gifs/<id>?user-addr=…}, or null. */
-    public static String idFromApiUrl(String url) {
-        if (url == null || !url.startsWith(RedgifsApi.GIF_URL)) return null;
-        String rest = url.substring(RedgifsApi.GIF_URL.length());
-        int end = rest.length();
-        for (char stop : new char[] {'?', '/', '#'}) {
-            int at = rest.indexOf(stop);
-            if (at >= 0 && at < end) end = at;
-        }
-        return id(rest.substring(0, end));
-    }
 }
