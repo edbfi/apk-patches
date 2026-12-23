@@ -4,7 +4,7 @@ package app.edbfi.runtime.rifisfun.imgur;
 import android.util.Log;
 import app.edbfi.behaviour.imgur.api.ImgurAlbums;
 import app.edbfi.behaviour.imgur.api.ImgurLinks;
-import app.edbfi.runtime.net.http.Http;
+import app.edbfi.behaviour.net.http.Http;
 import java.io.ByteArrayInputStream;
 import java.io.InputStream;
 import java.util.HashMap;
@@ -71,9 +71,7 @@ public final class ImgurLoader {
             headers.put("Authorization", "Client-ID " + clientId);
             headers.put("Accept", "application/json");
             headers.put("User-Agent", Http.systemUserAgent());
-            Http.Reply reply = Http.answer(Http.NETWORK, "GET", API + path, headers, false, timeoutMs,
-                    ImgurAlbums.MAX_REPLY_BYTES);
-            return new ImgurAlbums.Reply(reply.status, reply.body);
+            return Http.answer(Http.NETWORK, "GET", API + path, headers, false, timeoutMs, ImgurAlbums.MAX_REPLY_BYTES);
         };
     }
 }

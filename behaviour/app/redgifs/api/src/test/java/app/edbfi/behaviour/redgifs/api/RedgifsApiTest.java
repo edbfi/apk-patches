@@ -8,6 +8,7 @@ import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
+import app.edbfi.behaviour.net.http.Http;
 import java.nio.charset.StandardCharsets;
 import org.junit.Test;
 
@@ -22,7 +23,7 @@ public class RedgifsApiTest {
         FakeTransport.Sent sent = transport.sent.get(0);
         assertEquals("https://api.redgifs.com/v2/auth/temporary", sent.url);
         assertFalse(sent.followRedirects);
-        assertEquals(RedgifsApi.userAgent(), sent.headers.get("user-agent"));
+        assertEquals(Http.systemUserAgent(), sent.headers.get("user-agent"));
         assertNull(sent.headers.get("Authorization"));
     }
 
@@ -40,7 +41,7 @@ public class RedgifsApiTest {
     @Test
     public void looksUpAGifWithTheToken() throws Exception {
         FakeTransport transport = new FakeTransport().token("t1").reply(200, "{\"gif\":{}}");
-        RedgifsApi.Reply reply = new RedgifsApi(transport).gif("abc");
+        Http.Reply reply = new RedgifsApi(transport).gif("abc");
 
         assertEquals(200, reply.status);
         assertEquals("{\"gif\":{}}", new String(reply.body, StandardCharsets.UTF_8));
@@ -49,7 +50,7 @@ public class RedgifsApiTest {
         assertEquals("https://api.redgifs.com/v2/gifs/abc", lookup.url);
         assertTrue(lookup.followRedirects);
         assertEquals("Bearer t1", lookup.headers.get("Authorization"));
-        assertEquals(RedgifsApi.userAgent(), lookup.headers.get("User-Agent"));
+        assertEquals(Http.systemUserAgent(), lookup.headers.get("User-Agent"));
     }
 
     @Test
@@ -78,24 +79,6 @@ public class RedgifsApiTest {
             }
         }
         assertTrue(transport.sent.isEmpty());
-    }
-
-    @Test
-    public void keepsAgentsThatHeadersCanHold() {
-        String agent = "Dalvik/2.1.0 (Linux; U; Android 15; Pixel 9 Build/AP3A)";
-        assertEquals(agent, RedgifsApi.headerSafe(agent));
-    }
-
-    @Test
-    public void replacesCharactersHeadersCantHold() {
-        assertEquals("Dalvik/2.1.0 (Linux; U; Android 14; Galaxy? ??? Build/X)?",
-                RedgifsApi.headerSafe("Dalvik/2.1.0 (Linux; U; Android 14; Galaxy™ 樂天版 Build/X)\n"));
-    }
-
-    @Test
-    public void namesAGenericAgentForNone() {
-        assertEquals("Dalvik/2.1.0 (Linux; Android)", RedgifsApi.headerSafe(null));
-        assertEquals("Dalvik/2.1.0 (Linux; Android)", RedgifsApi.headerSafe(""));
     }
 
     @Test

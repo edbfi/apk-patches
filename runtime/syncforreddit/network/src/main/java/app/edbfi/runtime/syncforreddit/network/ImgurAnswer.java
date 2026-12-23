@@ -4,15 +4,14 @@ package app.edbfi.runtime.syncforreddit.network;
 import android.util.Log;
 import app.edbfi.behaviour.imgur.api.ImgurAlbums;
 import app.edbfi.behaviour.imgur.api.ImgurLinks;
+import app.edbfi.behaviour.net.http.Http;
 import app.edbfi.behaviour.syncforreddit.network.ImgurCache;
-import app.edbfi.runtime.net.http.Http;
 import com.android.volley.NetworkResponse;
 import com.android.volley.Request;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.Map;
-import java.util.TreeMap;
 import java.util.concurrent.TimeUnit;
 import okhttp3.Call;
 import okhttp3.MediaType;
@@ -146,10 +145,9 @@ public final class ImgurAnswer {
     }
 
     private static Http.Reply withCacheControl(Http.Reply reply, String cacheControl) {
-        Map<String, String> headers = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
-        headers.putAll(reply.headers);
-        headers.put("Cache-Control", cacheControl);
-        return new Http.Reply(reply.status, reply.body, headers);
+        Http.Reply copy = new Http.Reply(reply.status, reply.body, reply.headers);
+        copy.headers.put("Cache-Control", cacheControl);
+        return copy;
     }
 
     /** The ID at the end of Sync's mirror URL, {@code …/a/<hash>/<id>}, or null. Imgur IDs are case-sensitive. */

@@ -9,8 +9,8 @@ import android.os.Handler;
 import android.os.Looper;
 import android.util.Log;
 import android.widget.Toast;
+import app.edbfi.behaviour.net.http.Http;
 import app.edbfi.behaviour.reddit.links.ShareLinks;
-import app.edbfi.runtime.net.http.Http;
 import app.edbfi.runtime.syncforreddit.network.SyncHttp;
 import java.io.IOException;
 import java.lang.ref.WeakReference;
@@ -60,11 +60,10 @@ public final class ShareLinkOpener {
     }
 
     /** One GET of the share link with Sync's Reddit User-Agent, without following the redirect or reading the body. */
-    private static ShareLinks.Reply get(Http.Transport transport, String url, String userAgent) throws IOException {
+    private static Http.Reply get(Http.Transport transport, String url, String userAgent) throws IOException {
         Map<String, String> headers = userAgent == null ? Collections.<String, String>emptyMap()
                 : Collections.singletonMap("User-Agent", userAgent);
-        Http.Reply reply = transport.send("GET", url, headers, null, false, TIMEOUT_MS, 0);
-        return new ShareLinks.Reply(reply.status, reply.headers("Location"));
+        return transport.send("GET", url, headers, null, false, TIMEOUT_MS, 0);
     }
 
     private static void openResolved(Opener opener, Activity caller, Context application, String target) {

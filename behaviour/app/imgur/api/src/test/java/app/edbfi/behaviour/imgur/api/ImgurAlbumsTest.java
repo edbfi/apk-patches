@@ -4,10 +4,12 @@ package app.edbfi.behaviour.imgur.api;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertThrows;
 
+import app.edbfi.behaviour.net.http.Http;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -22,19 +24,19 @@ public class ImgurAlbumsTest {
 
     /** Imgur's API with fixed answers per path; records what was asked. */
     private static final class FakeApi implements ImgurAlbums.Api {
-        final Map<String, ImgurAlbums.Reply> replies = new HashMap<>();
+        final Map<String, Http.Reply> replies = new HashMap<>();
         final List<String> asked = new ArrayList<>();
 
         FakeApi answer(String path, int status, String body) {
-            replies.put(path, new ImgurAlbums.Reply(status, body.getBytes(StandardCharsets.UTF_8)));
+            replies.put(path, new Http.Reply(status, body.getBytes(StandardCharsets.UTF_8), Collections.emptyMap()));
             return this;
         }
 
         @Override
-        public ImgurAlbums.Reply get(String path) {
+        public Http.Reply get(String path) {
             asked.add(path);
-            ImgurAlbums.Reply reply = replies.get(path);
-            return reply != null ? reply : new ImgurAlbums.Reply(404, new byte[0]);
+            Http.Reply reply = replies.get(path);
+            return reply != null ? reply : new Http.Reply(404, null, Collections.emptyMap());
         }
     }
 

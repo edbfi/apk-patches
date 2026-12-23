@@ -3,15 +3,17 @@ package app.edbfi.behaviour.redgifs.api;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 
+import app.edbfi.behaviour.net.http.Http;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import org.json.JSONObject;
 import org.junit.Test;
 
 public class RedgifsRequestsTest {
-    private static JSONObject json(RedgifsApi.Reply reply) throws Exception {
+    private static JSONObject json(Http.Reply reply) throws Exception {
         return new JSONObject(new String(reply.body, StandardCharsets.UTF_8));
     }
 
@@ -29,7 +31,7 @@ public class RedgifsRequestsTest {
     @Test
     public void answersTheClientTokenWithATemporaryOne() throws Exception {
         FakeTransport transport = new FakeTransport().token("t1");
-        RedgifsApi.Reply reply = RedgifsRequests.answer("https://api.redgifs.com/v2/oauth/client", new RedgifsApi(transport));
+        Http.Reply reply = RedgifsRequests.answer("https://api.redgifs.com/v2/oauth/client", new RedgifsApi(transport));
 
         assertEquals(200, reply.status);
         assertEquals("application/json", reply.headers.get("content-type"));
@@ -52,7 +54,7 @@ public class RedgifsRequestsTest {
     @Test
     public void answersAnEmptyAddressWhenRedgifsNamedNone() throws Exception {
         FakeTransport transport = new FakeTransport().reply(200, "{\"token\":\"t1\"}");
-        RedgifsApi.Reply reply = RedgifsRequests.answer("https://api.redgifs.com/info", new RedgifsApi(transport));
+        Http.Reply reply = RedgifsRequests.answer("https://api.redgifs.com/info", new RedgifsApi(transport));
 
         assertEquals(200, reply.status);
         assertEquals("", json(reply).getString("remote-addr"));
@@ -61,7 +63,7 @@ public class RedgifsRequestsTest {
     @Test
     public void answersAGifWithRedgifsReplyForItsLowercaseId() throws Exception {
         FakeTransport transport = new FakeTransport().token("t1").reply(200, "{\"gif\":{\"id\":\"mixedcase\"}}");
-        RedgifsApi.Reply reply = RedgifsRequests.answer(
+        Http.Reply reply = RedgifsRequests.answer(
                 "https://api.redgifs.com/v2/gifs/MixedCase?user-addr=203.0.113.7&user-agent=Sync", new RedgifsApi(transport));
 
         assertEquals(200, reply.status);
@@ -77,21 +79,16 @@ public class RedgifsRequestsTest {
     }
 
     @Test
-    public void failsEverythingElse() throws Exception {
-        assertEquals(502, RedgifsRequests.answer("https://api.redgifs.com/v2/gifs/../auth", new RedgifsApi(new FakeTransport())).status);
-        assertEquals(502, RedgifsRequests.answer("https://api.redgifs.com/v2/oauth/client",
-                new RedgifsApi(new FakeTransport().reply(503, ""))).status);
-        assertEquals(502, RedgifsRequests.answer("https://api.redgifs.com/info",
-                new RedgifsApi(new FakeTransport().reply(200, "{\"token\":\"bad token\"}"))).status);
-        assertEquals(502, RedgifsRequests.answer("https://api.redgifs.com/v2/gifs/abc",
-                new RedgifsApi(new FakeTransport().token("t1").fail(new IOException("offline")))).status);
-        RedgifsApi.Reply failure = RedgifsRequests.answer("https://api.redgifs.com/v2/gifs/abc",
-                new RedgifsApi(new FakeTransport().fail(new IOException("offline"))));
-        assertEquals(502, failure.status);
-        assertEquals(0, failure.body.length);
-        // The log says why.
-        assertEquals("java.io.IOException: offline", failure.reason);
-        assertEquals(null, RedgifsRequests.answer("https://api.redgifs.com/info",
-                new RedgifsApi(new FakeTransport().token("t1"))).reason);
+    public void failsEverythingElse() {
+        fails(IllegalArgumentException.class, "https://api.redgifs.com/v2/gifs/../auth", new FakeTransport());
+        fails(IllegalStateException.class, "https://api.redgifs.com/v2/oauth/client", new FakeTransport().reply(503, ""));
+        fails(IllegalStateException.class, "https://api.redgifs.com/info", new FakeTransport().reply(200, "{\"token\":\"bad token\"}"));
+        String gif = "https://api.redgifs.com/v2/gifs/abc";
+        fails(IOException.class, gif, new FakeTransport().token("t1").fail(new IOException("offline")));
+        fails(IOException.class, gif, new FakeTransport().fail(new IOException("offline")));
+    }
+
+    private static void fails(Class<? extends Exception> expected, String url, FakeTransport transport) {
+        assertThrows(expected, () -> RedgifsRequests.answer(url, new RedgifsApi(transport)));
     }
 }

@@ -7,11 +7,12 @@ import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
+import app.edbfi.behaviour.net.http.Http;
 import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
-import java.util.HashMap;
+import java.util.Collections;
 import java.util.List;
 import org.json.JSONException;
 import org.junit.Test;
@@ -22,7 +23,7 @@ public class RedgifsAutoplayTest {
     private static RedgifsAutoplay answering(int status, String body, List<String> asked) {
         return new RedgifsAutoplay(id -> {
             asked.add(id);
-            return new RedgifsApi.Reply(status, body.getBytes(StandardCharsets.UTF_8), new HashMap<>());
+            return new Http.Reply(status, body.getBytes(StandardCharsets.UTF_8), Collections.emptyMap());
         });
     }
 

@@ -8,18 +8,18 @@ import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
+import app.edbfi.behaviour.net.http.Http;
 import app.edbfi.behaviour.syncforreddit.network.ImgurCache;
-import app.edbfi.runtime.net.http.Http;
 import com.android.volley.NetworkResponse;
 import com.android.volley.Request;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.TreeMap;
 import okhttp3.Call;
 import okhttp3.OkHttpClient;
 import okhttp3.Protocol;
@@ -48,17 +48,13 @@ public class ImgurAnswerTest {
 
         FakeApi answer(String path, int status, String body) {
             replies.put(path, new Http.Reply(status, body.getBytes(StandardCharsets.UTF_8),
-                    new TreeMap<>(String.CASE_INSENSITIVE_ORDER)));
+                    Collections.emptyMap()));
             return this;
         }
 
         /** An answer with these header fields, each name's values in order, as {@link Http#send} keeps them. */
         FakeApi answer(String path, int status, String body, Map<String, List<String>> fields) {
-            Map<String, String> first = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
-            Map<String, List<String>> all = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
-            all.putAll(fields);
-            all.forEach((name, values) -> first.put(name, values.get(0)));
-            replies.put(path, new Http.Reply(status, body.getBytes(StandardCharsets.UTF_8), first, all));
+            replies.put(path, Http.Reply.received(status, body.getBytes(StandardCharsets.UTF_8), fields));
             return this;
         }
 
@@ -69,7 +65,7 @@ public class ImgurAnswerTest {
             this.contentType = contentType;
             Http.Reply reply = replies.get(path);
             if (reply != null) return reply;
-            return new Http.Reply(404, new byte[0], new TreeMap<>(String.CASE_INSENSITIVE_ORDER));
+            return new Http.Reply(404, new byte[0], Collections.emptyMap());
         }
     }
 

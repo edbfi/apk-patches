@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 package app.edbfi.behaviour.redgifs.api;
 
+import app.edbfi.behaviour.net.http.Http;
 import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.net.URI;
@@ -20,7 +21,7 @@ public final class RedgifsAutoplay {
 
     /** Looks up one gif; {@link RedgifsApi#gif}, or a fake in tests. */
     public interface Gifs {
-        RedgifsApi.Reply get(String id) throws Exception;
+        Http.Reply get(String id) throws Exception;
     }
 
     private final Gifs gifs;
@@ -63,7 +64,7 @@ public final class RedgifsAutoplay {
             String video = videos.get(id);
             if (video != null) return video;
         }
-        RedgifsApi.Reply reply = gifs.get(id);
+        Http.Reply reply = gifs.get(id);
         if (reply.status != 200) throw new IllegalStateException("Redgifs answered " + reply.status + " for " + id);
         JSONObject urls = new JSONObject(new String(reply.body, StandardCharsets.UTF_8))
                 .getJSONObject("gif")

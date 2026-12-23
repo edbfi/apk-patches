@@ -3,9 +3,9 @@ package app.edbfi.runtime.rifisfun.media;
 
 import android.net.Uri;
 import android.util.Log;
+import app.edbfi.behaviour.net.http.Http;
 import app.edbfi.behaviour.reddit.api.PostPage;
 import app.edbfi.behaviour.reddit.media.GalleryListing;
-import app.edbfi.runtime.net.http.Http;
 import app.edbfi.runtime.reddit.api.RedditApi;
 import app.edbfi.runtime.reddit.media.ImageProbe;
 import java.io.ByteArrayInputStream;

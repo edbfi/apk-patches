@@ -5,11 +5,11 @@
 // that app's extension: Reseam fingerprints a patch by the modules it uses, so a change here re-patches both apps.
 for (leaf in listOf(
     "behaviour/app/imgur/api",
+    "behaviour/app/net/http",
     "behaviour/app/reddit/api",
     "behaviour/app/reddit/links",
     "behaviour/app/reddit/media",
     "behaviour/app/redgifs/api",
-    "runtime/net/http",
     "runtime/reddit/api",
     "runtime/reddit/media",
     "runtime/redgifs/api",

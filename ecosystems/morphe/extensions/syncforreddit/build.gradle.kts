@@ -8,6 +8,7 @@ extensions.configure<com.android.build.api.dsl.ApplicationExtension> {
     val behaviourLeaves = listOf(
         "imgur/api",
         "mlkit/messages",
+        "net/http",
         "reddit/api",
         "reddit/links",
         "reddit/media",
@@ -25,7 +26,6 @@ extensions.configure<com.android.build.api.dsl.ApplicationExtension> {
     // Shared Android runtime, compiled in from runtime/ with its tests. Smali calls only this extension's classes,
     // so R8 keeps the runtime classes they use.
     val runtimeLeaves = listOf(
-        "net/http",
         "reddit/api",
         "reddit/media",
         "redgifs/api",

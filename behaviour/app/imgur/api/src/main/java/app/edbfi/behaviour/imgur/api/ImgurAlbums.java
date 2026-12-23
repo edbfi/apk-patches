@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 package app.edbfi.behaviour.imgur.api;
 
+import app.edbfi.behaviour.net.http.Http;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import org.json.JSONArray;
@@ -18,18 +19,7 @@ public final class ImgurAlbums {
     /** Imgur's API, {@code https://api.imgur.com/3/<path>}, sent the client ID; a fake in tests. */
     public interface Api {
         /** Imgur's reply, whatever its status. Throws only when there is none, such as for a lost connection. */
-        Reply get(String path) throws IOException;
-    }
-
-    /** A reply's status and body. */
-    public static final class Reply {
-        public final int status;
-        public final byte[] body;
-
-        public Reply(int status, byte[] body) {
-            this.status = status;
-            this.body = body == null ? new byte[0] : body;
-        }
+        Http.Reply get(String path) throws IOException;
     }
 
     private ImgurAlbums() {}
@@ -40,10 +30,10 @@ public final class ImgurAlbums {
      */
     public static byte[] album(String id, Api api) throws IOException, JSONException {
         checkId(id);
-        Reply album = api.get("album/" + id);
+        Http.Reply album = api.get("album/" + id);
         if (album.status == 200) return album.body;
         if (album.status != 404) throw new IllegalStateException("Imgur answered " + album.status + " for album " + id);
-        Reply image = api.get("image/" + id);
+        Http.Reply image = api.get("image/" + id);
         if (image.status != 200) throw new IllegalStateException("Imgur answered " + image.status + " for image " + id);
         return albumOf(image.body);
     }
@@ -54,7 +44,7 @@ public final class ImgurAlbums {
      */
     public static String cover(String id, Api api) throws IOException, JSONException {
         checkId(id);
-        Reply album = api.get("album/" + id);
+        Http.Reply album = api.get("album/" + id);
         if (album.status == 200) {
             JSONObject data = data(album.body);
             Object cover = data.opt("cover");
@@ -69,7 +59,7 @@ public final class ImgurAlbums {
         }
         if (album.status != 404) throw new IllegalStateException("Imgur answered " + album.status + " for album " + id);
         // Check the image exists: Imgur answers a missing image's thumbnail with its "removed" picture, not an error.
-        Reply image = api.get("image/" + id);
+        Http.Reply image = api.get("image/" + id);
         if (image.status != 200) throw new IllegalStateException("Imgur answered " + image.status + " for image " + id);
         Object imageId = data(image.body).opt("id");
         if (imageId instanceof String && ImgurLinks.isId((String) imageId)) return (String) imageId;

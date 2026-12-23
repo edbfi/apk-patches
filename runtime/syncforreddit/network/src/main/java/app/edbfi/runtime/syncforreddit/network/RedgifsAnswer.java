@@ -3,6 +3,7 @@ package app.edbfi.runtime.syncforreddit.network;
 
 import android.net.Uri;
 import android.util.Log;
+import app.edbfi.behaviour.net.http.Http;
 import app.edbfi.behaviour.redgifs.api.RedgifsApi;
 import app.edbfi.behaviour.redgifs.api.RedgifsAutoplay;
 import app.edbfi.behaviour.redgifs.api.RedgifsRequests;
@@ -31,16 +32,19 @@ public final class RedgifsAnswer {
     /**
      * The answer to one of Sync's Redgifs requests, or null for any other request, which Volley then sends itself. Never
      * null for a Redgifs request: Sync's own would send Redgifs its client credentials and the User-Agent it sends to
-     * Reddit. A failure becomes an error response, which Sync reports as a failed load.
+     * Reddit. A failure becomes an error response, which Sync reports as a failed load, without its retry for a rejected
+     * token.
      */
     public NetworkResponse answer(Request<?> request) {
         String url = request.getUrl();
         if (!RedgifsRequests.handles(url)) return null;
-        RedgifsApi.Reply reply = RedgifsRequests.answer(url, api);
-        if (reply.status == RedgifsRequests.FAILURE) {
-            Log.w(Answers.TAG, "Redgifs request failed: " + url + ": " + reply.reason);
+        try {
+            Http.Reply reply = RedgifsRequests.answer(url, api);
+            return new NetworkResponse(reply.status, reply.body, reply.headers, false, 0);
+        } catch (Exception error) {
+            Log.w(Answers.TAG, "Redgifs request failed: " + url + ": " + error);
+            return Answers.failure();
         }
-        return new NetworkResponse(reply.status, reply.body, reply.headers, false, 0);
     }
 
     /**

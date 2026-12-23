@@ -5,17 +5,19 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNull;
 
 import app.edbfi.behaviour.imgur.api.ImgurAlbums;
-import app.edbfi.runtime.net.http.Http;
+import app.edbfi.behaviour.net.http.Http;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.util.Collections;
 import org.junit.Test;
 
 public final class ImgurLoaderTest {
     private static final String ALBUM_URL = "https://api.redditisfun.com/api/imgur/3/album/AbC1234";
     private static final String ALBUM = "{\"data\":{\"id\":\"AbC1234\",\"images\":[{\"id\":\"XyZ9876\"}]}}";
     private static final ImgurAlbums.Api IMGUR =
-            path -> new ImgurAlbums.Reply(200, ALBUM.getBytes(StandardCharsets.UTF_8));
-    private static final ImgurAlbums.Api REFUSING = path -> new ImgurAlbums.Reply(500, new byte[0]);
+            path -> new Http.Reply(200, ALBUM.getBytes(StandardCharsets.UTF_8), Collections.emptyMap());
+    private static final ImgurAlbums.Api REFUSING =
+            path -> new Http.Reply(500, null, Collections.emptyMap());
     private static final ImgurAlbums.Api OFFLINE = path -> {
         throw new IOException("offline");
     };

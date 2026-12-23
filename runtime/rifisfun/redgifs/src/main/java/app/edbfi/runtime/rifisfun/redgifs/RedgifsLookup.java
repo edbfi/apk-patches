@@ -2,9 +2,9 @@
 package app.edbfi.runtime.rifisfun.redgifs;
 
 import android.util.Log;
+import app.edbfi.behaviour.net.http.Http;
 import app.edbfi.behaviour.redgifs.api.RedgifsApi;
 import app.edbfi.behaviour.redgifs.api.RedgifsGifs;
-import app.edbfi.runtime.net.http.Http;
 import app.edbfi.runtime.redgifs.api.RedgifsClient;
 
 /**
@@ -35,7 +35,7 @@ public final class RedgifsLookup {
 
     /** The User-Agent of rif's lookup: the one the token was issued to. */
     public static String userAgent() {
-        return RedgifsApi.userAgent();
+        return Http.systemUserAgent();
     }
 
     /** The gif ID rif looks up, lowercased; anything that isn't a plain ID passes through as it was. */

@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 package app.edbfi.runtime.syncforreddit.websitepreviews;
 
+import app.edbfi.behaviour.net.http.Http;
 import app.edbfi.behaviour.tenor.api.TenorLinks;
 import app.edbfi.behaviour.web.previews.OpenGraph;
 import app.edbfi.behaviour.web.previews.PublicAddress;
 import app.edbfi.behaviour.web.previews.Refused;
-import app.edbfi.runtime.net.http.Http;
 import app.edbfi.runtime.syncforreddit.imageserver.ImageServer;
 import app.edbfi.runtime.syncforreddit.imageserver.RecentFailures;
 import java.io.IOException;

@@ -11,8 +11,8 @@ import android.os.Handler;
 import android.os.Looper;
 import android.util.Log;
 import android.widget.Toast;
+import app.edbfi.behaviour.net.http.Http;
 import app.edbfi.behaviour.reddit.links.ShareLinks;
-import app.edbfi.runtime.net.http.Http;
 import java.io.IOException;
 import java.util.Collections;
 
@@ -169,8 +169,7 @@ public final class ShareLinkOpener {
      * One GET of the share link with rif's Reddit User-Agent, through the system's proxy, without following the
      * redirect or reading the body.
      */
-    private static ShareLinks.Reply get(String url, String userAgent) throws IOException {
-        Http.Reply reply = Http.headersOnly(url, Collections.singletonMap("User-Agent", userAgent), TIMEOUT_MS);
-        return new ShareLinks.Reply(reply.status, reply.headers("Location"));
+    private static Http.Reply get(String url, String userAgent) throws IOException {
+        return Http.headersOnly(url, Collections.singletonMap("User-Agent", userAgent), TIMEOUT_MS);
     }
 }

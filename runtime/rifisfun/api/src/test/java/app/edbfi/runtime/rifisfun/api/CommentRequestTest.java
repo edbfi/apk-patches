@@ -8,8 +8,8 @@ import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 
 import androidx.core.util.c;
+import app.edbfi.behaviour.net.http.Http;
 import app.edbfi.behaviour.reddit.api.MoreComments.Canceled;
-import app.edbfi.runtime.net.http.Http;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;

@@ -3,7 +3,7 @@ package app.edbfi.runtime.redgifs.api;
 
 import static org.junit.Assert.fail;
 
-import app.edbfi.runtime.net.http.Http;
+import app.edbfi.behaviour.net.http.Http;
 import java.util.Collections;
 import org.junit.Test;
 

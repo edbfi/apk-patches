@@ -7,12 +7,12 @@ import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
+import app.edbfi.behaviour.net.http.Http;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
-import java.util.Map;
-import java.util.TreeMap;
 import org.json.JSONException;
 import org.junit.Test;
 
@@ -20,10 +20,9 @@ public class TenorThumbnailsTest {
     private static final String VIEW = "https://tenor.com/view/cat-dance-gif-7523542997650649169";
     private static final String OEMBED = "https://tenor.com/oembed?url=";
 
-    private static TenorThumbnails.Reply reply(int status, String body, String location) {
-        Map<String, String> headers = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
-        if (location != null) headers.put("Location", location);
-        return new TenorThumbnails.Reply(status, body.getBytes(StandardCharsets.UTF_8), headers);
+    private static Http.Reply reply(int status, String body, String location) {
+        return new Http.Reply(status, body.getBytes(StandardCharsets.UTF_8),
+                location == null ? Collections.emptyMap() : Collections.singletonMap("Location", location));
     }
 
     /** Tenor's oEmbed with the given thumbnail, and a share link redirecting to {@link #VIEW}. */

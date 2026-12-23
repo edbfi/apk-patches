@@ -7,6 +7,7 @@ extensions.configure<com.android.build.api.dsl.ApplicationExtension> {
     // Shared behaviour, compiled in from behaviour/ with its tests; lint checks it against this app's minSdk.
     val behaviourLeaves = listOf(
         "imgur/api",
+        "net/http",
         "reddit/api",
         "reddit/links",
         "reddit/media",
@@ -22,7 +23,6 @@ extensions.configure<com.android.build.api.dsl.ApplicationExtension> {
     // Shared Android runtime, compiled in from runtime/ with its tests. Smali calls only this extension's classes,
     // so R8 keeps the runtime classes they use.
     val runtimeLeaves = listOf(
-        "net/http",
         "reddit/api",
         "reddit/media",
         "redgifs/api",

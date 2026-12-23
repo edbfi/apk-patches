@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 package app.edbfi.behaviour.reddit.api;
 
+import app.edbfi.behaviour.net.http.Http;
 import java.io.IOException;
 import java.io.UnsupportedEncodingException;
 import java.net.URLDecoder;
@@ -99,25 +100,10 @@ public final class MoreComments {
         }
     }
 
-    /** One comment page's reply: its status, Reddit's two rate-limit headers (or null) and its body. */
-    public static final class Page {
-        public final int status;
-        public final String remaining;
-        public final String reset;
-        public final byte[] body;
-
-        public Page(int status, String remaining, String reset, byte[] body) {
-            this.status = status;
-            this.remaining = remaining;
-            this.reset = reset;
-            this.body = body == null ? new byte[0] : body;
-        }
-    }
-
     /** One GET of a comment page with the app's token and User-Agent, on the calling thread; a fake in tests. */
     public interface Transport {
         /** The reply, whatever its status. Throws IOException only when there is none, such as a lost connection. */
-        Page get(String url) throws IOException;
+        Http.Reply get(String url) throws IOException;
     }
 
     /** Whether the app has given up on the answer. */
@@ -493,9 +479,9 @@ public final class MoreComments {
                 }
             }
             String url = pageUrl(origin, flags, wanted.post, id, parent, wanted.sort);
-            Page page = transport.get(url);
+            Http.Reply page = transport.get(url);
             long now = System.currentTimeMillis();
-            RateLimit reading = rateLimit(page.remaining, page.reset, now);
+            RateLimit reading = rateLimit(page.header("X-Ratelimit-Remaining"), page.header("X-Ratelimit-Reset"), now);
             // Without one, the last reading stays.
             if (reading != null) note(account, reading, now);
             if (page.status != 200) throw new IOException("Reddit returned " + page.status + " for " + url);

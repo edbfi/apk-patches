@@ -3,7 +3,7 @@ package app.edbfi.runtime.syncforreddit.network;
 
 import app.edbfi.behaviour.imgur.api.ImgurAlbums;
 import app.edbfi.behaviour.imgur.api.ImgurLinks;
-import app.edbfi.runtime.net.http.Http;
+import app.edbfi.behaviour.net.http.Http;
 import app.edbfi.runtime.syncforreddit.imageserver.ImageServer;
 import app.edbfi.runtime.syncforreddit.imageserver.LookedUpPreview;
 import okhttp3.OkHttpClient;
@@ -58,10 +58,7 @@ public final class ImgurCovers extends LookedUpPreview {
     /** The thumbnail of the album's cover. */
     @Override
     protected String image(String album, Http.Transport transport) throws Exception {
-        return ImgurAlbums.thumbnail(ImgurAlbums.cover(album, path -> {
-            Http.Reply reply = Http.answer(transport, "GET", ImgurAnswer.API + path, ImgurAnswer.headers(clientId), false,
-                    TIMEOUT_MS, ImgurAlbums.MAX_REPLY_BYTES);
-            return new ImgurAlbums.Reply(reply.status, reply.body);
-        }), "m");
+        return ImgurAlbums.thumbnail(ImgurAlbums.cover(album, path -> Http.answer(transport, "GET", ImgurAnswer.API + path,
+                ImgurAnswer.headers(clientId), false, TIMEOUT_MS, ImgurAlbums.MAX_REPLY_BYTES)), "m");
     }
 }

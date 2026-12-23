@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 package app.edbfi.behaviour.redgifs.api;
 
+import app.edbfi.behaviour.net.http.Http;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayDeque;
@@ -28,7 +29,7 @@ final class FakeTransport implements RedgifsApi.Transport {
     final List<Sent> sent = new ArrayList<>();
 
     FakeTransport reply(int status, String body) {
-        replies.add(new RedgifsApi.Reply(status, body.getBytes(StandardCharsets.UTF_8),
+        replies.add(new Http.Reply(status, body.getBytes(StandardCharsets.UTF_8),
                 Collections.singletonMap("Cache-Control", "max-age=60")));
         return this;
     }
@@ -43,11 +44,11 @@ final class FakeTransport implements RedgifsApi.Transport {
     }
 
     @Override
-    public RedgifsApi.Reply get(String url, Map<String, String> headers, boolean followRedirects) throws IOException {
+    public Http.Reply get(String url, Map<String, String> headers, boolean followRedirects) throws IOException {
         sent.add(new Sent(url, headers, followRedirects));
         Object next = replies.poll();
         if (next == null) throw new AssertionError("Unexpected request: " + url);
         if (next instanceof IOException) throw (IOException) next;
-        return (RedgifsApi.Reply) next;
+        return (Http.Reply) next;
     }
 }
