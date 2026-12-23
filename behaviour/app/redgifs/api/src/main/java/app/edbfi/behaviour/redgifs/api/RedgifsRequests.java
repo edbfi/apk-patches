@@ -26,7 +26,8 @@ public final class RedgifsRequests {
 
     /**
      * The answer to one of Sync's Redgifs requests: {@code {"access_token":…}} for the token, {@code {"remote-addr":…}}
-     * for the address, and Redgifs' own reply for a gif. Throws when there is none.
+     * for the address, and Redgifs' own reply for a gif. Throws when there is none, when no
+     * token could be had, and for a URL that isn't a gif lookup.
      */
     public static Http.Reply answer(String url, RedgifsApi api) throws Exception {
         if (url.startsWith(CLIENT_TOKEN_URL)) return json("access_token", api.session(0).token);

@@ -146,6 +146,8 @@ public final class Http {
                 }
             }
             int status = connection.getResponseCode();
+            // Before the body, which may end in trailers.
+            Map<String, List<String>> fields = connection.getHeaderFields();
             byte[] content = null;
             if (!(status == HttpURLConnection.HTTP_OK ? okBody : otherBody)
                     || (!followRedirects && Redirects.isRedirect(status) && connection.getHeaderField("Location") != null)) {
@@ -155,7 +157,7 @@ public final class Http {
                 InputStream in = status >= 400 ? connection.getErrorStream() : connection.getInputStream();
                 if (in != null) content = read(in, maxBytes);
             }
-            return Reply.received(status, content, connection.getHeaderFields());
+            return Reply.received(status, content, fields);
         } finally {
             connection.disconnect();
         }

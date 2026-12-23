@@ -80,17 +80,15 @@ public class RedgifsRequestsTest {
 
     @Test
     public void failsEverythingElse() {
-        fails("https://api.redgifs.com/v2/gifs/../auth", new FakeTransport());
-        fails("https://api.redgifs.com/v2/oauth/client", new FakeTransport().reply(503, ""));
-        fails("https://api.redgifs.com/info", new FakeTransport().reply(200, "{\"token\":\"bad token\"}"));
+        fails(IllegalArgumentException.class, "https://api.redgifs.com/v2/gifs/../auth", new FakeTransport());
+        fails(IllegalStateException.class, "https://api.redgifs.com/v2/oauth/client", new FakeTransport().reply(503, ""));
+        fails(IllegalStateException.class, "https://api.redgifs.com/info", new FakeTransport().reply(200, "{\"token\":\"bad token\"}"));
         String gif = "https://api.redgifs.com/v2/gifs/abc";
-        RedgifsApi lost = new RedgifsApi(new FakeTransport().token("t1").fail(new IOException("offline")));
-        assertThrows(IOException.class, () -> RedgifsRequests.answer(gif, lost));
-        RedgifsApi offline = new RedgifsApi(new FakeTransport().fail(new IOException("offline")));
-        assertThrows(IOException.class, () -> RedgifsRequests.answer(gif, offline));
+        fails(IOException.class, gif, new FakeTransport().token("t1").fail(new IOException("offline")));
+        fails(IOException.class, gif, new FakeTransport().fail(new IOException("offline")));
     }
 
-    private static void fails(String url, FakeTransport transport) {
-        assertThrows(Exception.class, () -> RedgifsRequests.answer(url, new RedgifsApi(transport)));
+    private static void fails(Class<? extends Exception> expected, String url, FakeTransport transport) {
+        assertThrows(expected, () -> RedgifsRequests.answer(url, new RedgifsApi(transport)));
     }
 }
