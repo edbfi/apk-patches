@@ -7,9 +7,14 @@ import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.fail;
 
+import java.io.IOException;
+import java.net.SocketTimeoutException;
+import java.net.UnknownHostException;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayDeque;
 import java.util.Deque;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.FutureTask;
 import org.json.JSONException;
 import org.junit.Test;
 
@@ -130,6 +135,71 @@ public class RedgifsTokensTest {
         }
         issuer.tokens.add("later");
         assertEquals("later", tokens.get(0, 2).token);
+    }
+
+    @Test(timeout = 60_000)
+    public void sharesAFailureWithTheLookupsWaitingForIt() throws Exception {
+        CountDownLatch asked = new CountDownLatch(1);
+        CountDownLatch unreachable = new CountDownLatch(1);
+        FakeIssuer issuer = new FakeIssuer();
+        RedgifsTokens.Tokens tokens = new RedgifsTokens.Tokens(() -> {
+            asked.countDown();
+            unreachable.await();
+            if (issuer.tokens.isEmpty()) throw new SocketTimeoutException();
+            return issuer.issue();
+        });
+        FutureTask<Exception> first = lookup(tokens);
+        new Thread(first).start();
+        asked.await();
+        FutureTask<Exception> second = lookup(tokens);
+        Thread waiting = new Thread(second);
+        waiting.start();
+        while (waiting.getState() != Thread.State.BLOCKED) Thread.yield();
+        unreachable.countDown();
+
+        assertSame(first.get(), second.get());
+        // A lookup that comes after the failure asks again.
+        issuer.tokens.add("later");
+        assertEquals("later", tokens.get(0, 0).token);
+    }
+
+    @Test(timeout = 60_000)
+    public void asksAgainWhenOnlyTheAskingLookupWasCanceled() throws Exception {
+        CountDownLatch asked = new CountDownLatch(1);
+        CountDownLatch answered = new CountDownLatch(1);
+        RedgifsTokens.Tokens tokens = new RedgifsTokens.Tokens(() -> {
+            asked.countDown();
+            try {
+                answered.await();
+            } catch (InterruptedException canceled) {
+                // As OkHttp's DNS over HTTPS reports it.
+                throw (UnknownHostException) new UnknownHostException("api.redgifs.com").initCause(canceled);
+            }
+            return new RedgifsTokens.Session("fresh", null);
+        });
+        Thread canceled = new Thread(lookup(tokens));
+        canceled.start();
+        asked.await();
+        FutureTask<String> second = new FutureTask<>(() -> tokens.get(0, 0).token);
+        Thread waiting = new Thread(second);
+        waiting.start();
+        while (waiting.getState() != Thread.State.BLOCKED) Thread.yield();
+        canceled.interrupt();
+        canceled.join();
+        answered.countDown();
+
+        assertEquals("fresh", second.get());
+    }
+
+    /** A lookup's failure. */
+    private static FutureTask<Exception> lookup(RedgifsTokens.Tokens tokens) {
+        return new FutureTask<>(() -> {
+            try {
+                throw new AssertionError("Got " + tokens.get(0, 0).token);
+            } catch (IOException error) {
+                return error;
+            }
+        });
     }
 
     @Test

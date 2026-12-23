@@ -5,10 +5,8 @@ import app.edbfi.patches.rifisfun.OkHttpClientFactoryFingerprint
 import app.edbfi.patches.rifisfun.RIF_IS_FUN
 import app.edbfi.patches.rifisfun.misc.extension.EXTENSION
 import app.edbfi.patches.rifisfun.misc.extension.extensionPatch
-import app.edbfi.patches.rifisfun.misc.extension.extensionSwitch
 import app.edbfi.patches.shared.Edit
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.PatchException
@@ -19,14 +17,6 @@ import app.morphe.patcher.util.matchSingle
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
-import com.android.tools.smali.dexlib2.builder.BuilderInstruction
-import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
-import com.android.tools.smali.dexlib2.iface.instruction.Instruction
-import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
-import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
-import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
-import com.android.tools.smali.dexlib2.iface.instruction.ThreeRegisterInstruction
-import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
@@ -53,7 +43,6 @@ val fixRedgifsPatch =
                     sendTheTokensUserAgent(lookup, factory),
                     lowercaseGifIds(lookup),
                     unpinRedgifs(factory),
-                    extensionSwitch("Redgifs"),
                 )
             edits.forEach { it.apply() }
         }
@@ -139,89 +128,21 @@ private fun lowercaseGifIds(lookup: String): Edit {
 }
 
 /**
- * The app pins api.redgifs.com to keys Redgifs no longer uses, so every request there fails. Each host's pins go
- * through the extension, which drops only api.redgifs.com's: the host's name is scrambled in the app and decoded at
- * runtime. The other hosts keep their pins, and api.redgifs.com is still checked against the system's CAs.
+ * The app pins api.redgifs.com to keys Redgifs no longer uses, so every request there fails. Its host names are
+ * scrambled and decoded at runtime, so OkHttp's method that adds a host's pins passes them all through the extension,
+ * which drops only api.redgifs.com's. That host is still checked against the system's CAs.
  */
 private fun unpinRedgifs(factory: String): Edit {
-    val pinner = PinnerFingerprint(factory).matchSingle().method
-    val adds = pinner.instructions.withIndex().filter { it.value.getReference<MethodReference>()?.isAddPins() == true }.map { it.index }
-    val inserts =
-        adds.map { index ->
-            val (host, pins) = pinner.hostAndPins(index)
-            if (host == pins) throw PatchException("${pinner.name} passes one register as both host and pins at $index")
-            if (pinner.getInstruction<BuilderInstruction>(index).location.labels.isNotEmpty()) throw PatchException("A branch lands on instruction $index of ${pinner.name}")
-            // The insert leaves the filtered pins in the array's register: nothing after the call may read the original.
-            pinner.checkUnreadAfter(index, pins)
-            Triple(index, host, pins)
-        }
-    return Edit(inserts.size) {
-        // Last first, so the indices above stay right.
-        for ((index, host, pins) in inserts.sortedByDescending { it.first }) {
-            val call = if (host + 1 == pins) "invoke-static/range { v$host .. v$pins }" else "invoke-static { v$host, v$pins }"
-            pinner.addInstructions(
-                index,
-                """
-                    $call, $REDGIFS->pins(Ljava/lang/String;[Ljava/lang/String;)[Ljava/lang/String;
-                    move-result-object v$pins
-                """,
-            )
-        }
+    val add = AddPinsFingerprint.matchSingle().method
+    val caller = AddPinsCallerFingerprint(add).matchSingle().originalMethod
+    if (caller.definingClass != factory) throw PatchException("${caller.definingClass} adds certificate pins, expected only $factory to")
+    return Edit(1) {
+        add.addInstructions(
+            0,
+            """
+                invoke-static/range { p1 .. p2 }, $REDGIFS->pins(Ljava/lang/String;[Ljava/lang/String;)[Ljava/lang/String;
+                move-result-object p2
+            """,
+        )
     }
-}
-
-/**
- * Fails unless [register] is written before it is read again on the straight-line code after [index]. Any branch
- * before that fails too, rather than follow it.
- */
-private fun MutableMethod.checkUnreadAfter(
-    index: Int,
-    register: Int,
-) {
-    for (at in index + 1 until instructions.size) {
-        val instruction = getInstruction<Instruction>(at)
-        val destination = (instruction as? OneRegisterInstruction)?.registerA.takeIf { instruction.opcode.setsRegister() }
-        val written =
-            when {
-                destination == null -> emptySet()
-                instruction.opcode.setsWideRegister() -> setOf(destination, destination + 1)
-                else -> setOf(destination)
-            }
-        val read = instruction.registersRead(destination != null)
-        if (register in read) throw PatchException("$name reads v$register again at $at after adding its pins at $index")
-        if (register in written) return
-        // Branches first: a goto can't continue either, and its target may still read the register.
-        if (instruction is OffsetInstruction && instruction.opcode != Opcode.FILL_ARRAY_DATA) {
-            throw PatchException("$name branches at $at before v$register, the pins added at $index, is written again")
-        }
-        if (!instruction.opcode.canContinue()) return
-    }
-}
-
-/** The registers the instruction reads: all it names but its destination, both halves of a wide value included. */
-private fun Instruction.registersRead(setsA: Boolean): Set<Int> {
-    val read =
-        when (this) {
-            is FiveRegisterInstruction -> listOf(registerC, registerD, registerE, registerF, registerG).take(registerCount)
-            is RegisterRangeInstruction -> (startRegister until startRegister + registerCount).toList()
-            is ThreeRegisterInstruction -> listOfNotNull(registerA.takeUnless { setsA }, registerB, registerC)
-            is TwoRegisterInstruction -> listOfNotNull(registerA.takeUnless { setsA }, registerB)
-            is OneRegisterInstruction -> listOfNotNull(registerA.takeUnless { setsA })
-            else -> emptyList()
-        }
-    // A wide operand names the first of two registers.
-    val wide = listOf("WIDE", "LONG", "DOUBLE").any { it in opcode.name }
-    return (if (wide) read.flatMap { listOf(it, it + 1) } else read).toSet()
-}
-
-/** The registers of the host and pins of the `add(pattern, pins)` call at [index]. */
-private fun MutableMethod.hostAndPins(index: Int): Pair<Int, Int> {
-    val (host, pins) =
-        when (val call = getInstruction<Instruction>(index)) {
-            is FiveRegisterInstruction -> call.registerD to call.registerE
-            is RegisterRangeInstruction -> call.startRegister + 1 to call.startRegister + 2
-            else -> throw PatchException("Unexpected call at $index of $name")
-        }
-    if (host + 1 != pins && (host > 15 || pins > 15)) throw PatchException("${this.name} holds a host's pins in registers above v15 at $index")
-    return host to pins
 }

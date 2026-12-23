@@ -30,6 +30,7 @@ extensions.configure<com.android.build.api.dsl.ApplicationExtension> {
         "rifisfun/imgur",
         "rifisfun/links",
         "rifisfun/media",
+        "rifisfun/redgifs",
     )
     for (leaf in runtimeLeaves) {
         val runtime = rootDir.resolve("../../runtime/$leaf")

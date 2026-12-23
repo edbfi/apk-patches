@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 package app.edbfi.behaviour.redgifs.api;
 
+import java.io.InterruptedIOException;
+import java.net.SocketTimeoutException;
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import org.json.JSONException;
@@ -36,6 +38,8 @@ public final class RedgifsTokens {
         private final Issuer issuer;
         private Session session;
         private long renewAt;
+        /** The last request's failure, or null once one succeeded. */
+        private volatile Exception failure;
 
         public Tokens(Issuer issuer) {
             this.issuer = issuer;
@@ -44,9 +48,10 @@ public final class RedgifsTokens {
         /**
          * The session for a lookup. {@code previousStatus} is the HTTP status of the lookup's previous try, 0 for none:
          * the apps try again only when Redgifs rejected the token, so any other value means the cached one is spent and
-         * is dropped before a new one is asked for. Throws when no session could be had.
+         * is dropped before a new one is asked for. Throws when no session could be had, to every lookup that was
+         * waiting by then: each would otherwise wait out a failure of its own, one after another.
          */
-        public synchronized Session get(int previousStatus, long now) throws Exception {
+        public Session get(int previousStatus, long now) throws Exception {
             return get(previousStatus, null, now);
         }
 
@@ -54,12 +59,21 @@ public final class RedgifsTokens {
          * {@link #get(int, long)} for a lookup that knows the token it sent: when another lookup has already renewed
          * that token since, the renewed session is returned rather than asked for again.
          */
-        public synchronized Session get(int previousStatus, String rejected, long now) throws Exception {
+        public Session get(int previousStatus, String rejected, long now) throws Exception {
+            // Read before the wait for the lock: another one after it means a request failed meanwhile.
+            Exception earlier = failure;
+            synchronized (this) {
+                return get(previousStatus, rejected, now, earlier);
+            }
+        }
+
+        private Session get(int previousStatus, String rejected, long now, Exception earlier) throws Exception {
             boolean renewedSince = rejected != null && session != null && !session.token.equals(rejected);
             if (previousStatus != 0 && renewedSince && now < renewAt) return session;
             if (previousStatus != 0 || session == null || now >= renewAt) {
                 session = null;
-                Session fresh = issuer.issue();
+                if (failure != null && failure != earlier) throw failure;
+                Session fresh = issue();
                 long expiry = expiryMs(fresh.token);
                 long renew = expiry > 0 ? expiry - EXPIRY_MARGIN_MS : Long.MAX_VALUE;
                 // Without an expiry in it, or with one already due by this device's clock, keep it until Redgifs
@@ -69,9 +83,35 @@ public final class RedgifsTokens {
             }
             return session;
         }
+
+        private Session issue() throws Exception {
+            try {
+                Session fresh = issuer.issue();
+                failure = null;
+                return fresh;
+            } catch (Exception error) {
+                // One lookup's own cancellation, which interrupts its thread, says nothing about Redgifs.
+                if (!isInterrupt(error)) failure = error;
+                throw error;
+            }
+        }
     }
 
     private RedgifsTokens() {}
+
+    /**
+     * Whether the thread was interrupted, which OkHttp's DNS over HTTPS reports as the cause of an unknown host, or adds
+     * to an earlier cause. A timeout, which is an InterruptedIOException too, isn't that.
+     */
+    private static boolean isInterrupt(Throwable error) {
+        if (error == null) return false;
+        if (error instanceof InterruptedException
+                || error instanceof InterruptedIOException && !(error instanceof SocketTimeoutException)) return true;
+        for (Throwable added : error.getSuppressed()) {
+            if (isInterrupt(added)) return true;
+        }
+        return isInterrupt(error.getCause());
+    }
 
     /**
      * The session in a {@code /v2/auth/temporary} reply, {@code {"token":"…","addr":"…"}}. Throws

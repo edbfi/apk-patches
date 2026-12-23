@@ -2,7 +2,7 @@
 
 package app.edbfi.patches.rifisfun.media.redgifs
 
-import app.edbfi.extension.rifisfun.redgifs.bindings.RedgifsLookup
+import app.edbfi.extension.rifisfun.redgifs.bindings.Redgifs
 import app.edbfi.patches.rifisfun.RifPatchStrings
 import app.edbfi.patches.rifisfun.rifIsFun
 import app.reseam.patch.Type
@@ -127,12 +127,12 @@ val fixRedgifs = patch(RifPatchStrings.fixRedgifs) {
         tokenGetter.replace {
             val status = thisObject.field(lastStatus)
             whenTrue(status) { thisObject.set(newToken, bool(true)) }
-            returnValue(RedgifsLookup.token(status))
+            returnValue(Redgifs.token(status))
         }
         // A temporary token is bound to the User-Agent it was issued to: the lookup sends that one, not Reddit's.
-        stockUserAgent.redirectTo(RedgifsLookup.userAgent)
+        stockUserAgent.redirectTo(Redgifs.userAgent)
         // The API knows gif IDs only in lowercase; rif keeps the case of the link it took one from.
-        gifPath.before { param(0).assign(RedgifsLookup.gifId(param(0))) }
-        add.before { param(1).assign(RedgifsLookup.pins(param(0), param(1))) }
+        gifPath.before { param(0).assign(Redgifs.gifId(param(0))) }
+        add.before { param(1).assign(Redgifs.pins(param(0), param(1))) }
     }
 }

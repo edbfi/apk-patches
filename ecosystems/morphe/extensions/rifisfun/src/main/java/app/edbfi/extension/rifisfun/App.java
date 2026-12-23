@@ -8,8 +8,6 @@ import app.edbfi.runtime.net.http.Http;
 /** The app's context, which the extension patch hands over first thing in {@code Application.onCreate}. */
 public final class App {
     static final String TAG = "edbfi";
-    /** How long the extension's own requests wait to connect and for each read. */
-    static final int TIMEOUT_MS = 20_000;
 
     private static volatile Context context;
 
