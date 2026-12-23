@@ -1,11 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 package app.edbfi.patches.syncforreddit.misc.fixvideodownloads
 
+import app.edbfi.patches.shared.extensionMethod
+import app.edbfi.patches.shared.insert
+import app.edbfi.patches.shared.smali
 import app.edbfi.patches.shared.string
 import app.edbfi.patches.syncforreddit.SYNC_FOR_REDDIT
 import app.edbfi.patches.syncforreddit.misc.extension.EXTENSION
 import app.edbfi.patches.syncforreddit.misc.extension.extensionPatch
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.patch
@@ -35,7 +37,8 @@ val fixVideoDownloadsPatch =
             // Each check is getTextContent() on the set; contains(<literal>); move-result vX; if-<z> vX. v.redd.it now names its
             // audio files CMAF_AUDIO_*.mp4, so neither matches and the audio set is read as the video. Both branches
             // now follow the manifest's own contentType or mimeType.
-            val branches =
+            val isAudio = extensionMethod("$EXTENSION/Mpd;", "isAudio").smali()
+            val edits =
                 AUDIO_CHECKS.map { (literal, branchOpcode) ->
                     val at = code.indices.singleOrNull { code[it].string == literal }
                         ?: throw PatchException("Expected one \"$literal\" literal in ${method.name}")
@@ -48,7 +51,6 @@ val fixVideoDownloadsPatch =
                         code.getOrNull(at + 1)?.getReference<MethodReference>()?.name != "contains" ||
                         result?.opcode != Opcode.MOVE_RESULT ||
                         branch?.opcode != branchOpcode ||
-                        branch.location.labels.isNotEmpty() ||
                         // Nothing between getTextContent and the branch may overwrite the set's register.
                         listOf(textResult, code[at], result).any {
                             (it as OneRegisterInstruction).registerA == (text as FiveRegisterInstruction).registerC
@@ -56,17 +58,15 @@ val fixVideoDownloadsPatch =
                     ) {
                         throw PatchException("The \"$literal\" check in ${method.name} has changed")
                     }
-                    Triple(at + 3, (text as FiveRegisterInstruction).registerC, (result as OneRegisterInstruction).registerA)
+                    val set = (text as FiveRegisterInstruction).registerC
+                    method.insert(
+                        at + 3,
+                        """
+                            invoke-static/range { v$set .. v$set }, $isAudio
+                            move-result v${(result as OneRegisterInstruction).registerA}
+                        """,
+                    )
                 }
-            // Insert from the end so the earlier index stays valid.
-            branches.sortedByDescending { it.first }.forEach { (branch, set, isAudio) ->
-                method.addInstructions(
-                    branch,
-                    """
-                        invoke-static/range { v$set .. v$set }, $EXTENSION/Mpd;->isAudio(Lorg/w3c/dom/Element;)Z
-                        move-result v$isAudio
-                    """,
-                )
-            }
+            edits.forEach { it.apply() }
         }
     }

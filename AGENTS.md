@@ -103,12 +103,16 @@ Paths in the Morphe and Reseam sections are relative to each edition unless stat
   versions in `targets`. Morphe saves selections by patch name and options by key. Keep both stable.
 - Use `matchSingle()` or check counts from `matchAll()` or `matchAllOrNull()`. Throw `PatchException` on missing
   or ambiguous matches. Never take the first match. Fingerprint `accessFlags` match exactly. For subsets use
-  `hasFlags` in `custom`. Collect `Edit`s and check counts before applying them. Morphe keeps changes
-  already applied if a patch fails.
+  `hasFlags` in `custom`. Morphe keeps changes already applied if a patch fails, dependencies' included: collect
+  `Edit`s and apply them once every check has passed.
+- Use the helpers in `shared/`: `insert`, or `insertOnEveryPath` where branches land, for code added to a method, and
+  `prototype` or `isCallTo` to compare references. `insert` checks labels and registers; Morphe alone quietly rewrites
+  code whose registers don't fit.
 - Bundles share a class loader. Use `patches/src/main/resources/edbfi/<app>/<feature>/` and name the extension
   `extensions/edbfi/<app>.mpe`.
 - Put Morphe-only injected logic and the facades smali calls in `extensions/<app>/` under
-  `app.edbfi.extension.<app>`. Call only extension classes from smali so R8 follows their references.
+  `app.edbfi.extension.<app>`. Call only extension classes from smali so R8 follows their references, and
+  look each method up with `extensionMethod`. Declare a method the patch writes `native` and fill it with `fillStandIn`.
   Keep stubs compile-only, share ProGuard rules and exclude kotlin-stdlib at runtime.
   Add app behaviour and runtime main and test directories directly to each consuming extension's source sets.
   Stub modules compile `runtime/stubs/<app>/`.

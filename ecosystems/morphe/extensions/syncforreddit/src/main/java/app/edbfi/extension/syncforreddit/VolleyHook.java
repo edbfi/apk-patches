@@ -21,8 +21,6 @@ public final class VolleyHook {
         return answer;
     }
 
-    /** The client {@code performRequest} sends with, null as built: VolleyHookPatch.kt makes it ask Sync's getter. */
-    static OkHttpClient client() {
-        return null;
-    }
+    /** The client {@code performRequest} sends with: VolleyHookPatch.kt makes it ask Sync's getter. */
+    static native OkHttpClient client();
 }

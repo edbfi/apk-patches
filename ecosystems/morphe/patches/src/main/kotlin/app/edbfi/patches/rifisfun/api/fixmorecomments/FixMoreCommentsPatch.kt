@@ -4,16 +4,20 @@ package app.edbfi.patches.rifisfun.api.fixmorecomments
 import app.edbfi.patches.rifisfun.RIF_IS_FUN
 import app.edbfi.patches.rifisfun.misc.extension.EXTENSION
 import app.edbfi.patches.rifisfun.misc.extension.extensionPatch
-import app.edbfi.patches.shared.checkNoBranchTo
-import app.edbfi.patches.shared.localRegisters
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.edbfi.patches.shared.Edit
+import app.edbfi.patches.shared.addToClass
+import app.edbfi.patches.shared.extensionMethod
+import app.edbfi.patches.shared.fillStandIn
+import app.edbfi.patches.shared.insert
+import app.edbfi.patches.shared.newMethod
+import app.edbfi.patches.shared.parameterList
+import app.edbfi.patches.shared.smali
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.classDefByOrNull
 import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
-import app.morphe.patcher.util.addMethod
 import app.morphe.patcher.util.getReference
 import app.morphe.patcher.util.matchSingle
 import app.morphe.patcher.util.proxy.mutableTypes.MutableField.Companion.toMutable
@@ -43,73 +47,75 @@ val fixMoreCommentsPatch =
             val requestLoader = superclass(loader)
             val headers = RequestHeadersFingerprint(requestLoader.type).matchSingle().originalMethod
             val loadCanceled = LoadCanceledFingerprint(superclass(requestLoader.type).type).matchSingle().originalMethod
-            val standIn = IsLoadCanceledFingerprint.matchSingle().method
             val parser = MoreCommentsParserFingerprint(loader).matchSingle().method
-            if (parser.localRegisters() < 1 || parser.implementation!!.registerCount > 16) throw PatchException("${parser.name}'s registers don't fit the code")
-            parser.checkNoBranchTo(0)
 
             // The loader hands its superclass's constructor the endpoint and the form.
             val constructor = MoreCommentsConstructorFingerprint(loader).matchSingle().method
             val calls = constructor.instructions.withIndex().filter { (_, instruction) ->
                 instruction.getReference<MethodReference>()?.let {
-                    it.definingClass == requestLoader.type && it.name == "<init>" &&
-                        it.parameterTypes.map { type -> type.toString() } == listOf("Landroid/content/Context;", URI, "Ljava/util/List;")
+                    it.definingClass == requestLoader.type && it.name == "<init>" && it.parameterList == "Landroid/content/Context;${URI}Ljava/util/List;"
                 } == true
             }
             val send = calls.singleOrNull()?.index ?: throw PatchException("Expected one request in $loader's constructor, found ${calls.size}")
-            constructor.checkNoBranchTo(send)
             val call = constructor.getInstruction<FiveRegisterInstruction>(send)
             val (self, endpoint, form) = Triple(call.registerC, call.registerE, call.registerF)
 
             val request = "$loader->edbfiRequest:$OBJECT"
-            mutableClassDefBy(loader).apply {
-                // First, as it fails if the loader has its own.
-                addMethod(
+            val edits = listOf(
+                newMethod(
+                    loader,
                     headers.name,
-                    listOf(AccessFlags.PROTECTED),
-                    "V",
                     headers.parameterTypes.map { it.toString() },
+                    "V",
+                    AccessFlags.PROTECTED.value,
+                    locals = 1,
                     """
                         iget-object v0, p0, $request
-                        invoke-static { v0, p3, p4 }, $MORE_COMMENTS->sending(${OBJECT}Ljava/lang/String;$URI)V
-                        invoke-super { p0, p1, p2, p3, p4 }, ${requestLoader.type}->${headers.name}(${headers.parameterTypes.joinToString("")})V
+                        invoke-static { v0, p3, p4 }, ${extensionMethod(MORE_COMMENTS, "sending").smali()}
+                        invoke-super { p0, p1, p2, p3, p4 }, ${headers.smali()}
                         return-void
                     """,
-                )
-                val flags = AccessFlags.PRIVATE.value or AccessFlags.SYNTHETIC.value
-                fields.add(ImmutableField(loader, "edbfiRequest", OBJECT, flags, null, null, null).toMutable())
-            }
-            // The form's register holds the request until the form is needed. Before its superclass's constructor, a
-            // constructor can already write a field of its own class, as those of inner classes do.
-            constructor.addInstructions(
-                send,
-                """
-                    invoke-static { v$form }, $MORE_COMMENTS->request(Ljava/util/List;)$OBJECT
-                    move-result-object v$form
-                    iput-object v$form, v$self, $request
-                    invoke-static { v$form, v$endpoint }, $MORE_COMMENTS->uri($OBJECT$URI)$URI
-                    move-result-object v$endpoint
-                    invoke-static { v$form }, $MORE_COMMENTS->form($OBJECT)Ljava/util/List;
-                    move-result-object v$form
-                """,
+                ).addToClass(),
+                Edit {
+                    val flags = AccessFlags.PRIVATE.value or AccessFlags.SYNTHETIC.value
+                    mutableClassDefBy(loader).fields.add(ImmutableField(loader, "edbfiRequest", OBJECT, flags, null, null, null).toMutable())
+                },
+                // The form's register holds the request until the form is needed. Before its superclass's constructor, a
+                // constructor can already write a field of its own class, as those of inner classes do.
+                constructor.insert(
+                    send,
+                    """
+                        invoke-static { v$form }, ${extensionMethod(MORE_COMMENTS, "request").smali()}
+                        move-result-object v$form
+                        iput-object v$form, v$self, $request
+                        invoke-static { v$form, v$endpoint }, ${extensionMethod(MORE_COMMENTS, "uri").smali()}
+                        move-result-object v$endpoint
+                        invoke-static { v$form }, ${extensionMethod(MORE_COMMENTS, "form").smali()}
+                        move-result-object v$form
+                    """,
+                ),
+                parser.insert(
+                    0,
+                    """
+                        iget-object v0, p0, $request
+                        invoke-static { v0, p0, p1 }, ${extensionMethod(MORE_COMMENTS, "answer").smali()}
+                        move-result-object p1
+                    """,
+                    locals = 1,
+                ),
+                fillStandIn(
+                    MORE_COMMENTS,
+                    "isLoadCanceled",
+                    locals = 0,
+                    """
+                        check-cast p0, ${loadCanceled.definingClass}
+                        invoke-virtual { p0 }, ${loadCanceled.smali()}
+                        move-result p0
+                        return p0
+                    """,
+                ),
             )
-            parser.addInstructions(
-                0,
-                """
-                    iget-object v0, p0, $request
-                    invoke-static { v0, p0, p1 }, $MORE_COMMENTS->answer($OBJECT${OBJECT}Ljava/io/InputStream;)Ljava/io/InputStream;
-                    move-result-object p1
-                """,
-            )
-            standIn.addInstructions(
-                0,
-                """
-                    check-cast p0, ${loadCanceled.definingClass}
-                    invoke-virtual { p0 }, ${loadCanceled.definingClass}->${loadCanceled.name}()Z
-                    move-result p0
-                    return p0
-                """,
-            )
+            edits.forEach { it.apply() }
         }
     }
 

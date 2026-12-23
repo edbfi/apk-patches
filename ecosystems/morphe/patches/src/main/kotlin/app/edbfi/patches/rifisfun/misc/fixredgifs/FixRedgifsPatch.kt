@@ -6,7 +6,10 @@ import app.edbfi.patches.rifisfun.RIF_IS_FUN
 import app.edbfi.patches.rifisfun.misc.extension.EXTENSION
 import app.edbfi.patches.rifisfun.misc.extension.extensionPatch
 import app.edbfi.patches.shared.Edit
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.edbfi.patches.shared.extensionMethod
+import app.edbfi.patches.shared.insert
+import app.edbfi.patches.shared.prototype
+import app.edbfi.patches.shared.smali
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.PatchException
@@ -74,25 +77,21 @@ private fun useTemporaryTokens(
     val readsFlag = send.accesses(Opcode.IGET_BOOLEAN, renewed.name)
     val setsFlag = tokenRequest.accesses(Opcode.IPUT_BOOLEAN, renewed.name)
     if (!keepsStatus || !readsFlag || !setsFlag) throw PatchException("The Redgifs lookup no longer keeps the status and new-token flag the token getter uses")
-    // Two locals and this, all within v0-v15 for iget and iput.
-    val registers = getter.implementation!!.registerCount
-    if (registers < 3 || registers > 16) throw PatchException("${getter.name} has $registers registers, expected 3 to 16")
 
-    return Edit(1) {
-        getter.addInstructions(
-            0,
-            """
-                iget v0, p0, $lookup->${status.name}:I
-                if-eqz v0, :first_try
-                const/4 v1, 0x1
-                iput-boolean v1, p0, $lookup->${renewed.name}:Z
-                :first_try
-                invoke-static { v0 }, $REDGIFS->token(I)Ljava/lang/String;
-                move-result-object v0
-                return-object v0
-            """,
-        )
-    }
+    return getter.insert(
+        0,
+        """
+            iget v0, p0, ${status.smali()}
+            if-eqz v0, :first_try
+            const/4 v1, 0x1
+            iput-boolean v1, p0, ${renewed.smali()}
+            :first_try
+            invoke-static { v0 }, ${extensionMethod(REDGIFS, "token").smali()}
+            move-result-object v0
+            return-object v0
+        """,
+        locals = 2,
+    )
 }
 
 /** Temporary tokens are bound to the User-Agent they were issued to: the lookup sends that one, not Reddit's. */
@@ -106,25 +105,24 @@ private fun sendTheTokensUserAgent(
         setter.instructions.withIndex().filter { (_, instruction) ->
             val reference = instruction.getReference<MethodReference>()
             instruction.opcode == Opcode.INVOKE_STATIC && reference != null && reference.definingClass == factory &&
-                reference.parameterTypes.isEmpty() && reference.returnType == "Ljava/lang/String;"
+                reference.prototype == "()Ljava/lang/String;"
         }
     val index = calls.singleOrNull()?.index ?: throw PatchException("Expected one User-Agent call in ${setter.name}, found ${calls.size}")
-    return Edit(1) { setter.replaceInstruction(index, "invoke-static { }, $REDGIFS->userAgent()Ljava/lang/String;") }
+    val userAgent = extensionMethod(REDGIFS, "userAgent")
+    return Edit { setter.replaceInstruction(index, "invoke-static { }, ${userAgent.smali()}") }
 }
 
 /** The API knows gif IDs only in lowercase; the app keeps the case of the link it took one from. */
 private fun lowercaseGifIds(lookup: String): Edit {
     val path = GifPathFingerprint.matchSingle().method
     if (classDefByOrNull(path.definingClass)?.superclass != lookup) throw PatchException("${path.definingClass} builds the gif path but doesn't extend $lookup")
-    return Edit(1) {
-        path.addInstructions(
-            0,
-            """
-                invoke-static/range { p0 .. p0 }, $REDGIFS->gifId(Ljava/lang/String;)Ljava/lang/String;
-                move-result-object p0
-            """,
-        )
-    }
+    return path.insert(
+        0,
+        """
+            invoke-static/range { p0 .. p0 }, ${extensionMethod(REDGIFS, "gifId").smali()}
+            move-result-object p0
+        """,
+    )
 }
 
 /**
@@ -136,13 +134,11 @@ private fun unpinRedgifs(factory: String): Edit {
     val add = AddPinsFingerprint.matchSingle().method
     val caller = AddPinsCallerFingerprint(add).matchSingle().originalMethod
     if (caller.definingClass != factory) throw PatchException("${caller.definingClass} adds certificate pins, expected only $factory to")
-    return Edit(1) {
-        add.addInstructions(
-            0,
-            """
-                invoke-static/range { p1 .. p2 }, $REDGIFS->pins(Ljava/lang/String;[Ljava/lang/String;)[Ljava/lang/String;
-                move-result-object p2
-            """,
-        )
-    }
+    return add.insert(
+        0,
+        """
+            invoke-static/range { p1 .. p2 }, ${extensionMethod(REDGIFS, "pins").smali()}
+            move-result-object p2
+        """,
+    )
 }

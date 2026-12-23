@@ -20,10 +20,8 @@ public final class Imgur {
         return false;
     }
 
-    /** The patch's "Imgur client ID" option. */
-    public static String clientId() {
-        return "";
-    }
+    /** The patch's "Imgur client ID" option, put here by FixImgurPatch.kt. */
+    static native String clientId();
 
     static NetworkResponse answer(Request<?> request) {
         return ImgurAnswer.answer(request, clientId(), VolleyHook::client);

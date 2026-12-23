@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 package app.edbfi.patches.rifisfun.api.fixmorecomments
 
-import app.edbfi.patches.rifisfun.misc.extension.EXTENSION
 import app.edbfi.patches.shared.hasFlags
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.util.getReference
@@ -54,11 +53,3 @@ internal class LoadCanceledFingerprint(asyncLoader: String) :
         parameters = listOf(),
         custom = { method, _ -> method.hasFlags(AccessFlags.PUBLIC) },
     )
-
-/** The extension's stand-in for it. */
-internal object IsLoadCanceledFingerprint : Fingerprint(
-    definingClass = "$EXTENSION/MoreComments;",
-    name = "isLoadCanceled",
-    returnType = "Z",
-    parameters = listOf("Ljava/lang/Object;"),
-)

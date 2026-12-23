@@ -3,7 +3,6 @@ package app.edbfi.extension.rifisfun;
 
 import android.app.Application;
 import android.content.Context;
-import app.edbfi.runtime.net.http.Http;
 
 /** The app's context, which the extension patch hands over first thing in {@code Application.onCreate}. */
 public final class App {
@@ -18,12 +17,10 @@ public final class App {
     }
 
     /**
-     * The User-Agent the app sends Reddit, for requests the extension sends Reddit itself: the extension patch makes
-     * this return what the app's own method for it does, which Spoof client sets. As built, the system's.
+     * The User-Agent the app sends Reddit, for requests the extension sends Reddit itself: ExtensionPatch.kt makes this
+     * ask the app's own method for it, which Spoof client sets.
      */
-    public static String redditUserAgent() {
-        return Http.systemUserAgent();
-    }
+    static native String redditUserAgent();
 
     /** rif's application context, or null before it started. */
     static Context context() {

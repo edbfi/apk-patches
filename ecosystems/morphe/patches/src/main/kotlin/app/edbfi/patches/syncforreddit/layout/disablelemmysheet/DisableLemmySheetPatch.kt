@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 package app.edbfi.patches.syncforreddit.layout.disablelemmysheet
 
+import app.edbfi.patches.shared.prototype
 import app.edbfi.patches.syncforreddit.SYNC_FOR_REDDIT
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.extensions.InstructionExtensions.removeInstruction
@@ -17,7 +18,7 @@ import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 
 // The helper that shows a bottom sheet given its class.
-private val SHOW_SHEET_PARAMETERS = listOf("Ljava/lang/Class;", "Landroidx/fragment/app/FragmentManager;")
+private const val SHOW_SHEET = "(Ljava/lang/Class;Landroidx/fragment/app/FragmentManager;)V"
 
 @Suppress("unused")
 val disableLemmySheetPatch =
@@ -52,8 +53,7 @@ val disableLemmySheetPatch =
                         val reference = code[i].getReference<MethodReference>()
                         code[i].opcode == Opcode.INVOKE_STATIC &&
                             (code[i] as FiveRegisterInstruction).registerC == classRegister &&
-                            reference?.returnType == "V" &&
-                            reference.parameterTypes.map { it.toString() } == SHOW_SHEET_PARAMETERS
+                            reference?.prototype == SHOW_SHEET
                     }
             val show = shows.singleOrNull() ?: throw PatchException("Expected one call that shows $sheet, found ${shows.size}")
             onCreate.removeInstruction(show)

@@ -39,8 +39,6 @@ public final class Gfycat {
         return GfycatPreviews.preview(SYNC, type, link, preview);
     }
 
-    /** Sync's own check, false as built: HideGfycatPreviewsPatch.kt makes it call Sync's. */
-    private static boolean isGfycat(String link) {
-        return false;
-    }
+    /** Sync's own check: HideGfycatPreviewsPatch.kt makes it call Sync's. */
+    private static native boolean isGfycat(String link);
 }

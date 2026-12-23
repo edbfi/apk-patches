@@ -5,6 +5,7 @@ import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.numberOfParameterRegisters
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.iface.Method
+import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
 /**
@@ -19,9 +20,22 @@ internal fun Method.localRegisters(): Int {
     return registers - numberOfParameterRegisters
 }
 
+/** The method's parameter types as smali writes them: `Landroid/content/Context;I`. */
+internal val MethodReference.parameterList: String
+    get() = parameterTypes.joinToString("")
+
+/** The method's parameter types and return type as smali writes them: `(Landroid/content/Context;I)Z`. */
+internal val MethodReference.prototype: String
+    get() = "($parameterList)$returnType"
+
+/** The method as smali names it in a call. */
+internal fun MethodReference.smali() = "$definingClass->$name$prototype"
+
+/** The field as smali names it in a read or write. */
+internal fun FieldReference.smali() = "$definingClass->$name:$type"
+
 /** Whether [reference] names [method]: same class, name, parameter types and return type. */
 internal fun isCallTo(
     reference: MethodReference?,
     method: MethodReference,
-) = reference != null && reference.definingClass == method.definingClass && reference.name == method.name &&
-    reference.parameterTypes.map { it.toString() } == method.parameterTypes.map { it.toString() } && reference.returnType == method.returnType
+) = reference != null && reference.definingClass == method.definingClass && reference.name == method.name && reference.prototype == method.prototype

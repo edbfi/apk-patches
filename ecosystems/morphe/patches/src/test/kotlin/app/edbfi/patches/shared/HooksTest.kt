@@ -1,0 +1,83 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+package app.edbfi.patches.shared
+
+import app.morphe.patcher.extensions.InstructionExtensions.instructions
+import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
+import com.android.tools.smali.dexlib2.AccessFlags
+import com.android.tools.smali.dexlib2.Opcode
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+
+class HooksTest {
+    /** A static `(String)String` with [locals] local registers; a branch lands on instruction 4, its return. */
+    private fun method(locals: Int = 1): MutableMethod = newMethod(
+        "LApp;",
+        "text",
+        listOf("Ljava/lang/String;"),
+        "Ljava/lang/String;",
+        AccessFlags.STATIC.value,
+        locals,
+        """
+            if-eqz p0, :end
+            invoke-static { }, LApp;->other()Ljava/lang/String;
+            move-result-object p0
+            nop
+            :end
+            return-object p0
+        """,
+    )
+
+    private fun MutableMethod.opcodes() = instructions.map { it.opcode }
+
+    @Test
+    fun `inserts find their places whichever is applied first`() {
+        val expected = listOf(
+            Opcode.CONST_4,
+            Opcode.IF_EQZ,
+            Opcode.INVOKE_STATIC,
+            Opcode.MOVE_RESULT_OBJECT,
+            Opcode.IF_NEZ,
+            Opcode.RETURN_OBJECT,
+            Opcode.NOP,
+            Opcode.RETURN_OBJECT,
+        )
+        for (reversed in listOf(false, true)) {
+            val method = method()
+            val edits = listOf(
+                method.insert(0, "const/4 v0, 0x0", locals = 1),
+                method.insert(3, "if-nez p0, :original\nreturn-object p0"),
+            )
+            (if (reversed) edits.reversed() else edits).forEach { it.apply() }
+            assertEquals(expected, method.opcodes())
+        }
+    }
+
+    @Test
+    fun `an insert refuses a place branches or results skip`() {
+        val method = method()
+        assertFailsWith<PatchException> { method.insert(4, "nop") }
+        assertFailsWith<PatchException> { method.insert(2, "nop") }
+        assertFailsWith<PatchException> { method.insertOnEveryPath(2, "nop") }
+        assertEquals(method().opcodes(), method.opcodes())
+    }
+
+    @Test
+    fun `an insert on every path runs for branches too`() {
+        val method = method()
+        method.insertOnEveryPath(4, "const/4 p0, 0x0").apply()
+        assertEquals(listOf(Opcode.CONST_4, Opcode.RETURN_OBJECT), method.opcodes().takeLast(2))
+        assertFailsWith<PatchException> { method.checkNoBranchTo(4) }
+        method.checkNoBranchTo(5)
+    }
+
+    @Test
+    fun `an insert refuses registers the method lacks or the code can't name`() {
+        assertFailsWith<PatchException> { method(locals = 1).insert(0, "const/4 v1, 0x0", locals = 2) }
+        val call = "invoke-static { p0 }, LApp;->hook(Ljava/lang/String;)V"
+        method(locals = 15).insert(0, call)
+        // p0 is v16 here, which the call can't name and Morphe would copy to another register.
+        assertFailsWith<PatchException> { method(locals = 16).insert(0, call) }
+    }
+}

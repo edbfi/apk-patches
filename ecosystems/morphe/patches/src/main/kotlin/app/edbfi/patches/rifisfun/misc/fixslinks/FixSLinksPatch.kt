@@ -5,17 +5,15 @@ import app.edbfi.patches.rifisfun.RIF_IS_FUN
 import app.edbfi.patches.rifisfun.misc.extension.EXTENSION
 import app.edbfi.patches.rifisfun.misc.extension.extensionPatch
 import app.edbfi.patches.shared.Edit
-import app.edbfi.patches.shared.localRegisters
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
+import app.edbfi.patches.shared.extensionMethod
+import app.edbfi.patches.shared.insert
+import app.edbfi.patches.shared.smali
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.classDefByOrNull
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.matchSingle
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
-import app.morphe.patcher.util.smali.ExternalLabel
-import com.android.tools.smali.dexlib2.Opcode
-import com.android.tools.smali.dexlib2.builder.BuilderInstruction
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
 private const val SHARE_LINKS = "$EXTENSION/ShareLinks;"
 
@@ -45,6 +43,7 @@ val fixSLinksPatch =
             val userPath = OnCreateFingerprint(USER_PATH_ACTIVITY).matchSingle().method
             val router = OnCreateFingerprint(MAIL_CLICK_ACTIVITY).matchSingle().method
 
+            val forward = extensionMethod(SHARE_LINKS, "forward")
             val edits =
                 listOf(
                     // The URL is p0 and the context p8; both may be above v15, so they go through v0 and v1.
@@ -54,22 +53,22 @@ val fixSLinksPatch =
                         """
                             move-object/from16 v0, p0
                             move-object/from16 v1, p8
-                            invoke-static { v0, v1 }, $SHARE_LINKS->open(Ljava/lang/String;Landroid/content/Context;)Z
+                            invoke-static { v0, v1 }, ${extensionMethod(SHARE_LINKS, "open").smali()}
                         """,
                     ),
-                    main.returnIfTrue(0, locals = 1, activityCall("forward")),
-                    userPath.returnIfTrue(userPath.afterSuperOnCreate(), locals = 1, activityCall("forward")),
-                    router.returnIfTrue(router.afterSuperOnCreate(), locals = 1, activityCall("resolve")),
+                    main.returnIfTrue(0, locals = 1, activityCall(forward)),
+                    userPath.returnIfTrue(userPath.afterSuperOnCreate(), locals = 1, activityCall(forward)),
+                    router.returnIfTrue(router.afterSuperOnCreate(), locals = 1, activityCall(extensionMethod(SHARE_LINKS, "resolve"))),
                 )
-            edits.forEach(Edit::apply)
+            edits.forEach { it.apply() }
         }
     }
 
-private fun activityCall(method: String) = "invoke-static/range { p0 .. p0 }, $SHARE_LINKS->$method(Landroid/app/Activity;)Z"
+private fun activityCall(method: MethodReference) = "invoke-static/range { p0 .. p0 }, ${method.smali()}"
 
 /**
  * An edit that inserts [call], which leaves a boolean result, at [index], and returns from the method when it is true.
- * The result goes in v0; the method must have [locals] local registers, the ones [call] uses.
+ * The result goes in v0; [call] uses the method's first [locals] registers.
  */
 private fun MutableMethod.returnIfTrue(
     index: Int,
@@ -77,25 +76,5 @@ private fun MutableMethod.returnIfTrue(
     call: String,
 ): Edit {
     if (returnType != "V") throw PatchException("$definingClass->$name doesn't return void")
-    val available = localRegisters()
-    if (available < locals) throw PatchException("$definingClass->$name has $available local registers, $locals are needed")
-    val original = getInstruction<BuilderInstruction>(index)
-    // A branch to the original instruction would skip the call.
-    if (original.location.labels.isNotEmpty()) throw PatchException("A branch lands on instruction $index of $definingClass->$name")
-    // The skip lands on the original instruction; a branch can't land on a move-result.
-    if (original.opcode in listOf(Opcode.MOVE_RESULT, Opcode.MOVE_RESULT_WIDE, Opcode.MOVE_RESULT_OBJECT, Opcode.MOVE_EXCEPTION)) {
-        throw PatchException("Instruction $index of $definingClass->$name keeps a result")
-    }
-    return Edit(1) {
-        addInstructions(
-            index,
-            """
-                $call
-                move-result v0
-                if-eqz v0, :original
-                return-void
-            """,
-            ExternalLabel("original", original),
-        )
-    }
+    return insert(index, "$call\nmove-result v0\nif-eqz v0, :original\nreturn-void", locals)
 }

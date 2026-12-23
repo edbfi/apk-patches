@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 package app.edbfi.patches.syncforreddit.misc.imageclient
 
+import app.edbfi.patches.shared.extensionMethod
+import app.edbfi.patches.shared.smali
 import app.edbfi.patches.syncforreddit.misc.extension.EXTENSION
 import app.edbfi.patches.syncforreddit.misc.extension.extensionPatch
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
@@ -25,11 +27,12 @@ internal val imageClientHookPatch =
             val builds = method.instructions.withIndex().filter { it.value.isClientBuild() }
             val build = builds.singleOrNull()?.index ?: throw PatchException("Expected one client build in ${method.name}, found ${builds.size}")
             val builder = method.getInstruction<FiveRegisterInstruction>(build).registerC
+            val hook = extensionMethod("$EXTENSION/ImageServer;", "build")
             // A branch lands on the build call (the DNS-over-HTTPS setting skips one step). Replacing the call keeps
             // its label, so both paths reach the hook; inserting before it would leave the label behind.
             method.replaceInstruction(
                 build,
-                "invoke-static/range { v$builder .. v$builder }, $EXTENSION/ImageServer;->build(Lokhttp3/OkHttpClient\$Builder;)Lokhttp3/OkHttpClient;",
+                "invoke-static/range { v$builder .. v$builder }, ${hook.smali()}",
             )
         }
     }
