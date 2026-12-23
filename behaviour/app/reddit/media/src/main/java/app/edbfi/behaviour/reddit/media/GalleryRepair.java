@@ -47,8 +47,7 @@ public final class GalleryRepair {
             Arrays.asList("i.redd.it", "v.redd.it", "preview.redd.it", "external-preview.redd.it"));
 
     /**
-     * Whether an image exists at a URL. The probe reports a failure before throwing it, and throws to end a search that
-     * takes too long.
+     * Whether an image exists at a URL. The probe throws for a failed lookup, and to end a search that takes too long.
      */
     public interface Probe {
         boolean exists(String url) throws IOException;
@@ -225,7 +224,7 @@ public final class GalleryRepair {
                         return extension;
                     }
                 } catch (IOException error) {
-                    // Without a network or time the other images won't be found either; the probe reported it.
+                    // Without a network or time the other images won't be found either.
                     failed = true;
                 }
             }
