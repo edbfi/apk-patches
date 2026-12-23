@@ -15,8 +15,9 @@ internal fun extensionMethod(
     reference: String,
     vararg flags: AccessFlags,
 ): Method {
-    val methods = classDefByOrNull(reference.substringBefore("->"))?.methods ?: throw PatchException("The extension added no class for $reference")
-    return methods.named(reference, *flags)
+    val owner = classDefByOrNull(reference.substringBefore("->"))?.takeIf { AccessFlags.PUBLIC.isSet(it.accessFlags) }
+        ?: throw PatchException("The extension added no public class for $reference")
+    return owner.methods.named(reference, *flags)
 }
 
 internal fun Iterable<Method>.named(
@@ -40,6 +41,7 @@ internal fun fillStandIn(
     reference: String,
     value: String,
 ): Edit {
+    if (!reference.endsWith("()Ljava/lang/String;")) throw PatchException("$reference doesn't return an option")
     val filled = filled(reference, locals = 1, "const-string v0, \"\"\nreturn-object v0")
     filled.rewriteStrings { value }.apply()
     return Edit { filled.putInClass() }

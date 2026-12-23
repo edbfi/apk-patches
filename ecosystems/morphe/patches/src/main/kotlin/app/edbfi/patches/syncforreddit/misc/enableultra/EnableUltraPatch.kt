@@ -13,6 +13,7 @@ import app.edbfi.patches.shared.insertOnEveryPath
 import app.edbfi.patches.shared.isCallTo
 import app.edbfi.patches.shared.parameterList
 import app.edbfi.patches.shared.prototype
+import app.edbfi.patches.shared.remove
 import app.edbfi.patches.shared.replace
 import app.edbfi.patches.shared.returnEarlyEdit
 import app.edbfi.patches.shared.rewriteStrings
@@ -25,7 +26,6 @@ import app.edbfi.patches.syncforreddit.misc.extension.extensionPatch
 import app.edbfi.patches.syncforreddit.misc.imageclient.addToImageClient
 import app.edbfi.patches.syncforreddit.misc.imageclient.imageClientHookPatch
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
-import app.morphe.patcher.extensions.InstructionExtensions.removeInstructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.classDefByOrNull
 import app.morphe.patcher.patch.document
@@ -89,7 +89,6 @@ val enableUltraPatch =
             edits += returnUnlessBought(methodIn("UltraManagePreference.java", "getSubscriptionInformationCallable"), hasPurchase)
             val ultraSettings = methodIn("PreferencesUltraFragment.java", "ultra_manage_preference", UltraScreens.CLOUD_SHORTCUT)
             val (findPreference, setVisible) = cloudSectionVisibility(ultraSettings)
-            // Adds code at the end only: the shortcut's removal below keeps its indices.
             edits += showOnlyIfBought(ultraSettings, hasPurchase, findPreference, setVisible)
             edits += removeCloudShortcut(ultraSettings, findPreference)
 
@@ -237,7 +236,7 @@ private fun removeCloudShortcut(
         (register as FiveRegisterInstruction).registerC == (result as OneRegisterInstruction).registerA
     if (!shaped) throw PatchException("${method.name} doesn't register a listener on \"${UltraScreens.CLOUD_SHORTCUT}\" as expected")
     for (index in start until start + SHORTCUT_REGISTRATION) method.checkNoBranchTo(index)
-    return Edit { method.removeInstructions(start, SHORTCUT_REGISTRATION) }
+    return method.remove(start, SHORTCUT_REGISTRATION)
 }
 
 /**

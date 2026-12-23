@@ -12,13 +12,13 @@ import app.edbfi.patches.shared.localRegisters
 import app.edbfi.patches.shared.newMethod
 import app.edbfi.patches.shared.parameterList
 import app.edbfi.patches.shared.prototype
+import app.edbfi.patches.shared.remove
 import app.edbfi.patches.shared.rewriteStrings
 import app.edbfi.patches.shared.smali
 import app.edbfi.patches.shared.string
 import app.edbfi.patches.syncforreddit.SourceStringsFingerprint
 import app.edbfi.patches.syncforreddit.misc.extension.EXTENSION
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
-import app.morphe.patcher.extensions.InstructionExtensions.removeInstruction
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.classDefByOrNull
 import app.morphe.patcher.util.getReference
@@ -231,9 +231,10 @@ private fun translateAllEdit(): Edit {
             move-result-object v$register
         """,
     )
+    val literal = finish.remove(notice)
     return Edit {
         message.apply()
-        finish.removeInstruction(notice)
+        literal.apply()
     }
 }
 

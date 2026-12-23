@@ -14,6 +14,7 @@ import app.edbfi.patches.shared.ignoreInvalidResponses
 import app.edbfi.patches.shared.insert
 import app.edbfi.patches.shared.prototype
 import app.edbfi.patches.shared.queryParameterRead
+import app.edbfi.patches.shared.remove
 import app.edbfi.patches.shared.replace
 import app.edbfi.patches.shared.resultOfOneCall
 import app.edbfi.patches.shared.returnEarlyEdit
@@ -23,7 +24,6 @@ import app.edbfi.patches.shared.string
 import app.morphe.patcher.Match
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
-import app.morphe.patcher.extensions.InstructionExtensions.removeInstruction
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.patch.stringOption
@@ -121,7 +121,7 @@ val spoofClientPatch =
             val loginSettings = LoginSettingsFingerprint.matchSingle().method
             val setters = loginSettings.instructions.withIndex().filter { it.value.isStringCall("Landroid/webkit/WebSettings;", "setUserAgentString") }
             val setter = setters.singleOrNull()?.index ?: throw PatchException("Expected one login User-Agent override, found ${setters.size}")
-            val keepBrowserAgent = Edit { loginSettings.removeInstruction(setter) }
+            val keepBrowserAgent = loginSettings.remove(setter)
 
             // The User-Agent method's class fingerprint must be unique too: the class fingerprint resolves to its first match.
             OkHttpClientFactoryFingerprint.matchSingle()

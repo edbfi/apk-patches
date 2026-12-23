@@ -113,12 +113,12 @@ private fun String.onWwwApi() = if (startsWith(SSL_API)) WWW_API + removePrefix(
 private fun MutableMethod.matchEndpoint(redirect: MutableMethod): Edit = insert(
     0,
     """
-            invoke-static { }, ${redirect.smali()}
-            move-result-object v0
-            invoke-static { p0, v0 }, $SPOOF->matchesEndpoint(Ljava/lang/String;Ljava/lang/String;)Z
-            move-result v0
-            return v0
-        """,
+        invoke-static { }, ${redirect.smali()}
+        move-result-object v0
+        invoke-static { p0, v0 }, $SPOOF->matchesEndpoint(Ljava/lang/String;Ljava/lang/String;)Z
+        move-result v0
+        return v0
+    """,
     locals = 1,
 )
 

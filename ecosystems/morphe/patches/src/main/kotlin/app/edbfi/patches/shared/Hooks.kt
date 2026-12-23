@@ -4,6 +4,7 @@ package app.edbfi.patches.shared
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
+import app.morphe.patcher.extensions.InstructionExtensions.removeInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.classDefByOrNull
@@ -21,6 +22,7 @@ import com.android.tools.smali.dexlib2.builder.BuilderInstruction
 import com.android.tools.smali.dexlib2.builder.MethodLocation
 import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.VariableRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
@@ -89,14 +91,24 @@ internal fun MutableMethod.replace(
     code: String,
 ): Edit {
     val place = placeOf(index)
-    val replacement = assemble(code).single()
+    val replacement = assemble(code).singleOrNull() ?: throw PatchException("More than one instruction for one of $definingClass->$name")
     return Edit { replaceInstruction(indexOf(place), replacement) }
+}
+
+/** Removes [count] instructions from the one at [index] on. A branch to one lands on what follows. */
+internal fun MutableMethod.remove(
+    index: Int,
+    count: Int = 1,
+): Edit {
+    val places = (index until index + count).map(::placeOf)
+    return Edit { places.forEach { removeInstruction(indexOf(it)) } }
 }
 
 /**
  * Assembles [code], which can jump to [labels], for this method, or throws. Every register must fit the instruction that
- * names it, where Morphe would quietly copy it to another, and be one the method has, which smali doesn't check. Every
- * extension method called must be there, public and static, with the signature the code names.
+ * names it, where Morphe would quietly copy it to another, and be one the method has, which smali doesn't check (nor
+ * does this check the second register of a long or double the code only reads). Every extension method called must be
+ * there, public and static, with the signature the code names, and get as many registers as that takes.
  */
 private fun MutableMethod.assemble(
     code: String,
@@ -111,12 +123,16 @@ private fun MutableMethod.assemble(
     for (instruction in assembled) {
         // A long or double takes the next register too.
         val wide = instruction.opcode.setsWideRegister() || "wide" in instruction.opcode.name
-        val pair = if (wide) (instruction as OneRegisterInstruction).registerA + 1 else 0
-        if ((instruction.registersUsed + pair).max() >= registers) {
+        val pair = if (wide) listOf((instruction as OneRegisterInstruction).registerA + 1) else emptyList()
+        if ((instruction.registersUsed + pair).any { it >= registers }) {
             throw PatchException("The code for $definingClass->$name uses a register past its $registers: ${instruction.opcode.name}")
         }
         instruction.getReference<MethodReference>()?.takeIf { it.definingClass.startsWith("Lapp/edbfi/extension/") }?.let {
             extensionMethod(it.smali(), AccessFlags.PUBLIC, AccessFlags.STATIC)
+            val static = instruction.opcode == Opcode.INVOKE_STATIC || instruction.opcode == Opcode.INVOKE_STATIC_RANGE
+            if (!static || (instruction as VariableRegisterInstruction).registerCount != MethodUtil.getParameterRegisterCount(it, true)) {
+                throw PatchException("The code for $definingClass->$name doesn't call ${it.smali()} as it is declared")
+            }
         }
     }
     return assembled

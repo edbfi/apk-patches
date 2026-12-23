@@ -39,7 +39,7 @@ val fixSLinksPatch =
                         return-void
                     """,
                 ),
-                // The context is p0 and the URL p3; both may be above v15, which only the range form reaches.
+                // The context is p0 and the URL p3; both may be above v15, which only move-object/from16 reaches.
                 router.insert(
                     0,
                     """

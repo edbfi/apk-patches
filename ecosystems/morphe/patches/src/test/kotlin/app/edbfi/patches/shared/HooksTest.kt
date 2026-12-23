@@ -55,6 +55,16 @@ class HooksTest {
     }
 
     @Test
+    fun `a removal finds its instruction after an insert`() {
+        val method = method()
+        val removal = method.remove(3)
+        method.insert(0, "const/4 v0, 0x0", locals = 1).apply()
+        removal.apply()
+        val left = listOf(Opcode.CONST_4, Opcode.IF_EQZ, Opcode.INVOKE_STATIC, Opcode.MOVE_RESULT_OBJECT, Opcode.RETURN_OBJECT)
+        assertEquals(left, method.opcodes())
+    }
+
+    @Test
     fun `an insert refuses a place branches or results skip`() {
         val method = method()
         assertFailsWith<PatchException> { method.insert(4, "nop") }
@@ -83,6 +93,7 @@ class HooksTest {
 
     @Test
     fun `an insert refuses registers past the method's own`() {
+        newMethod("LApp;", "none", emptyList(), "V", AccessFlags.STATIC.value, locals = 0, "return-void")
         // Two registers: v0 and p0, v1. The wide pair would take v1 and v2, the range v1 and v2.
         val method = method(locals = 1)
         for (code in listOf("const/4 v2, 0x0", "const-wide/16 v1, 0x0", "invoke-static/range { v1 .. v2 }, LApp;->two(II)V")) {
