@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 package app.edbfi.runtime.syncforreddit.network;
 
-import app.edbfi.runtime.net.http.Http;
+import app.edbfi.behaviour.net.http.Http;
 import java.io.IOException;
 import java.util.List;
 import java.util.Map;

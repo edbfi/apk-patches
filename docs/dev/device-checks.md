@@ -104,8 +104,6 @@ Test a fresh install. Also update from a build without the patch after saving a 
 
 Changes under `runtime/` run the checks of what uses them, in both editions.
 
-- `net/http` (`Http`, `Redirects`): `GalleryRepair`, `MoreComments`, `ShareLinks`, rif's `MediaLinks`, and
-  the Redgifs, Imgur and Tenor checks.
 - `reddit/api` (`RedditApi`, `CommentPages`): `PostPage` and `MoreComments`.
 - `reddit/media` (`ImageProbe`): `GalleryRepair`. **Proxy** — answer one gallery's `i.redd.it` HEADs with 429.
   Its failed images stay missing, and appear when it is opened again without the 429 (in rif, from another post:
@@ -135,6 +133,10 @@ Changes under `runtime/` run the checks of what uses them, in both editions.
   each answers its own previews, and every other image server link fails with no request.
 
 ## Shared behaviour checks
+
+### `Http` or `Redirects` · both apps
+
+Run the `GalleryRepair`, `MoreComments`, `ShareLinks`, Redgifs, Imgur and Tenor checks, and rif's `MediaLinks`.
 
 ### `AppToken` · rif
 

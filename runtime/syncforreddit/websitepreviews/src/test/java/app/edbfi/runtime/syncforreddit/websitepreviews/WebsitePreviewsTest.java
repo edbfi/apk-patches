@@ -7,8 +7,8 @@ import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
+import app.edbfi.behaviour.net.http.Http;
 import app.edbfi.behaviour.web.previews.Refused;
-import app.edbfi.runtime.net.http.Http;
 import app.edbfi.runtime.syncforreddit.imageserver.ImageServer;
 import java.io.IOException;
 import java.net.InetAddress;

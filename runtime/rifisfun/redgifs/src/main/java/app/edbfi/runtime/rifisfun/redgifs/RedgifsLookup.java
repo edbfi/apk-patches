@@ -2,9 +2,9 @@
 package app.edbfi.runtime.rifisfun.redgifs;
 
 import android.util.Log;
+import app.edbfi.behaviour.net.http.Http;
 import app.edbfi.behaviour.redgifs.api.RedgifsApi;
 import app.edbfi.behaviour.redgifs.api.RedgifsGifs;
-import app.edbfi.runtime.net.http.Http;
 import app.edbfi.runtime.redgifs.api.RedgifsClient;
 
 /**

@@ -2,8 +2,8 @@
 package app.edbfi.runtime.reddit.media;
 
 import android.util.Log;
+import app.edbfi.behaviour.net.http.Http;
 import app.edbfi.behaviour.reddit.media.GalleryRepair;
-import app.edbfi.runtime.net.http.Http;
 import java.io.IOException;
 import java.util.LinkedHashMap;
 import java.util.Map;

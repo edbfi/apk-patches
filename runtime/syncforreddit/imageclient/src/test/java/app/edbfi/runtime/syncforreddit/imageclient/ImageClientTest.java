@@ -5,7 +5,7 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
-import app.edbfi.runtime.net.http.Http;
+import app.edbfi.behaviour.net.http.Http;
 import app.edbfi.runtime.syncforreddit.imageserver.ImageServer;
 import app.edbfi.runtime.syncforreddit.tenor.TenorImages;
 import app.edbfi.runtime.syncforreddit.websitepreviews.WebsitePreviews;

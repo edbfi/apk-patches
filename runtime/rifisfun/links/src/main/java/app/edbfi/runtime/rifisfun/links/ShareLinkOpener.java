@@ -11,8 +11,8 @@ import android.os.Handler;
 import android.os.Looper;
 import android.util.Log;
 import android.widget.Toast;
+import app.edbfi.behaviour.net.http.Http;
 import app.edbfi.behaviour.reddit.links.ShareLinks;
-import app.edbfi.runtime.net.http.Http;
 import java.io.IOException;
 import java.util.Collections;
 

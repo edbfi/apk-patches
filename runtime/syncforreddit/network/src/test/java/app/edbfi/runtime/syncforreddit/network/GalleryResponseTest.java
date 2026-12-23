@@ -6,7 +6,7 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
-import app.edbfi.runtime.net.http.Http;
+import app.edbfi.behaviour.net.http.Http;
 import app.edbfi.runtime.reddit.media.ImageProbe;
 import com.android.volley.NetworkResponse;
 import com.android.volley.Request;

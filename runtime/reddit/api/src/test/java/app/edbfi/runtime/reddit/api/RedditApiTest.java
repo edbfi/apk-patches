@@ -6,7 +6,7 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
-import app.edbfi.runtime.net.http.Http;
+import app.edbfi.behaviour.net.http.Http;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Collections;

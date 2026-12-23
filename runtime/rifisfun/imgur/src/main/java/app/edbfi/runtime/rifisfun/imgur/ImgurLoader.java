@@ -4,7 +4,7 @@ package app.edbfi.runtime.rifisfun.imgur;
 import android.util.Log;
 import app.edbfi.behaviour.imgur.api.ImgurAlbums;
 import app.edbfi.behaviour.imgur.api.ImgurLinks;
-import app.edbfi.runtime.net.http.Http;
+import app.edbfi.behaviour.net.http.Http;
 import java.io.ByteArrayInputStream;
 import java.io.InputStream;
 import java.util.HashMap;

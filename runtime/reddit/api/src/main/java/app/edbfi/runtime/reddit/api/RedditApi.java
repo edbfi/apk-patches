@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 package app.edbfi.runtime.reddit.api;
 
+import app.edbfi.behaviour.net.http.Http;
+import app.edbfi.behaviour.net.http.Redirects;
 import app.edbfi.behaviour.reddit.api.AppToken;
-import app.edbfi.runtime.net.http.Http;
-import app.edbfi.runtime.net.http.Redirects;
 import java.io.IOException;
 import java.net.URI;
 import java.util.Map;

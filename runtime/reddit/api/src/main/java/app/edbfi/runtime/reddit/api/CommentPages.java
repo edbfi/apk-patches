@@ -2,8 +2,8 @@
 package app.edbfi.runtime.reddit.api;
 
 import android.util.Log;
+import app.edbfi.behaviour.net.http.Http;
 import app.edbfi.behaviour.reddit.api.MoreComments;
-import app.edbfi.runtime.net.http.Http;
 import java.io.IOException;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;

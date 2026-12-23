@@ -3,7 +3,7 @@ package app.edbfi.runtime.syncforreddit.network;
 
 import app.edbfi.behaviour.imgur.api.ImgurAlbums;
 import app.edbfi.behaviour.imgur.api.ImgurLinks;
-import app.edbfi.runtime.net.http.Http;
+import app.edbfi.behaviour.net.http.Http;
 import app.edbfi.runtime.syncforreddit.imageserver.ImageServer;
 import app.edbfi.runtime.syncforreddit.imageserver.LookedUpPreview;
 import okhttp3.OkHttpClient;

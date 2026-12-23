@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 package app.edbfi.runtime.syncforreddit.tenor;
 
+import app.edbfi.behaviour.net.http.Http;
 import app.edbfi.behaviour.tenor.api.TenorLinks;
 import app.edbfi.behaviour.tenor.api.TenorThumbnails;
-import app.edbfi.runtime.net.http.Http;
 import app.edbfi.runtime.syncforreddit.imageserver.ImageServer;
 import app.edbfi.runtime.syncforreddit.imageserver.LookedUpPreview;
 import app.edbfi.runtime.syncforreddit.network.SyncHttp;
