@@ -13,8 +13,6 @@ import okhttp3.OkHttpClient;
  * own request as before.
  */
 public final class VolleyHook {
-    private static final String TAG = "edbfi";
-
     private VolleyHook() {}
 
     public static NetworkResponse perform(Request<?> request) {

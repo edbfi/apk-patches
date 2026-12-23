@@ -50,7 +50,7 @@ internal object AdHelpersFingerprint : Fingerprint(
 
 /**
  * Whether the thread list loader adds a placeholder row for a feed ad: ads on, unless hidden for a Reddit Premium
- * account or by the theme. R8 renamed the loader and the method.
+ * account or placed at the bottom by the theme. R8 renamed the loader and the method.
  */
 internal object FeedAdCheckFingerprint : Fingerprint(
     accessFlags = listOf(AccessFlags.PROTECTED),
