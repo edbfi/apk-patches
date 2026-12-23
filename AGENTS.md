@@ -112,7 +112,7 @@ Paths in the Morphe and Reseam sections are relative to each edition unless stat
 ## Reseam (`ecosystems/reseam/`)
 
 - Match the `app.reseam.workspace` plugin in `settings.gradle.kts` to the CLI in `recipes.just`. Update
-  `scripts/reseam-release.sh`, the arm64 example and [SDK guide link](https://github.com/Reseam/reseam/tree/v1.6.1/docs)
+  `scripts/reseam-release.sh`, the arm64 example and [SDK guide link](https://github.com/Reseam/reseam/tree/v1.7.0/docs)
   with the pin.
 - Define public top-level patch `val`s in `apps/<app>/patch/`. The Kotlin package and property form the manifest ID.
   Keep both stable. Use unnamed patches for dependencies, English resources in `src/main/strings/values/strings.xml`
@@ -129,7 +129,7 @@ Paths in the Morphe and Reseam sections are relative to each edition unless stat
 
   ```sh
   export RESEAM_X64_BIN="$(just _reseam-cli)"
-  export RESEAM_X64_JAVA_HOME="${RESEAM_X64_BIN%/reseam-1.6.1/reseam}/temurin-17-x64"
+  export RESEAM_X64_JAVA_HOME="${RESEAM_X64_BIN%/reseam-1.7.0/reseam}/temurin-17-x64"
   reseam() { "$PWD/ecosystems/reseam/scripts/reseam-arm64.sh" "$@"; }
   reseam --version
   ```
