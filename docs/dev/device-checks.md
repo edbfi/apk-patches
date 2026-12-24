@@ -11,8 +11,8 @@ Where marked **proxy**, inspect traffic and inject or delay responses as directe
 
 ### Hide Gfycat link previews · Sync · proxy
 
-- Load a listing and open three Gfycat posts (lowercase without Reddit preview, mixed case, with Reddit preview).
-  Start without the patch. Repeat after updating to the patched build, then again after clearing guest app data.
+- On a fresh install, load a listing with three Gfycat posts (lowercase without Reddit preview, mixed case, with
+  Reddit preview) and open them. (Sync deletes posts saved without the patch two days after their listing last loaded.)
 - Patched posts show plain links or Reddit's preview. Inject Gfycat links, its homepage and `notgfycat.com` into
   a comment and self post. None get previews. Other links keep theirs.
 - No requests to `thumbs.gfycat.com`, the post's Gfycat URL or Sync's image server (visible only in logcat).

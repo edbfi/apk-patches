@@ -30,9 +30,9 @@ public final class RedgifsApi {
         this.tokens = new RedgifsTokens.Tokens(this::issue);
     }
 
-    /** The session for a lookup whose previous try ended with {@code previousStatus}, 0 for none. */
-    public RedgifsTokens.Session session(int previousStatus) throws Exception {
-        return tokens.get(previousStatus, System.currentTimeMillis());
+    /** The session for a lookup, after Redgifs {@code rejected} the token of its previous try, or null for none. */
+    public RedgifsTokens.Session session(String rejected) throws Exception {
+        return tokens.get(rejected, System.currentTimeMillis());
     }
 
     /**
@@ -41,12 +41,12 @@ public final class RedgifsApi {
      */
     public Http.Reply gif(String id) throws Exception {
         if (id == null || !id.equals(RedgifsGifs.id(id))) throw new IllegalArgumentException("Not a Redgifs ID: " + id);
-        String sent = session(0).token;
+        String sent = session(null).token;
         Http.Reply reply = transport.get(GIF_URL + id, headers(sent), true);
         // A token is bound to the address it was issued to, and may have been revoked early. Lookups running at once
         // share one renewal.
         if (reply.status == 401) {
-            String renewed = tokens.get(401, sent, System.currentTimeMillis()).token;
+            String renewed = session(sent).token;
             reply = transport.get(GIF_URL + id, headers(renewed), true);
         }
         return reply;

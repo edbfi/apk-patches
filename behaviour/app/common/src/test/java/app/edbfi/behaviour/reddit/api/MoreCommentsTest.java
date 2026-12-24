@@ -625,6 +625,31 @@ public class MoreCommentsTest {
     }
 
     @Test
+    public void queuedPagesAreNotSentOnceTheReserveIsReached() throws Exception {
+        List<String> urls = Collections.synchronizedList(new ArrayList<>());
+        // The page in hand tells nothing of the rate limit; the first request finds only the reserve left.
+        MoreComments.Transport reserveLeft = url -> {
+            urls.add(url);
+            try {
+                String id = url.replaceAll(".*/_/([a-z0-9]+)\\.json.*", "$1");
+                return reply("20", "60", page(comment(id, LINK)).toString().getBytes(StandardCharsets.UTF_8));
+            } catch (JSONException error) {
+                throw new IOException(error);
+            }
+        };
+        ExecutorService oneThread = Executors.newSingleThreadExecutor();
+        try {
+            JSONObject answer = MoreComments.answer(MoreComments.wanted(appForm("a,b,c,d")), "https://oauth.reddit.com",
+                    null, page(comment("a", LINK)), reserveLeft, 4711, () -> 0, () -> false, oneThread, TIMEOUT);
+            assertEquals(Arrays.asList("a under t3_post", "b under t3_post", "more c,d under t3_post"),
+                    rows(answer.getJSONObject("json").getJSONObject("data").getJSONArray("things")));
+            assertEquals(1, urls.size());
+        } finally {
+            oneThread.shutdownNow();
+        }
+    }
+
+    @Test
     public void answersOneCommentFromThePageInHandAlone() throws Exception {
         Pages pages = new Pages();
         List<String> urls = Collections.synchronizedList(new ArrayList<>());
