@@ -3,7 +3,6 @@ package app.edbfi.patches.syncforreddit.features.ultra
 
 import app.edbfi.behaviour.syncforreddit.ultra.MlKitSheetsCall
 import app.edbfi.behaviour.syncforreddit.ultra.TranslationCredit
-import app.edbfi.patches.shared.Edit
 import app.edbfi.patches.shared.addToClass
 import app.edbfi.patches.shared.callee
 import app.edbfi.patches.shared.fillStandIn
@@ -14,7 +13,6 @@ import app.edbfi.patches.shared.newMethod
 import app.edbfi.patches.shared.one
 import app.edbfi.patches.shared.parameterList
 import app.edbfi.patches.shared.prototype
-import app.edbfi.patches.shared.remove
 import app.edbfi.patches.shared.replaceBody
 import app.edbfi.patches.shared.rewriteStrings
 import app.edbfi.patches.shared.smali
@@ -22,6 +20,7 @@ import app.edbfi.patches.shared.string
 import app.edbfi.patches.syncforreddit.EXTENSION
 import app.edbfi.patches.syncforreddit.SourceStringsFingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
+import app.morphe.patcher.extensions.InstructionExtensions.removeInstruction
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.classDefByOrNull
 import app.morphe.patcher.util.getMutableMethod
@@ -70,11 +69,11 @@ private const val FRAGMENT = "Landroidx/fragment/app/Fragment;"
  *   which crashed the app. It closes once the sheet has settled, which an image held in memory doesn't wait for.
  * Reseam's `MlKitEdits.kt` makes the same changes: change both.
  */
-internal fun mlKitEdits(): List<Edit> {
+internal fun fixMlKit() {
     checkMlKitApi()
     val isLive = SheetIsLiveFingerprint.matchSingle().originalMethod
     val view = FragmentViewFingerprint.matchSingle().originalMethod
-    val fillIsLive = fillStandIn(
+    fillStandIn(
         "$ML_KIT->isLive(Ljava/lang/Object;)Z",
         locals = 0,
         """
@@ -84,8 +83,11 @@ internal fun mlKitEdits(): List<Edit> {
             return p0
         """,
     )
-    return plainAttribution() + fillIsLive + languageDetectionEdits(isLive, view) + saveTranslationEdits(isLive) +
-        translateAllEdit() + extractTextEdits(isLive, view)
+    plainAttribution()
+    fixLanguageDetection(isLive, view)
+    fixSavedTranslations(isLive)
+    fixTranslateAll()
+    fixExtractText(isLive, view)
 }
 
 private fun checkMlKitApi() = MlKitSheetsCall.ALL.forEach { call ->
@@ -98,12 +100,10 @@ private fun checkMlKitApi() = MlKitSheetsCall.ALL.forEach { call ->
 }
 
 /** Ends a translation with plain "Translated by Google", in TranslationHelper's comment and post formats. */
-private fun plainAttribution(): List<Edit> {
+private fun plainAttribution() {
     val formats = TranslationAttributionFingerprint.matchAllOrNull().orEmpty().map { it.method }
     if (formats.size != 2) throw PatchException("Expected the comment and post translation formats, found ${formats.size}")
-    return formats.map { method ->
-        method.rewriteStrings { if (it == TranslationCredit.LINK) TranslationCredit.TEXT else null }.expect(1, "translation badges in ${method.name}")
-    }
+    for (method in formats) method.rewriteStrings(1, "translation badges") { if (it == TranslationCredit.LINK) TranslationCredit.TEXT else null }
 }
 
 /**
@@ -113,10 +113,10 @@ private fun plainAttribution(): List<Edit> {
  * which the branch skips its own message: Sync only detects a language for text, so its own listeners always have some.
  * The branch does nothing once its sheet is no longer live: dismissed, or recreated by a rotation.
  */
-private fun languageDetectionEdits(
+private fun fixLanguageDetection(
     isLive: MethodReference,
     view: MethodReference,
-): List<Edit> {
+) {
     val detected = SourceStringsFingerprint(TRANSLATE_SOURCE, "und", UNDETECTED).matchSingle().method
     val failed = SourceStringsFingerprint(TRANSLATE_SOURCE, DETECTION_FAILED).matchSingle().method
     if (!detected.isInstance(STRING) || !AccessFlags.PUBLIC.isSet(detected.accessFlags) || !failed.isInstance(EXCEPTION)) {
@@ -138,37 +138,35 @@ private fun languageDetectionEdits(
     val init = constructors.singleOrNull() ?: throw PatchException("$listener has no constructor taking the sheet and the text")
     if (FRAGMENT !in superclasses(sheet)) throw PatchException("$sheet isn't a fragment")
 
-    return listOf(
-        detected.insert(
-            notice,
-            """
-                iget-object v$register, p0, ${listenerSheet.smali()}
-                invoke-virtual { v$register }, ${isLive.smali()}
-                move-result v$register
-                if-nez v$register, :live
-                return-void
-                :live
-                iget-object v$register, p0, ${text.smali()}
-                invoke-virtual { v$register }, Ljava/lang/String;->isEmpty()Z
-                move-result v$register
-                if-nez v$register, :picker
-            """,
-            locals = 0,
-            "picker" to notice + 2,
-        ),
-        failed.replaceBody(
-            """
-                iget-object v0, p0, ${sheetField.smali()}
-                invoke-virtual { v0 }, ${view.smali()}
-                move-result-object v1
-                new-instance v2, $listener
-                const-string v3, ""
-                invoke-direct { v2, v0, v3 }, ${init.smali()}
-                invoke-static { v0, v1, v2, p1 }, $ML_KIT->languageDetectionFailed(Ljava/lang/Object;Landroid/view/View;$ON_SUCCESS$EXCEPTION)V
-                return-void
-            """,
-            locals = 4,
-        ),
+    detected.insert(
+        notice,
+        """
+            iget-object v$register, p0, ${listenerSheet.smali()}
+            invoke-virtual { v$register }, ${isLive.smali()}
+            move-result v$register
+            if-nez v$register, :live
+            return-void
+            :live
+            iget-object v$register, p0, ${text.smali()}
+            invoke-virtual { v$register }, Ljava/lang/String;->isEmpty()Z
+            move-result v$register
+            if-nez v$register, :picker
+        """,
+        locals = 0,
+        "picker" to notice + 2,
+    )
+    failed.replaceBody(
+        """
+            iget-object v0, p0, ${sheetField.smali()}
+            invoke-virtual { v0 }, ${view.smali()}
+            move-result-object v1
+            new-instance v2, $listener
+            const-string v3, ""
+            invoke-direct { v2, v0, v3 }, ${init.smali()}
+            invoke-static { v0, v1, v2, p1 }, $ML_KIT->languageDetectionFailed(Ljava/lang/Object;Landroid/view/View;$ON_SUCCESS$EXCEPTION)V
+            return-void
+        """,
+        locals = 4,
     )
 }
 
@@ -176,10 +174,10 @@ private fun languageDetectionEdits(
  * Translate saves a comment's or a post's translation, then closes its sheet. A translation can finish after the sheet
  * was closed or recreated on rotation, when closing it crashed: it is still saved, and only a live sheet is closed.
  */
-private fun saveTranslationEdits(isLive: MethodReference): List<Edit> = listOf(
+private fun fixSavedTranslations(isLive: MethodReference) = listOf(
     "body_raw" to "body_processed",
     "selftext_raw" to "selftext_processed",
-).map { (raw, processed) ->
+).forEach { (raw, processed) ->
     val save = SourceStringsFingerprint(TRANSLATE_SOURCE, raw, processed).matchSingle().method
     requireSheet(save.definingClass, isLive)
     val code = save.instructions
@@ -204,14 +202,14 @@ private fun saveTranslationEdits(isLive: MethodReference): List<Edit> = listOf(
 }
 
 /** Makes Translate all's closing message, "Translation complete", say whether it translated anything. */
-private fun translateAllEdit(): Edit {
+private fun fixTranslateAll() {
     val finish = SourceStringsFingerprint(TRANSLATE_ALL_SOURCE, TRANSLATED_ALL, "ERROR: (").matchSingle().method
     if (AccessFlags.STATIC.isSet(finish.accessFlags)) throw PatchException("Translate all's ${finish.name} is static")
     val (notice, register) = toastOf(finish, TRANSLATED_ALL)
     val results = instanceField(finish.definingClass) { it.type == CONTENT_VALUES }
     // The code replaces the literal, but more than one instruction can't: it goes in after it, then the literal goes, and
     // a branch to the literal lands on the code.
-    val message = finish.insert(
+    finish.insert(
         notice + 1,
         """
             iget-object v$register, p0, ${results.smali()}
@@ -219,11 +217,7 @@ private fun translateAllEdit(): Edit {
             move-result-object v$register
         """,
     )
-    val literal = finish.remove(notice)
-    return Edit {
-        message.apply()
-        literal.apply()
-    }
+    finish.removeInstruction(notice)
 }
 
 /**
@@ -233,10 +227,10 @@ private fun translateAllEdit(): Edit {
  * extension, which waits until the sheet has settled: an image Glide holds in memory is recognized while the sheet still
  * slides in, when closing it left it spinning.
  */
-private fun extractTextEdits(
+private fun fixExtractText(
     isLive: MethodReference,
     view: MethodReference,
-): List<Edit> {
+) {
     val failed = SourceStringsFingerprint(EXTRACT_TEXT_SOURCE, EXTRACTION_FAILED).matchSingle().method
     val succeeded = SourceStringsFingerprint(EXTRACT_TEXT_SOURCE, NO_TEXT).matchSingle().method
     val recognize = RecognizeBitmapFingerprint.matchSingle().method
@@ -268,75 +262,73 @@ private fun extractTextEdits(
     if (overrides.isNotEmpty()) throw PatchException("Glide's load failure is already handled in $overrides")
     val targetSheet = instanceField(target) { it.type == sheet }
 
-    return listOf(
-        fillStandIn(
-            "$ML_KIT->closeSheet(Ljava/lang/Object;$STRING)V",
-            locals = 0,
-            """
-                check-cast p0, ${dismiss.definingClass}
-                invoke-static { p1 }, ${toast.smali()}
-                invoke-virtual { p0 }, ${dismiss.smali()}
-                return-void
-            """,
-        ),
-        // Glide hands over an image it holds in memory at once, while the sheet makes its view and before its dialog
-        // shows, so the sheet only needs a view: it has none once dismissed or recreated by a rotation.
-        recognize.insert(
-            0,
-            """
-                invoke-virtual { p0 }, ${view.smali()}
-                move-result-object v0
-                if-nez v0, :original
-                return-void
-            """,
-            locals = 1,
-        ),
-        // Nothing happens once the sheet is no longer live.
-        succeeded.insert(
-            0,
-            """
-                iget-object v0, p0, ${succeededSheet.smali()}
-                invoke-virtual { v0 }, ${isLive.smali()}
-                move-result v0
-                if-nez v0, :original
-                return-void
-            """,
-            locals = 1,
-        ),
-        close.replaceBody(
-            """
-                invoke-virtual { p0 }, ${view.smali()}
-                move-result-object v0
-                invoke-static { p0, v0, p1 }, $ML_KIT->closeExtractText(Ljava/lang/Object;Landroid/view/View;$STRING)V
-                return-void
-            """,
-            locals = 1,
-        ),
-        failed.replaceBody(
-            """
-                iget-object v0, p0, ${failedSheet.smali()}
-                invoke-static { p1 }, $ML_KIT->textRecognitionFailed($EXCEPTION)$STRING
-                move-result-object v1
-                invoke-static { v0, v1 }, ${accessor.smali()}
-                return-void
-            """,
-            locals = 2,
-        ),
-        newMethod(
-            target,
-            loadFailed.name,
-            listOf(DRAWABLE),
-            "V",
-            AccessFlags.PUBLIC.value,
-            locals = 2,
-            """
-                iget-object v0, p0, ${targetSheet.smali()}
-                const-string v1, "$EXTRACTION_FAILED"
-                invoke-static { v0, v1 }, ${accessor.smali()}
-                return-void
-            """,
-        ).addToClass(),
+    fillStandIn(
+        "$ML_KIT->closeSheet(Ljava/lang/Object;$STRING)V",
+        locals = 0,
+        """
+            check-cast p0, ${dismiss.definingClass}
+            invoke-static { p1 }, ${toast.smali()}
+            invoke-virtual { p0 }, ${dismiss.smali()}
+            return-void
+        """,
     )
+    // Glide hands over an image it holds in memory at once, while the sheet makes its view and before its dialog
+    // shows, so the sheet only needs a view: it has none once dismissed or recreated by a rotation.
+    recognize.insert(
+        0,
+        """
+            invoke-virtual { p0 }, ${view.smali()}
+            move-result-object v0
+            if-nez v0, :original
+            return-void
+        """,
+        locals = 1,
+    )
+    // Nothing happens once the sheet is no longer live.
+    succeeded.insert(
+        0,
+        """
+            iget-object v0, p0, ${succeededSheet.smali()}
+            invoke-virtual { v0 }, ${isLive.smali()}
+            move-result v0
+            if-nez v0, :original
+            return-void
+        """,
+        locals = 1,
+    )
+    close.replaceBody(
+        """
+            invoke-virtual { p0 }, ${view.smali()}
+            move-result-object v0
+            invoke-static { p0, v0, p1 }, $ML_KIT->closeExtractText(Ljava/lang/Object;Landroid/view/View;$STRING)V
+            return-void
+        """,
+        locals = 1,
+    )
+    failed.replaceBody(
+        """
+            iget-object v0, p0, ${failedSheet.smali()}
+            invoke-static { p1 }, $ML_KIT->textRecognitionFailed($EXCEPTION)$STRING
+            move-result-object v1
+            invoke-static { v0, v1 }, ${accessor.smali()}
+            return-void
+        """,
+        locals = 2,
+    )
+    newMethod(
+        target,
+        loadFailed.name,
+        listOf(DRAWABLE),
+        "V",
+        AccessFlags.PUBLIC.value,
+        locals = 2,
+        """
+            iget-object v0, p0, ${targetSheet.smali()}
+            const-string v1, "$EXTRACTION_FAILED"
+            invoke-static { v0, v1 }, ${accessor.smali()}
+            return-void
+        """,
+    ).addToClass()
 }
 
 /**

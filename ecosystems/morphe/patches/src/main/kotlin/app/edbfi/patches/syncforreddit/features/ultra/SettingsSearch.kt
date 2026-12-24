@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 package app.edbfi.patches.syncforreddit.features.ultra
 
-import app.edbfi.patches.shared.Edit
 import app.edbfi.patches.shared.fillStandIn
 import app.edbfi.patches.shared.isCallTo
 import app.edbfi.patches.shared.one
@@ -33,7 +32,7 @@ internal fun skipRowsInSearch(
     method: MutableMethod,
     searchable: MethodReference,
     setVisible: MethodReference,
-): List<Edit> {
+) {
     val preference = classDefByOrNull(PREFERENCE) ?: throw PatchException("No class $PREFERENCE")
     val setter = preference.methods.singleOrNull { isCallTo(setVisible, it) } ?: throw PatchException("No ${setVisible.smali()}")
     val flags = setter.implementation?.instructions?.filter { it.opcode == Opcode.IPUT_BOOLEAN }?.mapNotNull { it.getReference<FieldReference>() }
@@ -65,35 +64,35 @@ internal fun skipRowsInSearch(
         }
         Triple(call - 2, read.registerC, getKey)
     }
-    return reads.map { (index, row) ->
+    // Each replaces one instruction with another, so the places hold.
+    for ((index, row) in reads) {
         method.replace(index, "invoke-static { v$row }, $SETTINGS_SEARCH->key(Ljava/lang/Object;)Ljava/lang/String;")
-    } + listOf(
-        fillStandIn(
-            "$SETTINGS_SEARCH->rowKey(Ljava/lang/Object;)Ljava/lang/String;",
-            locals = 0,
-            """
-                check-cast p0, $PREFERENCE
-                invoke-virtual { p0 }, ${reads.map { it.third }.distinct().one("getter of a row's key").smali()}
-                move-result-object p0
-                return-object p0
-            """,
-        ),
-        fillStandIn(
-            "$SETTINGS_SEARCH->isShown(Ljava/lang/Object;)Z",
-            locals = 1,
-            """
-                check-cast p0, $PREFERENCE
-                invoke-virtual { p0 }, ${isVisible.smali()}
-                move-result v0
-                if-eqz v0, :shown
-                invoke-virtual { p0 }, ${getParent.smali()}
-                move-result-object p0
-                if-eqz p0, :shown
-                invoke-virtual { p0 }, ${isVisible.smali()}
-                move-result v0
-                :shown
-                return v0
-            """,
-        ),
+    }
+    fillStandIn(
+        "$SETTINGS_SEARCH->rowKey(Ljava/lang/Object;)Ljava/lang/String;",
+        locals = 0,
+        """
+            check-cast p0, $PREFERENCE
+            invoke-virtual { p0 }, ${reads.map { it.third }.distinct().one("getter of a row's key").smali()}
+            move-result-object p0
+            return-object p0
+        """,
+    )
+    fillStandIn(
+        "$SETTINGS_SEARCH->isShown(Ljava/lang/Object;)Z",
+        locals = 1,
+        """
+            check-cast p0, $PREFERENCE
+            invoke-virtual { p0 }, ${isVisible.smali()}
+            move-result v0
+            if-eqz v0, :shown
+            invoke-virtual { p0 }, ${getParent.smali()}
+            move-result-object p0
+            if-eqz p0, :shown
+            invoke-virtual { p0 }, ${isVisible.smali()}
+            move-result v0
+            :shown
+            return v0
+        """,
     )
 }

@@ -2,9 +2,7 @@
 package app.edbfi.patches.shared
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
-import app.morphe.patcher.extensions.InstructionExtensions.removeInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.classDefByOrNull
@@ -19,7 +17,6 @@ import app.morphe.patcher.util.smali.toInstructions
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.BuilderInstruction
-import com.android.tools.smali.dexlib2.builder.MethodLocation
 import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
@@ -29,13 +26,9 @@ import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
 import com.android.tools.smali.dexlib2.util.MethodUtil
 
-/**
- * A change to the app, checked but not yet made. The patcher keeps a failed patch's changes, so a patch looks up and
- * checks everything it needs, then [apply]s its edits.
- */
-internal fun interface Edit {
-    fun apply()
-}
+// Each helper here checks its edit, then makes it: a failed patch stops the whole run and no app is written, unless someone
+// turned on Morphe desktop's "Continue on error". An edit moves the instructions after it, so a patch looks up all it needs
+// of a method first and edits it from its end.
 
 /**
  * Inserts [code] before the instruction at [index], once checked:
@@ -43,21 +36,16 @@ internal fun interface Edit {
  * - the method has the [locals] registers before p0, v0 on, that the code uses as its own;
  * - the code [assemble]s.
  *
- * The code can jump to `:original`, the instruction it goes before, and to [labels], each an instruction's index now.
- * The edit finds its instructions again when applied, so inserts elsewhere in the method can go before it. Prepare one
- * edit per instruction: another at the same one is refused when applied if it would be skipped or lost its place.
+ * The code can jump to `:original`, the instruction it goes before, and to [labels], each an instruction's index.
  */
 internal fun MutableMethod.insert(
     index: Int,
     code: String,
     locals: Int = 0,
     vararg labels: Pair<String, Int>,
-): Edit {
+) {
     checkNoBranchTo(index)
-    return insertion(index, code, locals, labels.toMap()) { at, targets ->
-        checkNoBranchTo(at)
-        addInstructions(at, code, *targets)
-    }
+    addInstructions(index, code, *checkInsertion(index, code, locals, labels.toMap()))
 }
 
 /** [insert] at an instruction branches may land on: they run the code too. */
@@ -65,23 +53,22 @@ internal fun MutableMethod.insertOnEveryPath(
     index: Int,
     code: String,
     locals: Int = 0,
-): Edit = insertion(index, code, locals, emptyMap()) { at, targets -> addInstructionsAtControlFlowLabel(at, code, *targets) }
+) = addInstructionsAtControlFlowLabel(index, code, *checkInsertion(index, code, locals, emptyMap()))
 
-private fun MutableMethod.insertion(
+/** Checks an insertion and returns the labels its code can jump to. */
+private fun MutableMethod.checkInsertion(
     index: Int,
     code: String,
     locals: Int,
     labels: Map<String, Int>,
-    add: (Int, Array<ExternalLabel>) -> Unit,
-): Edit {
-    val place = placeOf(index)
+): Array<ExternalLabel> {
     val available = localRegisters()
     if (available < locals) throw PatchException("$definingClass->$name has $available local registers, $locals are needed")
     // A result or an exception can only be read right after the call or at the start of the handler.
-    if (getInstruction(index).opcode in RESULT_READS) throw PatchException("Instruction $index of $definingClass->$name reads a result")
-    val places = labels.mapValues { placeOf(it.value) } + ("original" to place)
-    assemble(code, places.keys)
-    return Edit { add(indexOf(place), places.map { (label, target) -> ExternalLabel(label, indexOf(target)) }.toTypedArray()) }
+    if (instructionAt(index).opcode in RESULT_READS) throw PatchException("Instruction $index of $definingClass->$name reads a result")
+    val targets = labels + ("original" to index)
+    assemble(code, targets.keys)
+    return targets.map { (label, target) -> ExternalLabel(label, instructionAt(target)) }.toTypedArray()
 }
 
 private val RESULT_READS = setOf(Opcode.MOVE_RESULT, Opcode.MOVE_RESULT_WIDE, Opcode.MOVE_RESULT_OBJECT, Opcode.MOVE_EXCEPTION)
@@ -90,19 +77,9 @@ private val RESULT_READS = setOf(Opcode.MOVE_RESULT, Opcode.MOVE_RESULT_WIDE, Op
 internal fun MutableMethod.replace(
     index: Int,
     code: String,
-): Edit {
-    val place = placeOf(index)
-    val replacement = assemble(code).singleOrNull() ?: throw PatchException("More than one instruction for one of $definingClass->$name")
-    return Edit { replaceInstruction(indexOf(place), replacement) }
-}
-
-/** Removes [count] instructions from the one at [index] on. A branch to one lands on what follows. */
-internal fun MutableMethod.remove(
-    index: Int,
-    count: Int = 1,
-): Edit {
-    val places = (index until index + count).map(::placeOf)
-    return Edit { places.forEach { removeInstruction(indexOf(it)) } }
+) {
+    instructionAt(index)
+    replaceInstruction(index, assemble(code).singleOrNull() ?: throw PatchException("More than one instruction for one of $definingClass->$name"))
 }
 
 /**
@@ -140,36 +117,27 @@ private fun MutableMethod.assemble(
 internal fun Instruction.fitsStatic(method: MethodReference): Boolean = (opcode == Opcode.INVOKE_STATIC || opcode == Opcode.INVOKE_STATIC_RANGE) &&
     (this as VariableRegisterInstruction).registerCount == MethodUtil.getParameterRegisterCount(method, true)
 
-/** Where the instruction at [index] is, which stays with it while the method changes elsewhere. */
-private fun MutableMethod.placeOf(index: Int): MethodLocation = instructions.getOrNull(index)?.location ?: throw PatchException("$definingClass->$name has no instruction $index")
-
-private fun MutableMethod.indexOf(place: MethodLocation): Int = place.index.takeIf { instructions.getOrNull(it)?.location === place }
-    ?: throw PatchException("Another edit of $definingClass->$name took the place of an instruction")
+private fun MutableMethod.instructionAt(index: Int): BuilderInstruction = instructions.getOrNull(index) ?: throw PatchException("$definingClass->$name has no instruction $index")
 
 /** Throws if a branch lands on the instruction at [index]. */
 internal fun MutableMethod.checkNoBranchTo(index: Int) {
-    if (placeOf(index).labels.isNotEmpty()) throw PatchException("A branch lands on instruction $index of $definingClass->$name")
+    if (instructionAt(index).location.labels.isNotEmpty()) throw PatchException("A branch lands on instruction $index of $definingClass->$name")
 }
 
 /**
  * Gives the method a new body, [code], which must [assemble], with [locals] registers before its parameters. Only for a
  * method no other patch changes, as their edits would go with the old body: this refuses one whose code already calls our
- * extension or changed since this edit was prepared, but can't see an earlier rewrite of a string or an early return.
+ * extension, but can't see any other earlier edit.
  */
 internal fun MutableMethod.replaceBody(
     code: String,
     locals: Int = 0,
-): Edit {
-    val changed = PatchException("Another patch changes $definingClass->$name")
-    val stock = instructions.toList()
-    if (stock.any { it.getReference<MethodReference>()?.definingClass?.startsWith("Lapp/edbfi/") == true }) throw changed
-    val body = newMethod(definingClass, name, parameterTypes.map { it.toString() }, returnType, accessFlags, locals, code).implementation
-    val replacement = ImmutableMethod(definingClass, name, parameters, returnType, accessFlags, annotations, hiddenApiRestrictions, body).toMutable()
-    return Edit {
-        val current = mutableClassDefBy(definingClass).methods.singleOrNull { it == this }?.instructions
-        if (current?.size != stock.size || current.zip(stock).any { (now, before) -> now !== before }) throw changed
-        replacement.putInClass()
+) {
+    if (instructions.any { it.getReference<MethodReference>()?.definingClass?.startsWith("Lapp/edbfi/") == true }) {
+        throw PatchException("Another patch changes $definingClass->$name")
     }
+    val body = newMethod(definingClass, name, parameterTypes.map { it.toString() }, returnType, accessFlags, locals, code).implementation
+    ImmutableMethod(definingClass, name, parameters, returnType, accessFlags, annotations, hiddenApiRestrictions, body).toMutable().putInClass()
 }
 
 /** A method for the class [type], of [code], which must [assemble], with [locals] registers before its parameters. */
@@ -191,10 +159,10 @@ internal fun newMethod(
 }
 
 /** Adds this [newMethod] to its class, which must not have one of its name and parameters. */
-internal fun MutableMethod.addToClass(): Edit {
+internal fun MutableMethod.addToClass() {
     val owner = classDefByOrNull(definingClass) ?: throw PatchException("No class $definingClass")
     if (owner.methods.any { it.name == name && it.parameterList == parameterList }) throw PatchException("$definingClass already has $name($parameterList)")
-    return Edit { putInClass() }
+    putInClass()
 }
 
 /** Puts this [newMethod] in its class, in place of the one with its signature. */

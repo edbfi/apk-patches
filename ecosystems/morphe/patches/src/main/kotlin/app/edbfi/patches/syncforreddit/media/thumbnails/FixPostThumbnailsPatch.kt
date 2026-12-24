@@ -46,6 +46,6 @@ val fixPostThumbnailsPatch =
                     invoke-static/range { v$url .. v$url }, $EXTENSION/Thumbnails;->decode(Ljava/lang/String;)Ljava/lang/String;
                     move-result-object v$url
                 """,
-            ).apply()
+            )
         }
     }

@@ -37,7 +37,7 @@ val fixImgurPatch =
         execute {
             imgurRequestFingerprints.forEach { it.matchSingle() }
             // Newer Imgur links put a title before the ID (/a/funny-cat-AbC1234), which the app would cut to "funny".
-            val withoutTitle = ImgurIdFingerprint.matchSingle().method.insert(
+            ImgurIdFingerprint.matchSingle().method.insert(
                 0,
                 """
                     invoke-static { p0 }, $IMGUR->withoutTitle(Ljava/lang/String;)Ljava/lang/String;
@@ -45,7 +45,7 @@ val fixImgurPatch =
                 """,
             )
             // A post that links an album and got no thumbnail from Reddit takes the album's cover.
-            val albumThumbnail = ThumbnailFingerprint.matchSingle().method.insert(
+            ThumbnailFingerprint.matchSingle().method.insert(
                 0,
                 """
                     invoke-static/range { p0 .. p0 }, $IMGUR->postThumbnail(Lorg/json/JSONObject;)Ljava/lang/String;
@@ -56,12 +56,8 @@ val fixImgurPatch =
                 locals = 1,
             )
 
-            listOf(
-                fillStandIn("$IMGUR->clientId()Ljava/lang/String;", ImgurOptions.clientId(clientId!!)),
-                withoutTitle,
-                albumThumbnail,
-                answerRequests("Imgur"),
-                addToImageClient("Imgur"),
-            ).forEach { it.apply() }
+            fillStandIn("$IMGUR->clientId()Ljava/lang/String;", ImgurOptions.clientId(clientId!!))
+            answerRequests("Imgur")
+            addToImageClient("Imgur")
         }
     }

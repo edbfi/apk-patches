@@ -29,32 +29,29 @@ val fixSLinksPatch =
             val router = LinkRouterFingerprint.matchSingle().method
             val opener = LinkOpenerFingerprint(router).matchSingle().originalMethod
 
-            val edits = listOf(
-                // The extension opens the resolved link from the current screen as Sync does.
-                fillStandIn(
-                    "$SHARE_LINKS->openResolved(Landroid/content/Context;Ljava/lang/String;)V",
-                    locals = 0,
-                    """
-                        invoke-static { p0, p1 }, ${opener.smali()}
-                        return-void
-                    """,
-                ),
-                // The context is p0 and the URL p3; both may be above v15, which only move-object/from16 reaches.
-                router.insert(
-                    0,
-                    """
-                        move-object/from16 v0, p0
-                        move-object/from16 v1, p3
-                        invoke-static { }, ${userAgent.smali()}
-                        move-result-object v2
-                        invoke-static/range { v0 .. v2 }, $SHARE_LINKS->open(Landroid/content/Context;Ljava/lang/String;Ljava/lang/String;)Z
-                        move-result v0
-                        if-eqz v0, :original
-                        return v0
-                    """,
-                    locals = 3,
-                ),
+            // The extension opens the resolved link from the current screen as Sync does.
+            fillStandIn(
+                "$SHARE_LINKS->openResolved(Landroid/content/Context;Ljava/lang/String;)V",
+                locals = 0,
+                """
+                    invoke-static { p0, p1 }, ${opener.smali()}
+                    return-void
+                """,
             )
-            edits.forEach { it.apply() }
+            // The context is p0 and the URL p3; both may be above v15, which only move-object/from16 reaches.
+            router.insert(
+                0,
+                """
+                    move-object/from16 v0, p0
+                    move-object/from16 v1, p3
+                    invoke-static { }, ${userAgent.smali()}
+                    move-result-object v2
+                    invoke-static/range { v0 .. v2 }, $SHARE_LINKS->open(Landroid/content/Context;Ljava/lang/String;Ljava/lang/String;)Z
+                    move-result v0
+                    if-eqz v0, :original
+                    return v0
+                """,
+                locals = 3,
+            )
         }
     }

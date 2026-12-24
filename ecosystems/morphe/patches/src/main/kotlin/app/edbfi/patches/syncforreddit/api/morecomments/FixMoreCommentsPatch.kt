@@ -19,6 +19,6 @@ val fixMoreCommentsPatch =
 
         execute {
             MoreCommentsRequestFingerprint.matchSingle()
-            answerRequests("MoreComments").apply()
+            answerRequests("MoreComments")
         }
     }

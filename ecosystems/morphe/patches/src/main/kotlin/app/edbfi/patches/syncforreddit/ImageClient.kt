@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 package app.edbfi.patches.syncforreddit
 
-import app.edbfi.patches.shared.Edit
 import app.edbfi.patches.shared.hasFlags
 import app.edbfi.patches.shared.insertOnEveryPath
 import app.edbfi.patches.shared.one
@@ -55,7 +54,7 @@ internal val imageClientHookPatch =
             val method = ImageClientFingerprint.matchSingle().method
             val builds = method.instructions.withIndex().filter { it.value.isClientBuild() }
             val build = builds.one("client build in ${method.name}").index
-            method.addPart("ImageServer", build, method.getInstruction<FiveRegisterInstruction>(build).registerC).apply()
+            method.addPart("ImageServer", build, method.getInstruction<FiveRegisterInstruction>(build).registerC)
         }
     }
 
@@ -64,12 +63,12 @@ internal val imageClientHookPatch =
  * It runs after the app's own interceptor and before ImageServer, and before website previews whichever is added first:
  * those load pages through the parts after them, and Fix Imgur's part also takes imgur.com/a/ URLs, which may be one.
  */
-internal fun addToImageClient(className: String): Edit {
+internal fun addToImageClient(className: String) {
     val method = ImageClientFingerprint.matchSingle().method
     fun callsTo(part: String) = method.instructions.indices.filter { method.getInstruction(it).getReference<MethodReference>()?.definingClass == "$EXTENSION/$part;" }
     val last = callsTo("ImageServer").singleOrNull() ?: throw PatchException("Expected one part ImageServer in ${method.name}")
     val next = callsTo("WebsitePreviews").firstOrNull() ?: last
-    return method.addPart(className, next, method.getInstruction<RegisterRangeInstruction>(next).startRegister)
+    method.addPart(className, next, method.getInstruction<RegisterRangeInstruction>(next).startRegister)
 }
 
 /** Both branches of the DNS over HTTPS setting land on `build()`, and then on the first part. */

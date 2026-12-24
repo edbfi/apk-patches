@@ -5,7 +5,6 @@ import app.edbfi.patches.rifisfun.EXTENSION
 import app.edbfi.patches.rifisfun.RIF_IS_FUN
 import app.edbfi.patches.rifisfun.extensionPatch
 import app.edbfi.patches.rifisfun.matchUserAgent
-import app.edbfi.patches.shared.Edit
 import app.edbfi.patches.shared.insert
 import app.edbfi.patches.shared.smali
 import app.morphe.patcher.patch.PatchException
@@ -45,43 +44,39 @@ val fixSLinksPatch =
             // The redirect is resolved with the User-Agent the app sends Reddit, Spoof client's when applied.
             val userAgent = matchUserAgent().originalMethod
             val forward = "invoke-static/range { p0 .. p0 }, $SHARE_LINKS->forward(Landroid/app/Activity;)Z"
-            val edits =
-                listOf(
-                    // The URL is p0 and the context p8; both may be above v15, so they go through v0 and v1.
-                    opener.returnIfTrue(
-                        0,
-                        locals = 2,
-                        """
-                            move-object/from16 v0, p0
-                            move-object/from16 v1, p8
-                            invoke-static { v0, v1 }, $SHARE_LINKS->open(Ljava/lang/String;Landroid/content/Context;)Z
-                        """,
-                    ),
-                    main.returnIfTrue(0, locals = 1, forward),
-                    userPath.returnIfTrue(userPath.afterSuperOnCreate(), locals = 1, forward),
-                    router.returnIfTrue(
-                        router.afterSuperOnCreate(),
-                        locals = 1,
-                        """
-                            invoke-static { }, ${userAgent.smali()}
-                            move-result-object v0
-                            invoke-static { p0, v0 }, $SHARE_LINKS->resolve(Landroid/app/Activity;Ljava/lang/String;)Z
-                        """,
-                    ),
-                )
-            edits.forEach { it.apply() }
+            // The URL is p0 and the context p8; both may be above v15, so they go through v0 and v1.
+            opener.returnIfTrue(
+                0,
+                locals = 2,
+                """
+                    move-object/from16 v0, p0
+                    move-object/from16 v1, p8
+                    invoke-static { v0, v1 }, $SHARE_LINKS->open(Ljava/lang/String;Landroid/content/Context;)Z
+                """,
+            )
+            main.returnIfTrue(0, locals = 1, forward)
+            userPath.returnIfTrue(userPath.afterSuperOnCreate(), locals = 1, forward)
+            router.returnIfTrue(
+                router.afterSuperOnCreate(),
+                locals = 1,
+                """
+                    invoke-static { }, ${userAgent.smali()}
+                    move-result-object v0
+                    invoke-static { p0, v0 }, $SHARE_LINKS->resolve(Landroid/app/Activity;Ljava/lang/String;)Z
+                """,
+            )
         }
     }
 
 /**
- * An edit that inserts [call], which leaves a boolean result, at [index], and returns from the method when it is true.
+ * Inserts [call], which leaves a boolean result, at [index], and returns from the method when it is true.
  * The result goes in v0; [call] uses the method's first [locals] registers.
  */
 private fun MutableMethod.returnIfTrue(
     index: Int,
     locals: Int,
     call: String,
-): Edit {
+) {
     if (returnType != "V") throw PatchException("$definingClass->$name doesn't return void")
-    return insert(index, "$call\nmove-result v0\nif-eqz v0, :original\nreturn-void", locals)
+    insert(index, "$call\nmove-result v0\nif-eqz v0, :original\nreturn-void", locals)
 }

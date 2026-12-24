@@ -5,7 +5,6 @@ import app.edbfi.patches.rifisfun.EXTENSION
 import app.edbfi.patches.rifisfun.OkHttpClientFactoryFingerprint
 import app.edbfi.patches.rifisfun.RIF_IS_FUN
 import app.edbfi.patches.rifisfun.extensionPatch
-import app.edbfi.patches.shared.Edit
 import app.edbfi.patches.shared.insert
 import app.edbfi.patches.shared.one
 import app.edbfi.patches.shared.prototype
@@ -41,14 +40,10 @@ val fixRedgifsPatch =
             val lookup = tokenRequest.definingClass
             // The class that builds the app's OkHttp clients, whose fingerprint must match one method.
             val factory = OkHttpClientFactoryFingerprint.matchSingle().originalClassDef.type
-            val edits =
-                listOf(
-                    useTemporaryTokens(tokenRequest, lookup),
-                    sendTheTokensUserAgent(lookup, factory),
-                    lowercaseGifIds(lookup),
-                    unpinRedgifs(factory),
-                )
-            edits.forEach { it.apply() }
+            useTemporaryTokens(tokenRequest, lookup)
+            sendTheTokensUserAgent(lookup, factory)
+            lowercaseGifIds(lookup)
+            unpinRedgifs(factory)
         }
     }
 
@@ -61,7 +56,7 @@ val fixRedgifsPatch =
 private fun useTemporaryTokens(
     tokenRequest: MutableMethod,
     lookup: String,
-): Edit {
+) {
     val getter = TokenGetterFingerprint(lookup).matchSingle().method
     val send = LookupFingerprint(lookup, getter).matchSingle().method
     val fields = classDefByOrNull(lookup)?.fields?.filter { !AccessFlags.STATIC.isSet(it.accessFlags) } ?: throw PatchException("No class $lookup")
@@ -79,7 +74,7 @@ private fun useTemporaryTokens(
     val setsFlag = tokenRequest.accesses(Opcode.IPUT_BOOLEAN, renewed.name)
     if (!keepsStatus || !readsFlag || !setsFlag) throw PatchException("The Redgifs lookup no longer keeps the status and new-token flag the token getter uses")
 
-    return getter.replaceBody(
+    getter.replaceBody(
         """
             iget v0, p0, ${status.smali()}
             if-eqz v0, :first_try
@@ -98,7 +93,7 @@ private fun useTemporaryTokens(
 private fun sendTheTokensUserAgent(
     lookup: String,
     factory: String,
-): Edit {
+) {
     val setter = UserAgentSetterFingerprint(lookup).matchSingle().method
     // The app's User-Agent comes from the OkHttp client factory.
     val calls =
@@ -108,14 +103,14 @@ private fun sendTheTokensUserAgent(
                 reference.prototype == "()Ljava/lang/String;"
         }
     val index = calls.one("User-Agent call in ${setter.name}").index
-    return setter.replace(index, "invoke-static { }, $REDGIFS->userAgent()Ljava/lang/String;")
+    setter.replace(index, "invoke-static { }, $REDGIFS->userAgent()Ljava/lang/String;")
 }
 
 /** The API knows gif IDs only in lowercase; the app keeps the case of the link it took one from. */
-private fun lowercaseGifIds(lookup: String): Edit {
+private fun lowercaseGifIds(lookup: String) {
     val path = GifPathFingerprint.matchSingle().method
     if (classDefByOrNull(path.definingClass)?.superclass != lookup) throw PatchException("${path.definingClass} builds the gif path but doesn't extend $lookup")
-    return path.insert(
+    path.insert(
         0,
         """
             invoke-static/range { p0 .. p0 }, $REDGIFS->gifId(Ljava/lang/String;)Ljava/lang/String;
@@ -129,11 +124,11 @@ private fun lowercaseGifIds(lookup: String): Edit {
  * scrambled and decoded at runtime, so OkHttp's method that adds a host's pins passes them all through the extension,
  * which drops only api.redgifs.com's. That host is still checked against the system's CAs.
  */
-private fun unpinRedgifs(factory: String): Edit {
+private fun unpinRedgifs(factory: String) {
     val add = AddPinsFingerprint.matchSingle().method
     val caller = AddPinsCallerFingerprint(add).matchSingle().originalMethod
     if (caller.definingClass != factory) throw PatchException("${caller.definingClass} adds certificate pins, expected only $factory to")
-    return add.insert(
+    add.insert(
         0,
         """
             invoke-static/range { p1 .. p2 }, $REDGIFS->pins(Ljava/lang/String;[Ljava/lang/String;)[Ljava/lang/String;

@@ -33,6 +33,6 @@ val fixOtherDiscussionsPatch =
                     invoke-static/range { p2 .. p2 }, $EXTENSION/OtherDiscussions;->asSearch(Ljava/lang/String;)Ljava/lang/String;
                     move-result-object p2
                 """,
-            ).apply()
+            )
         }
     }

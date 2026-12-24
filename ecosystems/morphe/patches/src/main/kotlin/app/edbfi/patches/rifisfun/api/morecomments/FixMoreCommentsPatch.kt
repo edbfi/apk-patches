@@ -5,7 +5,6 @@ import app.edbfi.patches.rifisfun.EXTENSION
 import app.edbfi.patches.rifisfun.RIF_IS_FUN
 import app.edbfi.patches.rifisfun.extensionPatch
 import app.edbfi.patches.rifisfun.matchUserAgent
-import app.edbfi.patches.shared.Edit
 import app.edbfi.patches.shared.addToClass
 import app.edbfi.patches.shared.fillStandIn
 import app.edbfi.patches.shared.insert
@@ -31,6 +30,9 @@ import com.android.tools.smali.dexlib2.immutable.ImmutableField
 private const val MORE_COMMENTS = "$EXTENSION/MoreComments;"
 private const val OBJECT = "Ljava/lang/Object;"
 private const val URI = "Landroid/net/Uri;"
+
+/** The field the loader keeps its CommentRequest in. */
+private const val REQUEST = "edbfiRequest"
 
 @Suppress("unused")
 val fixMoreCommentsPatch =
@@ -62,63 +64,60 @@ val fixMoreCommentsPatch =
             val call = constructor.getInstruction<FiveRegisterInstruction>(send)
             val (self, endpoint, form) = Triple(call.registerC, call.registerE, call.registerF)
 
-            val request = "$loader->edbfiRequest:$OBJECT"
-            val edits = listOf(
-                newMethod(
-                    loader,
-                    headers.name,
-                    headers.parameterTypes.map { it.toString() },
-                    "V",
-                    AccessFlags.PROTECTED.value,
-                    locals = 1,
-                    """
-                        iget-object v0, p0, $request
-                        invoke-static { v0, p3, p4 }, $MORE_COMMENTS->sending(${OBJECT}Ljava/lang/String;$URI)V
-                        invoke-super { p0, p1, p2, p3, p4 }, ${headers.smali()}
-                        return-void
-                    """,
-                ).addToClass(),
-                Edit {
-                    val flags = AccessFlags.PRIVATE.value or AccessFlags.SYNTHETIC.value
-                    mutableClassDefBy(loader).fields.add(ImmutableField(loader, "edbfiRequest", OBJECT, flags, null, null, null).toMutable())
-                },
-                // The form's register holds the request until the form is needed. Before its superclass's constructor, a
-                // constructor can already write a field of its own class, as those of inner classes do.
-                constructor.insert(
-                    send,
-                    """
-                        invoke-static { v$form }, $MORE_COMMENTS->request(Ljava/util/List;)$OBJECT
-                        move-result-object v$form
-                        iput-object v$form, v$self, $request
-                        invoke-static { v$form, v$endpoint }, $MORE_COMMENTS->uri($OBJECT$URI)$URI
-                        move-result-object v$endpoint
-                        invoke-static { v$form }, $MORE_COMMENTS->form($OBJECT)Ljava/util/List;
-                        move-result-object v$form
-                    """,
-                ),
-                parser.insert(
-                    0,
-                    """
-                        iget-object v0, p0, $request
-                        invoke-static { }, ${userAgent.smali()}
-                        move-result-object v1
-                        invoke-static { v0, p0, p1, v1 }, $MORE_COMMENTS->answer($OBJECT${OBJECT}Ljava/io/InputStream;Ljava/lang/String;)Ljava/io/InputStream;
-                        move-result-object p1
-                    """,
-                    locals = 2,
-                ),
-                fillStandIn(
-                    "$MORE_COMMENTS->isLoadCanceled($OBJECT)Z",
-                    locals = 0,
-                    """
-                        check-cast p0, ${loadCanceled.definingClass}
-                        invoke-virtual { p0 }, ${loadCanceled.smali()}
-                        move-result p0
-                        return p0
-                    """,
-                ),
+            val request = "$loader->$REQUEST:$OBJECT"
+            val loaderClass = mutableClassDefBy(loader)
+            if (loaderClass.fields.any { it.name == REQUEST }) throw PatchException("$loader already has a field $REQUEST")
+            val flags = AccessFlags.PRIVATE.value or AccessFlags.SYNTHETIC.value
+            loaderClass.fields.add(ImmutableField(loader, REQUEST, OBJECT, flags, null, null, null).toMutable())
+            newMethod(
+                loader,
+                headers.name,
+                headers.parameterTypes.map { it.toString() },
+                "V",
+                AccessFlags.PROTECTED.value,
+                locals = 1,
+                """
+                    iget-object v0, p0, $request
+                    invoke-static { v0, p3, p4 }, $MORE_COMMENTS->sending(${OBJECT}Ljava/lang/String;$URI)V
+                    invoke-super { p0, p1, p2, p3, p4 }, ${headers.smali()}
+                    return-void
+                """,
+            ).addToClass()
+            // The form's register holds the request until the form is needed. Before its superclass's constructor, a
+            // constructor can already write a field of its own class, as those of inner classes do.
+            constructor.insert(
+                send,
+                """
+                    invoke-static { v$form }, $MORE_COMMENTS->request(Ljava/util/List;)$OBJECT
+                    move-result-object v$form
+                    iput-object v$form, v$self, $request
+                    invoke-static { v$form, v$endpoint }, $MORE_COMMENTS->uri($OBJECT$URI)$URI
+                    move-result-object v$endpoint
+                    invoke-static { v$form }, $MORE_COMMENTS->form($OBJECT)Ljava/util/List;
+                    move-result-object v$form
+                """,
             )
-            edits.forEach { it.apply() }
+            parser.insert(
+                0,
+                """
+                    iget-object v0, p0, $request
+                    invoke-static { }, ${userAgent.smali()}
+                    move-result-object v1
+                    invoke-static { v0, p0, p1, v1 }, $MORE_COMMENTS->answer($OBJECT${OBJECT}Ljava/io/InputStream;Ljava/lang/String;)Ljava/io/InputStream;
+                    move-result-object p1
+                """,
+                locals = 2,
+            )
+            fillStandIn(
+                "$MORE_COMMENTS->isLoadCanceled($OBJECT)Z",
+                locals = 0,
+                """
+                    check-cast p0, ${loadCanceled.definingClass}
+                    invoke-virtual { p0 }, ${loadCanceled.smali()}
+                    move-result p0
+                    return p0
+                """,
+            )
         }
     }
 

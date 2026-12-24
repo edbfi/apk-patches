@@ -55,7 +55,8 @@ val fixRedgifsPatch =
                 throw PatchException("The plain video source is used again after it is stored in ${method.name}")
             }
 
-            val sources = listOf(upstream to upstreamFactory, plain to plainFactory).map { (index, register) ->
+            // The later one first, as an insert moves what follows it.
+            for ((index, register) in listOf(upstream to upstreamFactory, plain to plainFactory).sortedByDescending { it.first }) {
                 method.insert(
                     index,
                     """
@@ -64,6 +65,6 @@ val fixRedgifsPatch =
                     """,
                 )
             }
-            (sources + answerRequests("Redgifs")).forEach { it.apply() }
+            answerRequests("Redgifs")
         }
     }

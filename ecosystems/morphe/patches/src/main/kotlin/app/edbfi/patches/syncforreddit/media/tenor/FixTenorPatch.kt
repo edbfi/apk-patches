@@ -20,6 +20,6 @@ val fixTenorPatch =
 
         execute {
             tenorPreviewFingerprints.forEach { it.matchSingle() }
-            addToImageClient("Tenor").apply()
+            addToImageClient("Tenor")
         }
     }

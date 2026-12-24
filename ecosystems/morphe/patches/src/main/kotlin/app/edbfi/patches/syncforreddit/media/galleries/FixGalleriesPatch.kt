@@ -32,24 +32,21 @@ val fixGalleriesPatch =
                 ?: throw PatchException("Expected one return in ${url.name}")
             val result = (end.value as OneRegisterInstruction).registerA
 
-            val edits = listOf(
-                // Reddit refuses /api/info for every post: Sync asks for the post's page instead.
-                url.insert(
-                    end.index,
-                    """
-                        invoke-static/range { v$result .. v$result }, $GALLERIES->pageUrl(Ljava/lang/String;)Ljava/lang/String;
-                        move-result-object v$result
-                    """,
-                ),
-                // Before the parser makes its cache entry: the cache then holds the repaired listing.
-                parser.insert(
-                    0,
-                    """
-                        invoke-static/range { p0 .. p1 }, $GALLERIES->read(Lcom/android/volley/Request;Lcom/android/volley/NetworkResponse;)Lcom/android/volley/NetworkResponse;
-                        move-result-object p1
-                    """,
-                ),
+            // Reddit refuses /api/info for every post: Sync asks for the post's page instead.
+            url.insert(
+                end.index,
+                """
+                    invoke-static/range { v$result .. v$result }, $GALLERIES->pageUrl(Ljava/lang/String;)Ljava/lang/String;
+                    move-result-object v$result
+                """,
             )
-            edits.forEach { it.apply() }
+            // Before the parser makes its cache entry: the cache then holds the repaired listing.
+            parser.insert(
+                0,
+                """
+                    invoke-static/range { p0 .. p1 }, $GALLERIES->read(Lcom/android/volley/Request;Lcom/android/volley/NetworkResponse;)Lcom/android/volley/NetworkResponse;
+                    move-result-object p1
+                """,
+            )
         }
     }

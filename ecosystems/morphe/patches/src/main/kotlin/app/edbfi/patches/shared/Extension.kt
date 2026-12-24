@@ -37,17 +37,17 @@ internal fun fillStandIn(
     reference: String,
     locals: Int,
     code: String,
-): Edit = filled(reference, locals, code).let { Edit { it.putInClass() } }
+) = filled(reference, locals, code).putInClass()
 
 /** Fills a stand-in that returns an option's [value], which goes in as a literal, not as smali source. */
 internal fun fillStandIn(
     reference: String,
     value: String,
-): Edit {
+) {
     if (!reference.endsWith("()Ljava/lang/String;")) throw PatchException("$reference doesn't return an option")
     val filled = filled(reference, locals = 1, "const-string v0, \"\"\nreturn-object v0")
-    filled.rewriteStrings { value }.apply()
-    return Edit { filled.putInClass() }
+    filled.rewriteStrings { value }
+    filled.putInClass()
 }
 
 private fun filled(

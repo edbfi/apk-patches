@@ -118,12 +118,13 @@ Paths in the Morphe and Reseam sections are relative to each edition unless stat
   versions in `targets`. Morphe saves selections by patch name and options by key. Keep both stable.
 - Use `matchSingle()` or check counts from `matchAll()` or `matchAllOrNull()`. Throw `PatchException` on missing
   or ambiguous matches. Never take the first match. Fingerprint `accessFlags` match exactly. For subsets use
-  `hasFlags` in `custom`. Morphe keeps changes already applied if a patch fails, dependencies' included: collect
-  `Edit`s and apply them once every check has passed.
+  `hasFlags` in `custom`. A failed patch stops the run and no app is written, unless someone turns on “Continue on
+  error” in Morphe desktop (`--continue-on-error` in its CLI), so keep each check beside its edit. An edit moves the
+  instructions after it: look up all a patch needs of a method first, then edit it from its end.
 - Change methods with the helpers in `shared/`: `insert`, or `insertOnEveryPath` where branches land, `replace`,
-  `replaceBody` and `newMethod`. They check branches, registers and every extension method the code calls before the
-  first change. Use `replaceBody` only for a method no other patch changes.
-  `remove` finds its instructions again, but the patch checks for branches to them.
+  `replaceBody`, `newMethod` and `alwaysReturn`. They check branches, registers and every extension method the code calls,
+  then make the change. Use `replaceBody` only for a method no other patch changes.
+  Before Morphe's own `removeInstructions`, check for branches to what goes, unless they may land on what follows.
   Morphe alone quietly rewrites code whose registers don't fit. Compare references with `prototype` or `isCallTo`.
 - Bundles share a class loader. Use `patches/src/main/resources/edbfi/<app>/<feature>/` and name the extension
   `extensions/edbfi/<app>.mpe`.
