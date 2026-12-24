@@ -5,7 +5,7 @@ package app.edbfi.patches.rifisfun.layout.typedtext
 import app.edbfi.behaviour.rifisfun.typedtext.TypedText
 import app.edbfi.patches.rifisfun.RifPatchStrings
 import app.edbfi.patches.rifisfun.rifIsFun
-import app.edbfi.patches.shared.xml.rootNode
+import app.edbfi.patches.shared.rootNode
 import app.reseam.patch.XmlDocument
 import app.reseam.patch.patch
 

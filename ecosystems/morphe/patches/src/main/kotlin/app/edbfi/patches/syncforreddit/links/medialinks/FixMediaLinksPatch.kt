@@ -1,14 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 package app.edbfi.patches.syncforreddit.links.medialinks
 
+import app.edbfi.behaviour.syncforreddit.app.SyncMembers
 import app.edbfi.patches.shared.catalogPatch
 import app.edbfi.patches.shared.insert
+import app.edbfi.patches.shared.mutable
 import app.edbfi.patches.syncforreddit.Catalog
 import app.edbfi.patches.syncforreddit.EXTENSION
 import app.edbfi.patches.syncforreddit.SYNC_FOR_REDDIT
 import app.edbfi.patches.syncforreddit.extensionPatch
-import app.edbfi.patches.syncforreddit.links.sharelinks.LinkRouterFingerprint
-import app.morphe.patcher.util.matchSingle
 
 /**
  * Unwraps the link at the start of the app's link router (see Fix /s/ links), before the app classifies it. The app
@@ -24,7 +24,7 @@ val fixMediaLinksPatch =
         execute {
             // The URL is p3, which may be above v15. Its order beside Fix /s/ links' hook doesn't matter: a share
             // link's path is never one this unwraps.
-            LinkRouterFingerprint.matchSingle().method.insert(
+            SyncMembers.ROUTE_LINK.mutable().insert(
                 0,
                 """
                     invoke-static/range { p3 .. p3 }, $EXTENSION/MediaLinks;->unwrap(Ljava/lang/String;)Ljava/lang/String;

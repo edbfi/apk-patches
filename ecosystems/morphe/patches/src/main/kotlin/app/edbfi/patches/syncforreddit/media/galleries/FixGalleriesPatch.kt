@@ -1,17 +1,18 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 package app.edbfi.patches.syncforreddit.media.galleries
 
+import app.edbfi.behaviour.syncforreddit.app.SyncMembers
 import app.edbfi.patches.shared.catalogPatch
-import app.edbfi.patches.shared.insert
+import app.edbfi.patches.shared.mutable
+import app.edbfi.patches.shared.only
+import app.edbfi.patches.shared.pass
+import app.edbfi.patches.shared.registers
 import app.edbfi.patches.syncforreddit.Catalog
 import app.edbfi.patches.syncforreddit.EXTENSION
 import app.edbfi.patches.syncforreddit.SYNC_FOR_REDDIT
 import app.edbfi.patches.syncforreddit.volleyPatch
-import app.morphe.patcher.extensions.InstructionExtensions.instructions
-import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.util.matchSingle
+import app.morphe.patcher.opcode
 import com.android.tools.smali.dexlib2.Opcode
-import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 
 private const val GALLERIES = "$EXTENSION/Galleries;"
 
@@ -22,28 +23,16 @@ val fixGalleriesPatch =
         dependsOn(volleyPatch)
 
         execute {
-            val url = GalleryUrlFingerprint.matchSingle().method
-            val parser = GalleryParserFingerprint.matchSingle().method
-            if (parser.definingClass != url.definingClass) throw PatchException("The gallery's URL and parser are in different classes")
-            val end = url.instructions.withIndex().singleOrNull { it.value.opcode == Opcode.RETURN_OBJECT }
-                ?: throw PatchException("Expected one return in ${url.name}")
-            val result = (end.value as OneRegisterInstruction).registerA
-
             // Reddit refuses /api/info for every post: Sync asks for the post's page instead.
-            url.insert(
-                end.index,
-                """
-                    invoke-static/range { v$result .. v$result }, $GALLERIES->pageUrl(Ljava/lang/String;)Ljava/lang/String;
-                    move-result-object v$result
-                """,
-            )
+            val url = SyncMembers.GALLERY_URL.mutable()
+            val end = url.only("return", opcode(Opcode.RETURN_OBJECT))
+            url.pass(end, "v${url.registers(end).first()}", "$GALLERIES->pageUrl(Ljava/lang/String;)Ljava/lang/String;")
             // Before the parser makes its cache entry: the cache then holds the repaired listing.
-            parser.insert(
+            SyncMembers.PARSE_GALLERY.mutable().pass(
                 0,
-                """
-                    invoke-static/range { p0 .. p1 }, $GALLERIES->read(Lcom/android/volley/Request;Lcom/android/volley/NetworkResponse;)Lcom/android/volley/NetworkResponse;
-                    move-result-object p1
-                """,
+                "p1",
+                "$GALLERIES->read(Lcom/android/volley/Request;Lcom/android/volley/NetworkResponse;)Lcom/android/volley/NetworkResponse;",
+                "p0 .. p1",
             )
         }
     }

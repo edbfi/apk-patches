@@ -1,44 +1,18 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 package app.edbfi.patches.syncforreddit
 
-import app.edbfi.patches.shared.callee
+import app.edbfi.behaviour.syncforreddit.app.SyncMembers
 import app.edbfi.patches.shared.fillStandIn
-import app.edbfi.patches.shared.insert
-import app.edbfi.patches.shared.prototype
-import app.edbfi.patches.shared.smali
-import app.morphe.patcher.Fingerprint
+import app.edbfi.patches.shared.mutable
+import app.edbfi.patches.shared.returnIf
 import app.morphe.patcher.patch.patch
-import app.morphe.patcher.util.matchSingle
-import com.android.tools.smali.dexlib2.Opcode
-
-/** Volley, which Sync bundles with its class names kept, sends every API, Redgifs and Imgur request from here. */
-internal object PerformRequestFingerprint : Fingerprint(
-    definingClass = "Lcom/android/volley/toolbox/BasicNetwork;",
-    name = "performRequest",
-    returnType = "Lcom/android/volley/NetworkResponse;",
-    parameters = listOf("Lcom/android/volley/Request;"),
-)
 
 /** Gives the extension the client Volley sends Sync's requests with, for the patches whose code sends its own. */
 internal val volleyPatch =
     patch {
         dependsOn(extensionPatch)
 
-        execute {
-            // performRequest asks Sync's helper for its client just before it sends.
-            val performRequest = PerformRequestFingerprint.matchSingle().originalMethod
-            val getter = performRequest.callee("client getter", Opcode.INVOKE_STATIC) { it.prototype == "()Lokhttp3/OkHttpClient;" }
-
-            fillStandIn(
-                "$EXTENSION/Volley;->client()Lokhttp3/OkHttpClient;",
-                locals = 1,
-                """
-                    invoke-static { }, ${getter.smali()}
-                    move-result-object v0
-                    return-object v0
-                """,
-            )
-        }
+        execute { fillStandIn("$EXTENSION/Volley;->client()Lokhttp3/OkHttpClient;", SyncMembers.API_CLIENT) }
     }
 
 /**
@@ -47,14 +21,5 @@ internal val volleyPatch =
  */
 internal fun answerRequests(className: String) {
     val answer = "$EXTENSION/$className;->answer(Lcom/android/volley/Request;)Lcom/android/volley/NetworkResponse;"
-    PerformRequestFingerprint.matchSingle().method.insert(
-        0,
-        """
-            invoke-static/range { p1 .. p1 }, $answer
-            move-result-object v0
-            if-eqz v0, :original
-            return-object v0
-        """,
-        locals = 1,
-    )
+    SyncMembers.PERFORM_REQUEST.mutable().returnIf(0, locals = 1, "invoke-static/range { p1 .. p1 }, $answer")
 }

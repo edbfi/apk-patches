@@ -55,6 +55,85 @@ internal fun MutableMethod.insertOnEveryPath(
     locals: Int = 0,
 ) = addInstructionsAtControlFlowLabel(index, code, *checkInsertion(index, code, locals, emptyMap()))
 
+/**
+ * Puts a value through our code before the instruction at [index]: [call] takes [arguments], as smali lists them, and its
+ * result goes in [register]. A range names any register, which a plain call can't above v15.
+ */
+internal fun MutableMethod.pass(
+    index: Int,
+    register: String,
+    call: String,
+    arguments: String = "$register .. $register",
+) = insert(index, invokeStatic(call, arguments) + "\n" + moveResult(call, register))
+
+/** [pass] at an instruction branches may land on: they run the code too. */
+internal fun MutableMethod.passOnEveryPath(
+    index: Int,
+    register: String,
+    call: String,
+    arguments: String = "$register .. $register",
+) = insertOnEveryPath(index, invokeStatic(call, arguments) + "\n" + moveResult(call, register))
+
+/**
+ * Returns from the method before the instruction at [index] if the last call in [code], which uses the method's first
+ * [locals] registers, answers true, or an object: a method that returns something returns that answer.
+ */
+internal fun MutableMethod.returnIf(
+    index: Int,
+    locals: Int,
+    code: String,
+) = returnOn("if-eqz", index, locals, code, if (returnType == "V") "return-void" else returnResult(returnType, "v0"))
+
+/** Returns from the void method before the instruction at [index] unless the last call in [code] answers true, or an object. */
+internal fun MutableMethod.returnUnless(
+    index: Int,
+    locals: Int,
+    code: String,
+) {
+    if (returnType != "V") throw PatchException("$definingClass->$name returns $returnType, not void")
+    returnOn("if-nez", index, locals, code, "return-void")
+}
+
+/** Reads the answer of the last call in [code] into v0, and leaves the method unless [stay] holds for it. */
+private fun MutableMethod.returnOn(
+    stay: String,
+    index: Int,
+    locals: Int,
+    code: String,
+    leave: String,
+) {
+    if (locals < 1) throw PatchException("The answer needs a register of $definingClass->$name")
+    val call = code.trim().substringAfterLast(", ")
+    if (returnType != "V" && !call.endsWith(")$returnType")) throw PatchException("$definingClass->$name returns $returnType, unlike $call")
+    val read = moveResult(call, "v0")
+    if ("wide" in read) throw PatchException("A long or double can't tell whether to leave $definingClass->$name")
+    insert(index, "$code\n$read\n$stay v0, :original\n$leave", locals)
+}
+
+private fun invokeStatic(
+    call: String,
+    arguments: String,
+) = "invoke-static${if (".." in arguments) "/range" else ""} { $arguments }, $call"
+
+/** Reads the result of [call], which returns something, into [register]. */
+internal fun moveResult(
+    call: String,
+    register: String,
+): String = "move-result${suffix(call.substringAfterLast(')'))} $register"
+
+/** Returns [register], which holds a [type]. */
+internal fun returnResult(
+    type: String,
+    register: String,
+): String = "return${suffix(type)} $register"
+
+private fun suffix(type: String) = when (type.first()) {
+    'V' -> throw PatchException("A void has no result")
+    'L', '[' -> "-object"
+    'J', 'D' -> "-wide"
+    else -> ""
+}
+
 /** Checks an insertion and returns the labels its code can jump to. */
 private fun MutableMethod.checkInsertion(
     index: Int,

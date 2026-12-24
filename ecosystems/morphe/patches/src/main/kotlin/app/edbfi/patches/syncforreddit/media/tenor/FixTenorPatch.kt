@@ -7,7 +7,6 @@ import app.edbfi.patches.syncforreddit.SYNC_FOR_REDDIT
 import app.edbfi.patches.syncforreddit.addToImageClient
 import app.edbfi.patches.syncforreddit.imageClientHookPatch
 import app.edbfi.patches.syncforreddit.volleyPatch
-import app.morphe.patcher.util.matchSingle
 
 @Suppress("unused")
 val fixTenorPatch =
@@ -15,8 +14,5 @@ val fixTenorPatch =
         compatibleWith(SYNC_FOR_REDDIT)
         dependsOn(volleyPatch, imageClientHookPatch)
 
-        execute {
-            tenorPreviewFingerprints.forEach { it.matchSingle() }
-            addToImageClient("Tenor")
-        }
+        execute { addToImageClient("Tenor") }
     }

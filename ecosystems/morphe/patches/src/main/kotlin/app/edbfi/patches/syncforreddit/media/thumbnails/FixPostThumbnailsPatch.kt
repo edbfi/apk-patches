@@ -1,21 +1,20 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 package app.edbfi.patches.syncforreddit.media.thumbnails
 
+import app.edbfi.behaviour.syncforreddit.app.SyncMembers
 import app.edbfi.patches.shared.catalogPatch
-import app.edbfi.patches.shared.insert
-import app.edbfi.patches.shared.one
-import app.edbfi.patches.shared.string
+import app.edbfi.patches.shared.mutable
+import app.edbfi.patches.shared.only
+import app.edbfi.patches.shared.pass
+import app.edbfi.patches.shared.registers
 import app.edbfi.patches.syncforreddit.Catalog
 import app.edbfi.patches.syncforreddit.EXTENSION
 import app.edbfi.patches.syncforreddit.SYNC_FOR_REDDIT
 import app.edbfi.patches.syncforreddit.extensionPatch
-import app.morphe.patcher.extensions.InstructionExtensions.instructions
-import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.util.getReference
-import app.morphe.patcher.util.matchSingle
+import app.morphe.patcher.methodCall
+import app.morphe.patcher.opcode
+import app.morphe.patcher.string
 import com.android.tools.smali.dexlib2.Opcode
-import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
-import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
 @Suppress("unused")
 val fixPostThumbnailsPatch =
@@ -24,25 +23,15 @@ val fixPostThumbnailsPatch =
         dependsOn(extensionPatch)
 
         execute {
-            val method = ThumbnailFingerprint.matchSingle().method
-            val code = method.instructions
-            // const-string "thumbnail"; invoke-virtual JSONObject.optString; move-result-object vX
-            val key = code.indices.filter { code[it].string == "thumbnail" }.one("\"thumbnail\" literal in ${method.name}")
-            val read = code.getOrNull(key + 1)?.getReference<MethodReference>()
-            val result = code.getOrNull(key + 2)
-            if (read?.name != "optString" || read.definingClass != "Lorg/json/JSONObject;" || result?.opcode != Opcode.MOVE_RESULT_OBJECT) {
-                throw PatchException("The thumbnail is not read with JSONObject.optString")
-            }
-            val url = (result as OneRegisterInstruction).registerA
-
+            val method = SyncMembers.POST_THUMBNAIL.mutable()
+            val result = 2 + method.only(
+                "read of the thumbnail's URL",
+                string("thumbnail"),
+                methodCall(smali = "Lorg/json/JSONObject;->optString(Ljava/lang/String;)Ljava/lang/String;"),
+                opcode(Opcode.MOVE_RESULT_OBJECT),
+            )
             // Listings escape & as &amp; in the URL. Decoding it here, as it is read, leaves titles and other text
             // to the app, which decodes them itself.
-            method.insert(
-                key + 3,
-                """
-                    invoke-static/range { v$url .. v$url }, $EXTENSION/Thumbnails;->decode(Ljava/lang/String;)Ljava/lang/String;
-                    move-result-object v$url
-                """,
-            )
+            method.pass(result + 1, "v${method.registers(result).first()}", "$EXTENSION/Thumbnails;->decode(Ljava/lang/String;)Ljava/lang/String;")
         }
     }

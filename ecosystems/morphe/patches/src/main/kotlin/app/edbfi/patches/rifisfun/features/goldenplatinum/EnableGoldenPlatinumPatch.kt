@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 package app.edbfi.patches.rifisfun.features.goldenplatinum
 
+import app.edbfi.behaviour.rifisfun.app.RifMembers
 import app.edbfi.behaviour.rifisfun.platinum.ProScreens
 import app.edbfi.behaviour.rifisfun.platinum.ProTexts
 import app.edbfi.behaviour.xml.dom.DomNode
@@ -10,32 +11,25 @@ import app.edbfi.patches.rifisfun.RIF_IS_FUN
 import app.edbfi.patches.rifisfun.extensionPatch
 import app.edbfi.patches.shared.alwaysReturn
 import app.edbfi.patches.shared.catalogPatch
+import app.edbfi.patches.shared.each
 import app.edbfi.patches.shared.elements
 import app.edbfi.patches.shared.insert
 import app.edbfi.patches.shared.localRegisters
+import app.edbfi.patches.shared.mutable
 import app.edbfi.patches.shared.one
+import app.edbfi.patches.shared.only
+import app.edbfi.patches.shared.registers
 import app.edbfi.patches.shared.replace
 import app.edbfi.patches.shared.smali
-import app.edbfi.patches.shared.string
 import app.edbfi.patches.shared.withDocuments
-import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.extensions.InstructionExtensions.instructions
+import app.morphe.patcher.methodCall
+import app.morphe.patcher.opcode
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.document
-import app.morphe.patcher.util.getMutableMethod
-import app.morphe.patcher.util.getReference
-import app.morphe.patcher.util.matchSingle
-import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
+import app.morphe.patcher.string
 import com.android.tools.smali.dexlib2.Opcode
-import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
-import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
-import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import org.w3c.dom.Document
 import org.w3c.dom.Element
-
-// The pro checks this version has: tablet layout, cards, the native gallery and album viewers, custom themes and
-// their scripts, moderator tools, Reddit's visited-links sync, synccit and new post notifications.
-private const val PRO_CHECKS = 24
 
 private const val PARSER = "Lorg/xmlpull/v1/XmlPullParser;"
 
@@ -47,9 +41,9 @@ val enableGoldenPlatinumPatch =
 
         execute {
             unlockFeatures()
-            skipHiddenInSearch(SettingsSearchParserFingerprint.matchSingle().method)
+            skipHiddenInSearch()
             // The theme list stays empty, so the screen asks redditthemes.com for nothing.
-            ThemeShopRequestFingerprint.matchSingle().method.alwaysReturn()
+            RifMembers.ASK_THEME_SHOP.mutable().alwaysReturn()
 
             document("res/values/strings.xml").use { strings ->
                 val requiresAds = strings.elements("string").mapNotNull { text -> ProTexts.withoutRequiresAds(text.textContent)?.let { text to it } }
@@ -77,38 +71,39 @@ val enableGoldenPlatinumPatch =
  * Synccit and new post notifications need servers that are gone: they stay off.
  */
 private fun unlockFeatures() {
-    val adsEnabled = settingGetter(ProScreens.ADS)
-    val checks = proChecks(adsEnabled)
-    val count = checks.sumOf { it.equals.size }
-    if (count != PRO_CHECKS) throw PatchException("Expected $PRO_CHECKS pro checks, found $count")
-    val builtWithAds = builtWithAdsChecks()
-    if (builtWithAds.size != 4) throw PatchException("Expected 4 settings checks of built_with_ads, found ${builtWithAds.size}")
-    val albumAdapter = AlbumAdapterFingerprint.matchSingle().method
-    val albumAdsOn = AlbumAdsEnabledFingerprint.matchSingle().originalMethod
-    // It has no register of its own, and first overwrites its unused Activity parameter, p1: the check can use that.
-    val first = albumAdapter.instructions.first()
-    if (first.opcode != Opcode.NEW_INSTANCE || (first as OneRegisterInstruction).registerA != albumAdapter.localRegisters() + 1) {
-        throw PatchException("${albumAdapter.name} doesn't start by overwriting its Activity parameter")
-    }
-    val backend = NewPostPushInitFingerprint.matchSingle().originalMethod.definingClass
-
     // `"…redditdonation".equals(packageName)` becomes the literal compared to itself: true.
-    for (check in checks) {
-        for ((index, receiver) in check.equals) {
-            check.method.replace(index, "invoke-virtual { v$receiver, v$receiver }, Ljava/lang/String;->equals(Ljava/lang/Object;)Z")
-        }
+    val equals = methodCall("Ljava/lang/String;->equals(Ljava/lang/Object;)Z")
+    for (member in RifMembers.PRO_METHODS) {
+        val method = member.mutable()
+        val literal = method.only("comparison to the paid package", string(RifMembers.PAID_PACKAGE))
+        val receiver = method.registers(literal).first()
+        // R8 loads the literal right before the comparison, or before the getPackageName() call and its result.
+        val comparison = method.each(equals).filter { it in literal + 1..literal + 3 && method.registers(it).first() == receiver }
+            .one("comparison to the paid package in $member")
+        method.replace(comparison, "invoke-virtual { v$receiver, v$receiver }, Ljava/lang/String;->equals(Ljava/lang/Object;)Z")
     }
     // As in the paid build, the settings screens don't grey out the pro settings while ads are off.
-    for ((method, index) in builtWithAds) {
-        val register = method.getInstruction<OneRegisterInstruction>(index).registerA
-        method.replace(index, if (register <= 15) "const/4 v$register, 0x0" else "const/16 v$register, 0x0")
+    for (member in RifMembers.GREYS_OUT_PRO) {
+        val method = member.mutable()
+        val result = method.only(
+            "read of built_with_ads",
+            methodCall(definingClass = "Landroid/content/res/Resources;", name = "getBoolean"),
+            opcode(Opcode.MOVE_RESULT),
+        ) + 1
+        val register = method.registers(result).first()
+        method.replace(result, if (register <= 15) "const/4 v$register, 0x0" else "const/16 v$register, 0x0")
     }
     // The free app opened albums only with ads on, so it always slotted ads between the images; with ads off now,
-    // the slots would stay "Loading ad…".
-    albumAdapter.insert(
+    // the slots would stay "Loading ad…". The method has no register of its own, and first overwrites its unused Activity
+    // parameter, p1: the check can use that.
+    val adapter = RifMembers.ALBUM_ADAPTER.mutable()
+    if (0 !in adapter.each(opcode(Opcode.NEW_INSTANCE)) || adapter.registers(0).first() != adapter.localRegisters() + 1) {
+        throw PatchException("${RifMembers.ALBUM_ADAPTER} doesn't start by overwriting its Activity parameter")
+    }
+    adapter.insert(
         0,
         """
-            invoke-direct { p0 }, ${albumAdsOn.smali()}
+            invoke-direct { p0 }, ${RifMembers.SHOWS_ALBUM_ADS.smali()}
             move-result p1
             if-nez p1, :original
             return-object p2
@@ -116,9 +111,7 @@ private fun unlockFeatures() {
     )
     // synccit.com no longer answers (Cloudflare 522); rifnotifier.talklittle.com has no address. The new post setting
     // goes off too, so a new push token doesn't subscribe again and the drawer shows no notify badge.
-    settingGetter(ProScreens.SYNCCIT).getMutableMethod().alwaysReturn(false)
-    settingGetter(ProScreens.NEW_POSTS).getMutableMethod().alwaysReturn(false)
-    NewPostPushAvailableFingerprint(backend).matchSingle().method.alwaysReturn(false)
+    for (check in listOf(RifMembers.SYNCCIT_ENABLED, RifMembers.NEW_POSTS_ENABLED, RifMembers.NEW_POST_PUSH_AVAILABLE)) check.mutable().alwaysReturn(false)
 }
 
 private fun Document.named(
@@ -144,17 +137,14 @@ private fun Document.declareAppNamespace() {
  * Makes Settings Search leave out what the settings screens hide: it lists elements whose tag ends in "Preference", and
  * the extension reads it the tag, `parser.getName()`, of those alone that show.
  */
-private fun skipHiddenInSearch(method: MutableMethod) {
-    val code = method.instructions
-    val endsWith = code.indices.filter {
-        code[it].getReference<MethodReference>()?.smali() == "Ljava/lang/String;->endsWith(Ljava/lang/String;)Z" && code.getOrNull(it - 1)?.string == "Preference"
-    }.one("check that a tag ends in Preference in ${method.name}")
-    val getName = code.getOrNull(endsWith - 3) as? FiveRegisterInstruction
-    val tag = code.getOrNull(endsWith - 2) as? OneRegisterInstruction
-    if (getName?.getReference<MethodReference>()?.smali() != "$PARSER->getName()Ljava/lang/String;" ||
-        tag?.opcode != Opcode.MOVE_RESULT_OBJECT || (code[endsWith] as? FiveRegisterInstruction)?.registerC != tag.registerA
-    ) {
-        throw PatchException("${method.name} doesn't read the tag from its parser")
-    }
-    method.replace(endsWith - 3, "invoke-static { v${getName.registerC} }, $EXTENSION/SettingsSearch;->tag($PARSER)Ljava/lang/String;")
+private fun skipHiddenInSearch() {
+    val method = RifMembers.SEARCH_SCREEN.mutable()
+    val getName = method.only(
+        "check that a tag ends in Preference",
+        methodCall("$PARSER->getName()Ljava/lang/String;"),
+        opcode(Opcode.MOVE_RESULT_OBJECT),
+        string("Preference"),
+        methodCall("Ljava/lang/String;->endsWith(Ljava/lang/String;)Z"),
+    )
+    method.replace(getName, "invoke-static { v${method.registers(getName).first()} }, $EXTENSION/SettingsSearch;->tag($PARSER)Ljava/lang/String;")
 }

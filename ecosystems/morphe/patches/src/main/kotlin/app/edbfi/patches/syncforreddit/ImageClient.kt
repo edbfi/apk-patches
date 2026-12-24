@@ -1,45 +1,15 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 package app.edbfi.patches.syncforreddit
 
-import app.edbfi.patches.shared.hasFlags
+import app.edbfi.behaviour.syncforreddit.app.SyncMembers
+import app.edbfi.patches.shared.each
 import app.edbfi.patches.shared.insertOnEveryPath
-import app.edbfi.patches.shared.one
-import app.edbfi.patches.shared.prototype
-import app.morphe.patcher.Fingerprint
-import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.extensions.InstructionExtensions.instructions
-import app.morphe.patcher.patch.PatchException
+import app.edbfi.patches.shared.mutable
+import app.edbfi.patches.shared.only
+import app.edbfi.patches.shared.registers
+import app.morphe.patcher.methodCall
 import app.morphe.patcher.patch.patch
-import app.morphe.patcher.util.getReference
-import app.morphe.patcher.util.matchSingle
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
-import com.android.tools.smali.dexlib2.AccessFlags
-import com.android.tools.smali.dexlib2.Opcode
-import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
-import com.android.tools.smali.dexlib2.iface.instruction.Instruction
-import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
-import com.android.tools.smali.dexlib2.iface.reference.MethodReference
-
-/**
- * `OkHttpHelper` builds the client Glide loads every image with (`YourAppGlideModule`). Its other client getters only
- * return clients built elsewhere.
- */
-internal object ImageClientFingerprint : Fingerprint(
-    returnType = "Lokhttp3/OkHttpClient;",
-    parameters = listOf(),
-    custom =
-    declaredIn("OkHttpHelper.java") { method ->
-        method.hasFlags(AccessFlags.PUBLIC, AccessFlags.STATIC) && method.implementation?.instructions?.any { it.isClientBuild() } == true
-    },
-)
-
-internal fun Instruction.isClientBuild(): Boolean {
-    val reference = getReference<MethodReference>() ?: return false
-    return opcode == Opcode.INVOKE_VIRTUAL &&
-        reference.definingClass == "Lokhttp3/OkHttpClient\$Builder;" &&
-        reference.name == "build" &&
-        reference.prototype == "()Lokhttp3/OkHttpClient;"
-}
 
 /**
  * Makes the app's image client fail its developer's image server's links on the phone, as the server refuses them (401)
@@ -51,10 +21,9 @@ internal val imageClientHookPatch =
         dependsOn(extensionPatch)
 
         execute {
-            val method = ImageClientFingerprint.matchSingle().method
-            val builds = method.instructions.withIndex().filter { it.value.isClientBuild() }
-            val build = builds.one("client build in ${method.name}").index
-            method.addPart("ImageServer", build, method.getInstruction<FiveRegisterInstruction>(build).registerC)
+            val method = SyncMembers.IMAGE_CLIENT.mutable()
+            val build = method.only("client build", methodCall(smali = "Lokhttp3/OkHttpClient\$Builder;->build()Lokhttp3/OkHttpClient;"))
+            method.addPart("ImageServer", build)
         }
     }
 
@@ -64,16 +33,21 @@ internal val imageClientHookPatch =
  * those load pages through the parts after them, and Fix Imgur's part also takes imgur.com/a/ URLs, which may be one.
  */
 internal fun addToImageClient(className: String) {
-    val method = ImageClientFingerprint.matchSingle().method
-    fun callsTo(part: String) = method.instructions.indices.filter { method.getInstruction(it).getReference<MethodReference>()?.definingClass == "$EXTENSION/$part;" }
-    val last = callsTo("ImageServer").singleOrNull() ?: throw PatchException("Expected one part ImageServer in ${method.name}")
-    val next = callsTo("WebsitePreviews").firstOrNull() ?: last
-    method.addPart(className, next, method.getInstruction<RegisterRangeInstruction>(next).startRegister)
+    val method = SyncMembers.IMAGE_CLIENT.mutable()
+    val last = method.only("part ImageServer", methodCall(smali = part("ImageServer")))
+    method.addPart(className, method.each(methodCall(smali = part("WebsitePreviews"))).firstOrNull() ?: last)
 }
 
-/** Both branches of the DNS over HTTPS setting land on `build()`, and then on the first part. */
+/**
+ * Adds a part before the call at [index], which is on the client's builder. Both branches of the DNS over HTTPS setting
+ * land on `build()`, and then on the first part.
+ */
 private fun MutableMethod.addPart(
     className: String,
     index: Int,
-    builder: Int,
-) = insertOnEveryPath(index, "invoke-static/range { v$builder .. v$builder }, $EXTENSION/$className;->addTo(Lokhttp3/OkHttpClient\$Builder;)V")
+) {
+    val builder = registers(index).first()
+    insertOnEveryPath(index, "invoke-static/range { v$builder .. v$builder }, ${part(className)}")
+}
+
+private fun part(className: String) = "$EXTENSION/$className;->addTo(Lokhttp3/OkHttpClient\$Builder;)V"

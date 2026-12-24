@@ -77,9 +77,10 @@ each folder whole, so a new class needs no build change. Give it a package of it
 extracting either, move its tests unchanged and remove both editions' copies in the same PR. Both toolchains must run
 the tests.
 
-- `behaviour/patch/` holds what one edition could get wrong unnoticed: options, long lists of places to change, texts
-  and the rules for XML files, over `XmlNode`, which wraps each edition's own XML. Matching and bytecode edits stay in the
-  editions, with any literal whose mistake already fails the patch.
+- `behaviour/patch/` holds what one edition could get wrong unnoticed: options, long lists of places to change, texts,
+  the rules for XML files, over `XmlNode`, which wraps each edition's own XML, and every member of the app a patch
+  changes, calls or reads (see Patches). Bytecode edits stay in the editions, with any literal whose mistake already
+  fails the patch.
 - Behaviour uses Java types, `org.json` and already parsed DOM nodes. Only tests may parse XML with
   `javax.xml.parsers`.
 - Runtime may use Android, compile-only OkHttp and app classes from `runtime/stubs/<app>/`, one stub set per app.
@@ -96,7 +97,7 @@ the tests.
   Morphe signs only for it. Morphe still builds and lints against each app's own minimum (21 for rif, 23 for Sync), so
   shared app code must keep to API 21.
 - Patch-time code may use Java 17. In `behaviour/patch/xml/`, `nodes` is the interface, which Reseam's
-  `shared/xml/patch/` holds for both apps, and `dom` wraps a DOM, for Morphe's patches and Reseam's tests.
+  `shared/app/patch/` holds for both apps, and `dom` wraps a DOM, for Morphe's patches and Reseam's tests.
 
 ## Patches
 
@@ -105,9 +106,16 @@ in the folder `<area>/<id>/` of its catalog entry, so a change to one finds the 
 supported versions. Expose patches, keep helpers internal and let each patch add its own part to a shared
 hook: no switches at runtime.
 
-Match stable strings, types, flags and opcodes. Explain unavoidable obfuscated names in comments.
+Both apps are discontinued, so the patches support one build of each: its last. Name a member of the app by what that
+build calls it, once for both editions, as an `AppMethod` or `AppField` in `behaviour/patch/<app>/` (such as
+`RifMembers`). Say there what it does, and give a method the strongest proof that holds whatever other
+patches changed: literals it loads, else its class's source file or literals, or a name R8 kept. Both editions check that
+whenever they look one up. Another build would need tables of its own.
+
 Hook where one call, or one instruction in place of another, is enough, and let shared Java decide the rest.
-**Resolve every target uniquely and check what each edit relies on.**
+**Find every place in a method uniquely and check what each edit relies on.**
+A change that only restructures patches must leave the patched apps the same, with all patches and with each one alone:
+every file, or at least every class member where only the layout of the DEX files differs.
 
 Keep each edition's Gradle wrapper, build, scripts, tests and `recipes.just` together under `ecosystems/`.
 Before changing an edition, check upstream stable CLI, plugin and patcher or SDK releases. Use the latest
@@ -119,22 +127,24 @@ Paths in the Morphe and Reseam sections are relative to each edition unless stat
 - Use the pinned Patcher API. Check `software.morphe.patches` in `settings.gradle.kts`, desktop CLI and SHA-256
   in `recipes.just` and `morphe-patcher` in `gradle/libs.versions.toml`. Pin the newest patcher supported by
   both stable Manager and desktop. Gradle uses JDK 25. Keep patch class files at Java 17 or older for Manager.
-- Use `catalogPatch(Catalog.<ID>)` with `execute {}`, adjacent `Fingerprints.kt` and the app's `Compatibility` with
-  tested versions in `targets`. Morphe saves selections by patch name and options by key. Keep both stable.
-- Use `matchSingle()` or check counts from `matchAll()` or `matchAllOrNull()`. Throw `PatchException` on missing
-  or ambiguous matches. Never take the first match. Fingerprint `accessFlags` match exactly. For subsets use
-  `hasFlags` in `custom`. A failed patch stops the run and no app is written, unless someone turns on “Continue on
-  error” in Morphe desktop (`--continue-on-error` in its CLI), so keep each check beside its edit. An edit moves the
-  instructions after it: look up all a patch needs of a method first, then edit it from its end.
+- Use `catalogPatch(Catalog.<ID>)` with `execute {}` and the app's `Compatibility` with tested versions in `targets`.
+  Morphe saves selections by patch name and options by key. Keep both stable.
+- Get a member with `mutable()` to change it, `smali()` to name it in code and `callOf()` to find its calls. Find a place
+  in a method, other than its start, with `only`, the one run of instructions its filters describe, or with `each`,
+  whose number of runs the patch checks unless any will do.
+  A failed patch stops the run and no app is written, unless someone turns on “Continue on error” in Morphe desktop
+  (`--continue-on-error` in its CLI), so keep each check beside its edit. An edit moves the instructions after it: look
+  up all a patch needs of a method first, then edit it from its end.
 - Change methods with the helpers in `shared/`: `insert`, or `insertOnEveryPath` where branches land, `replace`,
-  `replaceBody`, `newMethod` and `alwaysReturn`. They check branches, registers and every extension method the code calls,
-  then make the change. Use `replaceBody` only for a method no other patch changes.
+  `replaceBody`, `newMethod` and `alwaysReturn`, and `pass`, `returnIf` and `returnUnless` for the usual hooks. They
+  check branches, registers and every extension method the code calls, then make the change. Use `replaceBody` only for a
+  method no other patch changes.
   Before Morphe's own `removeInstructions`, check for branches to what goes, unless they may land on what follows.
-  Morphe alone quietly rewrites code whose registers don't fit. Compare references with `prototype` or `isCallTo`.
+  Morphe alone quietly rewrites code whose registers don't fit.
 - Bundles share a class loader. Use `patches/src/main/resources/edbfi/<app>/<feature>/` and name the extension
   `extensions/edbfi/<app>.mpe`.
 - `extensions/<app>/` builds the shared facades and what they call. Call only facades from smali so R8 follows their
-  references, and fill in their `native` methods with `fillStandIn`.
+  references, and fill in their `native` methods with `fillStandIn`, given the member when that is all they call.
   Keep stubs compile-only, share ProGuard rules and exclude kotlin-stdlib at runtime.
   Stub modules compile `runtime/stubs/<app>/` and `facades/export/`.
 
@@ -145,7 +155,8 @@ Paths in the Morphe and Reseam sections are relative to each edition unless stat
   with the pin.
 - Define public top-level patch `val`s in `apps/<app>/patch/`. The Kotlin package and property form the manifest ID.
   Keep both stable. Use unnamed patches for dependencies, the generated `strings.xml` through `<App>PatchStrings`
-  and `compatibleWith` for package and version. Prefer SDK targets, points and typed code blocks.
+  and `compatibleWith` for package and version. Get a member with `target()`, and use the SDK's points and typed code
+  blocks on it.
 - Reseam undoes everything a failed patch changed, so keep each check beside its edit: no pass that resolves targets
   first. Where an edit changes what a later target is found by, do the later one first. Keep what patches collect over a
   run in a `RunList`, which is undone too.

@@ -1,31 +1,25 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 package app.edbfi.patches.rifisfun.links.medialinks
 
+import app.edbfi.behaviour.rifisfun.app.RifMembers
 import app.edbfi.patches.rifisfun.Catalog
 import app.edbfi.patches.rifisfun.EXTENSION
 import app.edbfi.patches.rifisfun.RIF_IS_FUN
 import app.edbfi.patches.rifisfun.extensionPatch
-import app.edbfi.patches.rifisfun.links.sharelinks.LinkOpenerFingerprint
+import app.edbfi.patches.shared.callOf
 import app.edbfi.patches.shared.catalogPatch
 import app.edbfi.patches.shared.fillStandIn
 import app.edbfi.patches.shared.insert
-import app.edbfi.patches.shared.prototype
+import app.edbfi.patches.shared.mutable
+import app.edbfi.patches.shared.only
+import app.edbfi.patches.shared.registers
 import app.edbfi.patches.shared.replaceBody
+import app.edbfi.patches.shared.returnIf
 import app.edbfi.patches.shared.smali
-import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
+import app.morphe.patcher.opcode
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.util.getReference
-import app.morphe.patcher.util.matchSingle
-import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
-import app.morphe.patcher.util.registersUsed
 import com.android.tools.smali.dexlib2.Opcode
-import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
-import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
-import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
-import com.android.tools.smali.dexlib2.iface.reference.FieldReference
-import com.android.tools.smali.dexlib2.iface.reference.MethodReference
-import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 
 private const val MEDIA_LINKS = "$EXTENSION/MediaLinks;"
 
@@ -42,57 +36,20 @@ val fixMediaLinksPatch =
         dependsOn(extensionPatch)
 
         execute {
-            val key = VideoKeyFingerprint.matchSingle().originalMethod
-            val lookup = CachedVideoFingerprint(key.definingClass).matchSingle().method
-            // The lookup keys the link, reads the cache map, gets the key's entry and returns it, and nothing more: a
-            // new body does all that in the extension, which also needs the link the key came from.
-            val code = lookup.instructions
-            val keyCall = code.getOrNull(0)?.getReference<MethodReference>()
-            val mapRead = code.getOrNull(2)?.getReference<FieldReference>()
-            val entryGet = code.getOrNull(3)?.getReference<MethodReference>()
-            val keysAndGets =
-                code.map { it.opcode } == listOf(
-                    Opcode.INVOKE_DIRECT,
-                    Opcode.MOVE_RESULT_OBJECT,
-                    Opcode.IGET_OBJECT,
-                    Opcode.INVOKE_VIRTUAL,
-                    Opcode.MOVE_RESULT_OBJECT,
-                    Opcode.CHECK_CAST,
-                    Opcode.RETURN_OBJECT,
-                ) &&
-                    keyCall?.definingClass == key.definingClass && keyCall.name == key.name && keyCall.prototype == "(Ljava/lang/String;)Ljava/lang/String;" &&
-                    mapRead?.definingClass == key.definingClass && mapRead.type == "Ljava/util/HashMap;" &&
-                    entryGet?.definingClass == "Ljava/util/HashMap;" && entryGet.name == "get" &&
-                    entryGet.prototype == "(Ljava/lang/Object;)Ljava/lang/Object;" &&
-                    code[5].getReference<TypeReference>()?.type == REDDIT_VIDEO
-            if (!keysAndGets) throw PatchException("The video cache lookup does more than return the link's cached entry")
-
             // Each player keeps the cache's video, or else starts the app's lookup, and goes on once it has one. A made-up
             // video goes to the extension before the player keeps it: the extension reads its playlist, then calls the
             // player back as the app's lookup does.
-            val hosts = VideoHostFingerprint(key.definingClass).matchAllOrNull().orEmpty().map { it.method }
-            if (hosts.size != 2) throw PatchException("Expected the app's two Reddit video players, found ${hosts.size}")
-            val reloads = hosts.map { host -> videoHostReload(host, key.definingClass) }.distinct()
-            val reload = reloads.singleOrNull() ?: throw PatchException("The Reddit video players call back $reloads")
-
-            val opener = LinkOpenerFingerprint.matchSingle().method
-            for (host in hosts) {
-                // The video, in the register the player keeps it from; the player is the last parameter.
-                val video = host.getInstruction<TwoRegisterInstruction>(HOST_KEEP).registerA
-                val player = host.implementation!!.registerCount - 1
-                host.insert(
-                    HOST_KEEP,
-                    """
-                        invoke-static { v$video, v$player }, $MEDIA_LINKS->describe(${REDDIT_VIDEO}Ljava/lang/Object;)Z
-                        move-result v0
-                        if-eqz v0, :original
-                        return-void
-                    """,
-                    locals = 1,
-                )
+            for (member in RifMembers.SET_UP_VIDEO) {
+                val setup = member.mutable()
+                val result = setup.only("cached video", callOf(RifMembers.CACHED_VIDEO), opcode(Opcode.MOVE_RESULT_OBJECT)) + 1
+                val video = setup.registers(result).first()
+                // The answer goes in v0, which held only the link's text, for the lookup.
+                if (video == 0 || (result + 1 until setup.instructions.size).any { 0 in setup.registers(it) }) throw PatchException("$member still uses v0")
+                val describe = "$MEDIA_LINKS->describe(${RifMembers.REDDIT_VIDEO}Ljava/lang/Object;)Z"
+                setup.returnIf(result + 1, locals = 1, "invoke-static { v$video, p4 }, $describe")
             }
             // The URL is p0, which may be above v15.
-            opener.insert(
+            RifMembers.OPEN_LINK.mutable().insert(
                 0,
                 """
                     invoke-static/range { p0 .. p0 }, $MEDIA_LINKS->unwrap(Ljava/lang/String;)Ljava/lang/String;
@@ -101,21 +58,15 @@ val fixMediaLinksPatch =
                 """,
                 locals = 1,
             )
-            fillStandIn(
-                "$MEDIA_LINKS->reload(Ljava/lang/Object;)V",
-                locals = 0,
+            fillStandIn("$MEDIA_LINKS->reload(Ljava/lang/Object;)V", RifMembers.VIDEO_LOADED)
+            // The lookup keys the link, reads the cache map, gets the key's entry and returns it, and nothing more: a
+            // new body does all that in the extension, which also needs the link the key came from.
+            RifMembers.CACHED_VIDEO.mutable().replaceBody(
                 """
-                    check-cast p0, ${reload.definingClass}
-                    invoke-interface { p0 }, ${reload.smali()}
-                    return-void
-                """,
-            )
-            lookup.replaceBody(
-                """
-                    invoke-direct { p0, p1 }, ${key.smali()}
+                    invoke-direct { p0, p1 }, ${RifMembers.VIDEO_KEY.smali()}
                     move-result-object v0
-                    iget-object v1, p0, ${mapRead.smali()}
-                    invoke-static { v1, v0, p1 }, $MEDIA_LINKS->cachedVideo(Ljava/util/HashMap;Ljava/lang/String;Ljava/lang/String;)$REDDIT_VIDEO
+                    iget-object v1, p0, ${RifMembers.VIDEO_CACHE.smali()}
+                    invoke-static { v1, v0, p1 }, $MEDIA_LINKS->cachedVideo(Ljava/util/HashMap;Ljava/lang/String;Ljava/lang/String;)${RifMembers.REDDIT_VIDEO}
                     move-result-object v0
                     return-object v0
                 """,
@@ -123,59 +74,3 @@ val fixMediaLinksPatch =
             )
         }
     }
-
-/** Where a Reddit video player keeps the cache's video: `iput-object`, after the lookup and its result. */
-private const val HOST_KEEP = 8
-
-/**
- * Checks that [host] is the setup a Reddit video player had in the app's tested version, and returns the player's
- * callback for when its video is in. It keeps the cache's video, or starts a lookup that calls the player back.
- */
-private fun videoHostReload(
-    host: MutableMethod,
-    cache: String,
-): MethodReference {
-    val code = host.instructions
-    val shape = code.map { it.opcode } == listOf(
-        Opcode.IGET_OBJECT,
-        Opcode.IF_NEZ,
-        Opcode.INVOKE_STATIC,
-        Opcode.MOVE_RESULT_OBJECT,
-        Opcode.INVOKE_VIRTUAL,
-        Opcode.MOVE_RESULT_OBJECT,
-        Opcode.INVOKE_VIRTUAL,
-        Opcode.MOVE_RESULT_OBJECT,
-        Opcode.IPUT_OBJECT,
-        Opcode.IGET_OBJECT,
-        Opcode.IF_NEZ,
-        Opcode.NEW_INSTANCE,
-        Opcode.INVOKE_DIRECT,
-        Opcode.INVOKE_STATIC,
-        Opcode.GOTO,
-        Opcode.INVOKE_INTERFACE,
-        Opcode.RETURN_VOID,
-    )
-    val fail = PatchException("${host.definingClass}->${host.name} isn't the Reddit video player setup the patch knows")
-    if (!shape) throw fail
-    val lookup = code[6].getReference<MethodReference>()
-    val kept = code[HOST_KEEP].getReference<FieldReference>()
-    val reload = code[15].getReference<MethodReference>()
-    val registers = host.implementation!!.registerCount
-    val player = registers - 1
-    val playerType = host.parameterTypes.lastOrNull()?.toString()
-    val keep = code[HOST_KEEP] as TwoRegisterInstruction
-    // v0 only carries the link's text to the lookup, and nothing after the field write reads it: the code reuses it.
-    // The video kept by the field write is the lookup's result, and the callback is called on the player parameter.
-    val fits = registers in 6..16 && (code[5] as OneRegisterInstruction).registerA == 0 &&
-        code.drop(HOST_KEEP + 1).none { 0 in it.registersUsed } &&
-        keep.registerA != 0 && keep.registerA == (code[7] as OneRegisterInstruction).registerA &&
-        keep.registerB == registers - 5 && (code[15] as FiveRegisterInstruction).let { it.registerCount == 1 && it.registerC == player }
-    if (!fits || lookup == null || kept == null || reload == null ||
-        lookup.definingClass != cache || lookup.returnType != REDDIT_VIDEO ||
-        kept.definingClass != host.definingClass || kept.type != REDDIT_VIDEO ||
-        reload.definingClass != playerType || reload.prototype != "()V"
-    ) {
-        throw fail
-    }
-    return reload
-}

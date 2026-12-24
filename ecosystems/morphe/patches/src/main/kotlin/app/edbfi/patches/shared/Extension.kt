@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 package app.edbfi.patches.shared
 
+import app.edbfi.behaviour.app.AppMethod
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.classDefByOrNull
@@ -26,7 +27,7 @@ internal fun extensionMethod(
 internal fun Iterable<Method>.named(
     reference: String,
     vararg flags: AccessFlags,
-): Method = singleOrNull { it.smali() == reference && it.hasFlags(*flags) }
+): Method = singleOrNull { it.smali() == reference && flags.all { flag -> flag.isSet(it.accessFlags) } }
     ?: throw PatchException("The extension has no ${flags.joinToString(" ")} $reference")
 
 /**
@@ -38,6 +39,29 @@ internal fun fillStandIn(
     locals: Int,
     code: String,
 ) = filled(reference, locals, code).putInClass()
+
+/** Fills a stand-in with a call of the app's [method] and its own parameters, the first the object it is called on, if any. */
+internal fun fillStandIn(
+    reference: String,
+    method: AppMethod,
+) {
+    val target = method.find()
+    if ((target.parameterTypes + target.returnType).any { it.toString() in listOf("J", "D") }) throw PatchException("$method takes or returns a long or double")
+    if (!reference.endsWith(")V") && !reference.endsWith(")${target.returnType}")) throw PatchException("$reference doesn't return what $method does")
+    val static = AccessFlags.STATIC.isSet(target.accessFlags)
+    val kind = when {
+        static -> "static"
+        AccessFlags.INTERFACE.isSet(classDefByOrNull(target.definingClass)!!.accessFlags) -> "interface"
+        else -> "virtual"
+    }
+    val count = target.parameterTypes.size + if (static) 0 else 1
+    val cast = if (static) "" else "check-cast p0, ${target.definingClass}\n"
+    val call = "invoke-$kind { ${(0 until count).joinToString { "p$it" }} }, ${target.smali()}"
+    // The result can take a parameter's register, if there is one.
+    val result = if (count == 0) "v0" else "p0"
+    val leave = if (reference.endsWith(")V")) "return-void" else "${moveResult(target.smali(), result)}\n${returnResult(target.returnType, result)}"
+    fillStandIn(reference, if (count == 0) 1 else 0, "$cast$call\n$leave")
+}
 
 /** Fills a stand-in that returns an option's [value], which goes in as a literal, not as smali source. */
 internal fun fillStandIn(
