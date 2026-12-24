@@ -305,11 +305,10 @@ public final class MoreComments {
             if (comment != null) flatten(comment, things, added);
         }
         // Not for the next tap: comments Reddit no longer has, and ones already in the list or in one of its rows.
+        Set<String> offered = offer(things, added);
         List<String> left = new ArrayList<>();
         for (String id : ids) {
-            if (!found.containsKey(id) && !gone.contains(id) && !added.contains(id) && !added.contains("more_" + id)) {
-                left.add(id);
-            }
+            if (!found.containsKey(id) && !gone.contains(id) && !added.contains(id) && !offered.contains(id)) left.add(id);
         }
         // With no comment found, the parent is unknown; the post works as well, as the apps give a row whose parent
         // isn't in the list the tapped row's level, and the next tap reads the parent again.
@@ -396,6 +395,33 @@ public final class MoreComments {
         List<JSONObject> replies = replies(thing);
         thing.getJSONObject("data").put("replies", "");
         for (JSONObject reply : replies) flatten(reply, out, added);
+    }
+
+    /**
+     * Takes the comments {@code added} to the list, and any another row loads, out of its "more" rows, with a row left
+     * empty, and returns those the rows still load. A "continue this thread" row names none.
+     */
+    private static Set<String> offer(JSONArray things, Set<String> added) throws JSONException {
+        Set<String> offered = new HashSet<>();
+        for (int i = things.length() - 1; i >= 0; i--) {
+            JSONObject thing = things.getJSONObject(i);
+            if (!"more".equals(thing.optString("kind"))) continue;
+            JSONObject data = thing.getJSONObject("data");
+            JSONArray children = data.optJSONArray("children");
+            int named = children == null ? 0 : children.length();
+            for (int j = named - 1; j >= 0; j--) {
+                if (added.contains(children.optString(j)) || !offered.add(children.optString(j))) children.remove(j);
+            }
+            if (named == 0 || children.length() == named) continue;
+            if (children.length() == 0) {
+                things.remove(i);
+                continue;
+            }
+            // The apps know the row by the ID of its first comment, and rif takes a count of 0 for another thread's row.
+            data.put("id", children.getString(0)).put("name", "t1_" + children.getString(0))
+                    .put("count", Math.max(children.length(), data.optInt("count") - (named - children.length())));
+        }
+        return offered;
     }
 
     /**
