@@ -32,7 +32,6 @@ val fixGalleries = patch(SyncPatchStrings.fixGalleries) {
     dependsOn(volley)
 
     execute {
-        galleryUrl.method
         check(galleryResponse.owner == galleryUrl.owner) { "Expected Sync's gallery URL and parser in one request class" }
 
         galleryUrl.after { result.assign(Galleries.pageUrl(result)) }

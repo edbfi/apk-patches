@@ -62,8 +62,6 @@ private val imageClientBuild = imageClientMethod.points("Build the image client"
 val imageClient = patch {
     compatibleWith(syncForReddit)
 
-    execute { imageClientBuild.index }
-
     afterDependents {
         val added = parts.values.sortedBy { it.first }
         check(added.map { it.first }.distinct().size == added.size) { "Image client parts added twice: ${added.map { it.first }}" }

@@ -37,7 +37,6 @@ val fixOtherDiscussions = patch(SyncPatchStrings.fixOtherDiscussions) {
     compatibleWith(syncForReddit)
 
     execute {
-        postsUrl.method
         // Reddit refuses submit.json?url=. As a search key, Sync's own search code builds the request: on
         // oauth.reddit.com with the token, its sort, paging and NSFW setting. The listing keeps its key and title.
         postsUrl.before {

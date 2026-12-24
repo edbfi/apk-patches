@@ -6,10 +6,7 @@ import app.edbfi.behaviour.rifisfun.platinum.ProScreens
 import app.edbfi.behaviour.rifisfun.platinum.ProTexts
 import app.edbfi.extension.rifisfun.bindings.SettingsSearch
 import app.edbfi.patches.rifisfun.RifPatchStrings
-import app.edbfi.patches.rifisfun.checkStockPreferenceScreen
-import app.edbfi.patches.rifisfun.editStockPreferenceScreen
 import app.edbfi.patches.rifisfun.rifIsFun
-import app.edbfi.patches.rifisfun.stockPreferenceScreen
 import app.edbfi.patches.shared.xml.node
 import app.edbfi.patches.shared.xml.rootNode
 import app.reseam.patch.MethodTarget
@@ -187,11 +184,6 @@ val goldenPlatinum = patch(RifPatchStrings.enableGoldenPlatinum) {
         }
         check(builtWithAds.size == 4) { "Expected 4 settings checks of built_with_ads, found ${builtWithAds.size}" }
         check(albumAdapter.returnType == albumAdapter.parameterTypes[1]) { "${albumAdapter.descriptor} doesn't wrap its adapter" }
-        albumAdsOn.method
-        synccitEnabled.method
-        newPostsEnabled.method
-        newPostPushAvailable.method
-        themeShopRequest.method
         // `parser.getName().endsWith("Preference")`: the extension reads Search the tag of those alone that show.
         val tag = searchParser.points("Check that the element is a preference") {
             invokeVirtual { owner("java.lang.String"); name("endsWith") }
@@ -206,9 +198,6 @@ val goldenPlatinum = patch(RifPatchStrings.enableGoldenPlatinum) {
                     }
                 }
         }
-        // Points resolve when first read: resolve each now, before the first edit.
-        (paid + builtWithAds + tag).forEach { it.index }
-        val settings = editSettings()
 
         paid.forEach { it.after { capture("paid").assign(bool(true)) } }
         // As in the paid build, the settings screens don't grey out the pro settings while ads are off.
@@ -225,43 +214,34 @@ val goldenPlatinum = patch(RifPatchStrings.enableGoldenPlatinum) {
         themeShopRequest.alwaysReturn()
         // Settings Search leaves out what the settings screens hide, as it leaves out an element that isn't a preference.
         tag.redirectTo(SettingsSearch.tag)
-        settings()
+        editSettings()
     }
 }
 
-/** Checks the settings, theme screen and their texts, and returns the edit that hides and rewords them. */
-private fun PatchRuntime.editSettings(): () -> Unit {
+/** Hides and rewords rif's settings and the theme screen's shop. */
+private fun PatchRuntime.editSettings() {
     val requiresAds = resources.names("string").mapNotNull { name ->
         resources.getString(name)?.let(ProTexts::withoutRequiresAds)?.let { name to it }
     }
     check(requiresAds.size == ProTexts.REQUIRE_ADS) { "Expected ${ProTexts.REQUIRE_ADS} settings that say they need ads on, found ${requiresAds.size}" }
-    listOf("pref_ads_enabled", "pref_ads_enabled_summary").forEach { checkNotNull(resources.getString(it)) { "No string $it" } }
-    checkNotNull(resources.id("attr", "isPreferenceVisible")) { "No attr isPreferenceVisible" }
+    (requiresAds + listOf("pref_ads_enabled" to ProTexts.ADS_TITLE, "pref_ads_enabled_summary" to ProTexts.ADS_SUMMARY)).forEach { (name, text) ->
+        check(resources.setString(name, text)) { "No string $name" }
+    }
     ProScreens.SCREENS.forEach { name ->
-        checkStockPreferenceScreen(name, "app", ProScreens.APP_NAMESPACE)
-        stockPreferenceScreen(name).use { ProScreens.edit(name, it.rootNode()) }
+        resources.xml("xml", name).use { screen ->
+            screen.declareNamespace("app", ProScreens.APP_NAMESPACE)
+            ProScreens.edit(name, screen.rootNode()).run()
+        }
+        moveNamespacesAfterPools(name)
     }
-    val views = ProScreens.SHOP_VIEWS.map { checkNotNull(resources.id("id", it)) { "No view $it" } }
-    val refresh = checkNotNull(resources.id("id", ProScreens.SHOP_REFRESH)) { "No item ${ProScreens.SHOP_REFRESH}" }
-    fun shop(use: (Runnable) -> Unit) = resources.xml("layout", "theme_activity").use { themes ->
+    resources.xml("layout", "theme_activity").use { themes ->
         resources.xml("menu", "themeshop").use { menu ->
-            use(ProScreens.hideShop(views.map { themes.withId(it).node() }, menu.withId(refresh).node()))
+            ProScreens.hideShop(ProScreens.SHOP_VIEWS.map { themes.withId(viewId(it)).node() }, menu.withId(viewId(ProScreens.SHOP_REFRESH)).node()).run()
         }
-    }
-    shop {}
-
-    return {
-        check(resources.setString("pref_ads_enabled", ProTexts.ADS_TITLE))
-        check(resources.setString("pref_ads_enabled_summary", ProTexts.ADS_SUMMARY))
-        requiresAds.forEach { (name, text) -> check(resources.setString(name, text)) }
-        ProScreens.SCREENS.forEach { name ->
-            editStockPreferenceScreen(name, "app", ProScreens.APP_NAMESPACE) { ProScreens.edit(name, rootNode()).run() }
-            // Read again, as AndroidX and Settings Search will.
-            stockPreferenceScreen(name).use { ProScreens.checkHidden(name, it.rootNode()) }
-        }
-        shop { it.run() }
     }
 }
+
+private fun PatchRuntime.viewId(name: String) = checkNotNull(resources.id("id", name)) { "No id $name" }
 
 private fun XmlDocument.withId(id: UInt): XmlElement {
     val reference = "@0x" + id.toString(16).padStart(8, '0')

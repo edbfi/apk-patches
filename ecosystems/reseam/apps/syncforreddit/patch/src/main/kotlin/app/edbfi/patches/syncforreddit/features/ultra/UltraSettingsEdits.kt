@@ -3,7 +3,6 @@
 package app.edbfi.patches.syncforreddit.features.ultra
 
 import app.edbfi.behaviour.syncforreddit.ultra.UltraScreens
-import app.reseam.patch.PatchRuntime
 import app.reseam.patch.Type
 import app.reseam.patch.dex.AccessFlags
 import app.reseam.patch.dex.Opcode
@@ -17,7 +16,8 @@ internal val ultraSettings = methods("Set up the Ultra settings page") {
     returns(Type.Void)
 }.single()
 
-internal fun PatchRuntime.resolveCloudBackupShortcutEdit(): () -> Unit {
+/** Takes the cloud backup shortcut's setup out of the Ultra page, whose row is gone. */
+internal fun removeCloudBackupShortcut() {
     val start = ultraSettings.points("Find the Ultra cloud backup shortcut key") {
         string(UltraScreens.CLOUD_SHORTCUT)
     }.single().index
@@ -50,7 +50,5 @@ internal fun PatchRuntime.resolveCloudBackupShortcutEdit(): () -> Unit {
     }.single()
     val count = registration.index - start + 1
     check(count == 6) { "Unexpected Ultra cloud backup shortcut registration" }
-    val method = ultraSettings.method
-
-    return { method.removeInstructions(start, count) }
+    ultraSettings.method.removeInstructions(start, count)
 }

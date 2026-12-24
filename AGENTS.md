@@ -100,7 +100,7 @@ hook: no switches at runtime.
 
 Match stable strings, types, flags and opcodes. Explain unavoidable obfuscated names in comments.
 Hook where one call, or one instruction in place of another, is enough, and let shared Java decide the rest.
-**Resolve every target uniquely and validate every edit before changing the app.**
+**Resolve every target uniquely and check what each edit relies on.**
 
 Keep each edition's Gradle wrapper, build, scripts, tests and `recipes.just` together under `ecosystems/`.
 Before changing an edition, check upstream stable CLI, plugin and patcher or SDK releases. Use the latest
@@ -140,6 +140,9 @@ Paths in the Morphe and Reseam sections are relative to each edition unless stat
 - Define public top-level patch `val`s in `apps/<app>/patch/`. The Kotlin package and property form the manifest ID.
   Keep both stable. Use unnamed patches for dependencies, English resources in `src/main/strings/values/strings.xml`
   and `compatibleWith` for package and version. Prefer SDK targets, points and typed code blocks.
+- Reseam undoes everything a failed patch changed, so keep each check beside its edit: no pass that resolves targets
+  first. Where an edit changes what a later target is found by, do the later one first. Keep what patches collect over a
+  run in a `RunList`, which is undone too.
 - Call the facades through generated bindings and fill in their `native` methods with `implement`. Reseam adds an
   extension module to the app as one DEX file once a patch uses it, so there are three: `shared/common/` for what both
   apps use and `apps/<app>/extensions/app/` for the rest. Add an app behaviour or runtime leaf to the list in one

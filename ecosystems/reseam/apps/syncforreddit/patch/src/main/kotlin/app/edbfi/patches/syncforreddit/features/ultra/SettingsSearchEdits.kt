@@ -49,7 +49,7 @@ private val parentGroup = preference.methods("Get a preference's group") {
 }.single()
 
 /** Leaves the retired rows, and rows hidden on their screen or in a hidden category, out of Settings Search. */
-internal fun resolveSettingsSearchEdits(): () -> Unit {
+internal fun filterSettingsSearch() {
     // `Preference.isVisible()`, renamed by R8: the getter of the flag that setVisible, from the Ultra page, writes.
     val visibleFlag = setPreferenceVisible.field("A preference's visibility flag") {
         owner(PREFERENCE)
@@ -64,7 +64,6 @@ internal fun resolveSettingsSearchEdits(): () -> Unit {
         getter.method.instructions.size == 2 && getter.field { owner(PREFERENCE); type(Type.Boolean) }.ref == visibleFlag.ref
     }
     val isVisible = checkNotNull(getters.singleOrNull()) { "Expected one getter of a preference's visibility, found ${getters.size}" }
-    parentGroup.method
 
     // `if (indexable(row.getKey()))`, once for each row of the screen and once for each row of a category.
     val checks = indexPreferences.points("Check a row before indexing it") { calls(indexablePreference) }.all
@@ -77,16 +76,14 @@ internal fun resolveSettingsSearchEdits(): () -> Unit {
     val getKey = keys.first().callee("Get a preference's key")
     check(keys.all { it.callee().descriptor == getKey.descriptor }) { "Expected Settings Search to read each row's key alike" }
 
-    return {
-        // Search reads each screen's layout without the screen's own code, so only the layout's visibility counts.
-        keys.forEach { it.redirectTo(SettingsSearch.key) }
-        SettingsSearch.rowKey.implement { returnValue(param(0).cast(PREFERENCE).call(getKey)) }
-        SettingsSearch.isShown.implement {
-            val row = param(0).cast(PREFERENCE)
-            whenFalse(row.call(isVisible)) { returnFalse() }
-            val group = row.call(parentGroup)
-            whenNotNull(group) { returnValue(group.call(isVisible)) }
-            returnTrue()
-        }
+    // Search reads each screen's layout without the screen's own code, so only the layout's visibility counts.
+    keys.forEach { it.redirectTo(SettingsSearch.key) }
+    SettingsSearch.rowKey.implement { returnValue(param(0).cast(PREFERENCE).call(getKey)) }
+    SettingsSearch.isShown.implement {
+        val row = param(0).cast(PREFERENCE)
+        whenFalse(row.call(isVisible)) { returnFalse() }
+        val group = row.call(parentGroup)
+        whenNotNull(group) { returnValue(group.call(isVisible)) }
+        returnTrue()
     }
 }

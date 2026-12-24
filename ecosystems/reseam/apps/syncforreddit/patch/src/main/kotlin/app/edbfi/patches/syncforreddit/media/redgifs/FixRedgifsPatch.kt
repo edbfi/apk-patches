@@ -6,7 +6,6 @@ import app.edbfi.extension.syncforreddit.bindings.Redgifs
 import app.edbfi.patches.syncforreddit.SyncPatchStrings
 import app.edbfi.patches.syncforreddit.answerRequests
 import app.edbfi.patches.syncforreddit.media.mediaMethods
-import app.edbfi.patches.syncforreddit.performRequest
 import app.edbfi.patches.syncforreddit.syncForReddit
 import app.edbfi.patches.syncforreddit.volley
 import app.reseam.patch.before
@@ -43,9 +42,6 @@ val fixRedgifs = patch(SyncPatchStrings.fixRedgifs) {
 
     execute {
         redgifsRequests.forEach { it.method }
-        performRequest.method
-        cachedUpstream.instruction
-        plainSource.instruction
 
         // Sync's Redgifs requests are answered before Volley sends them, failures included, so its client
         // credentials, its address lookup and the User-Agent it sends to Reddit never reach Redgifs.

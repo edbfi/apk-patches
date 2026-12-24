@@ -11,7 +11,6 @@ import app.edbfi.patches.syncforreddit.answerRequests
 import app.edbfi.patches.syncforreddit.imageClient
 import app.edbfi.patches.syncforreddit.media.mediaMethods
 import app.edbfi.patches.syncforreddit.media.thumbnails.postThumbnail
-import app.edbfi.patches.syncforreddit.performRequest
 import app.edbfi.patches.syncforreddit.syncForReddit
 import app.edbfi.patches.syncforreddit.volley
 import app.reseam.patch.Type
@@ -47,9 +46,6 @@ val fixImgur = patch(SyncPatchStrings.fixImgur) {
     execute {
         val id = ImgurOptions.clientId(options[clientId])
         imgurRequests.forEach { it.method }
-        imgurId.method
-        postThumbnail.method
-        performRequest.method
 
         Imgur.clientId.implement { returnValue(string(id)) }
         // Answered before Volley sends them, failures included, so Sync's old Imgur keys never leave the phone.

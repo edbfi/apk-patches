@@ -54,9 +54,6 @@ val fixShareLinks = patch(SyncPatchStrings.fixShareLinks) {
     dependsOn(volley)
 
     execute {
-        routeLink.method
-        openLink.method
-        userAgent.method
         ShareLinks.openResolved.implement {
             call(openLink, param(0), param(1))
             returnVoid()

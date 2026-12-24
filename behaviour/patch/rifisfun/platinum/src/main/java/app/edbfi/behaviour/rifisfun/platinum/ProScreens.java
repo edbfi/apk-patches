@@ -57,14 +57,6 @@ public final class ProScreens {
         };
     }
 
-    /** Checks that a screen, read again after its edit, says of each row to hide that it is hidden. */
-    public static void checkHidden(String screen, XmlNode root) {
-        if (screen.equals(GENERAL)) return;
-        for (XmlNode row : hiddenRows(screen, root)) {
-            check("false".equals(row.get(HIDDEN)), row.get(KEY) + " on " + screen + " reads " + HIDDEN + "=" + row.get(HIDDEN));
-        }
-    }
-
     /** Checks the {@link #SHOP_VIEWS} and {@link #SHOP_REFRESH}, and returns the edit that hides them. */
     public static Runnable hideShop(List<XmlNode> views, XmlNode refresh) {
         for (XmlNode view : views) check(view.get(VISIBILITY) == null, "The theme list already sets its visibility");

@@ -141,11 +141,10 @@ val spoofClient = patch(RifPatchStrings.spoofClient) {
 
     execute {
         OAuthOptions.check(options[clientId], options[redirectUri], options[agent])
-        val oauthClientId = options[clientId]!!
-        val oauthRedirect = options[redirectUri]!!
-        val oauthUserAgent = OAuthOptions.userAgent(options[agent]!!)
+        val oauthClientId = options[clientId]
+        val oauthRedirect = options[redirectUri]
+        val oauthUserAgent = OAuthOptions.userAgent(options[agent])
 
-        authorizeClient.instruction
         val holders = redirectHolders.all
         val literals = holders.flatMap { it.method.instructions }.count { it.stringValue == STOCK_REDIRECT }
         check(literals == 3 && holders.size == 3 && holders.map { it.descriptor }.containsAll(listOf(authorize.descriptor, webCallback.descriptor)) &&
@@ -154,23 +153,18 @@ val spoofClient = patch(RifPatchStrings.spoofClient) {
             "Expected the redirect URI once each in the authorize URL, the WebView's redirect catch and the code exchange, " +
                 "found it in ${holders.map { it.descriptor }}"
         }
-        callbackPredicate.instruction
-        stateCheck.method
-        loginSession.method
         check(authHeader.returnType == Type.Void && authHeader.parameterTypes.getOrNull(1) == authHeaderSetter.owner) {
             "Expected ${authHeader.descriptor} to only set the header on its request"
         }
-        appTokenCheck.method
         check(appTokenExpiry.index == appTokenRead.index + 2) { "rif no longer reads its app-only token right before its expiry." }
-        loginUserAgent.instruction
-        userAgent.method
 
         check(authorize.method.replaceAllStrings(STOCK_AUTHORIZE, AUTHORIZE) == 1)
         authorizeClient.before { capture("clientId").assign(string(oauthClientId)) }
-        holders.forEach { check(oauthRedirect == STOCK_REDIRECT || it.method.replaceAllStrings(STOCK_REDIRECT, oauthRedirect) == 1) }
-        // The login WebView takes Reddit's answer at the redirect URI's address only, and stays on the page when a
-        // navigation can't be this login's answer.
+        // The login WebView takes Reddit's answer at the redirect URI's address only. This check is found by the literal the
+        // next edit rewrites, so it goes first.
         callbackPredicate.redirectTo(SpoofClient.matchesEndpoint)
+        holders.forEach { check(oauthRedirect == STOCK_REDIRECT || it.method.replaceAllStrings(STOCK_REDIRECT, oauthRedirect) == 1) }
+        // It stays on the page when a navigation can't be this login's answer.
         SpoofClient.isLoginState.implement { returnValue(call(loginSession).call(stateCheck, param(0))) }
         webCallback.before {
             whenTrue(SpoofClient.ignores(param(1), string(oauthRedirect))) { returnTrue() }
