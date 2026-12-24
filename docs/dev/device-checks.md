@@ -64,8 +64,8 @@ Expect `PASSED` with rif's own search excluding hidden rows.
 
 Test a fresh install. Also update from a build without the patch after saving a tag and a paint.
 
-- Open every settings screen. Ultra's summary reads “Translation & more”. No **Get Sync Ultra** in the drawer,
-  account picker or Ultra. Ultra describes local tags and paints without cloud shortcut, terms or renewal text.
+- Open every settings screen. Ultra's summary reads “Website previews, translation & more”. No **Get Sync Ultra** in
+  the drawer, account picker or Ultra. Ultra describes local tags and paints without cloud shortcut, terms or renewal text.
   Backup has no cloud row.
 - Settings Search omits cloud backup, Restore comment and purchase rows. **Backup now** and **Website previews** open.
 - Save a local backup, change a harmless setting, restore and cold-start. Expect the saved value.

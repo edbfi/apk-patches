@@ -114,7 +114,7 @@ public final class UltraScreens {
         XmlNode parent = entry.parent();
         screen.check("Sync Ultra".equals(entry.get("android:title")) && entry.children().isEmpty() && isIn(entry, "ultra_wrapper")
                 && parent.tag().equals(CATEGORY) && isTopLevel(parent), "Sync Ultra entry");
-        return () -> entry.set(SUMMARY, "Translation & more");
+        return () -> entry.set(SUMMARY, "Website previews, translation & more");
     }
 
     /** Whether the element sits directly under the screen's root. */
