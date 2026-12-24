@@ -241,6 +241,7 @@ public final class MoreComments {
         long deadline = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(timeoutMs);
         int budget = source.budget();
         if (budget <= 0 && !firstInHand) throw new IOException("Reddit's rate limit is used up");
+        // The page in hand counts too: it was a request, sent since the last reading of the rate limit.
         int limit = Math.max(1, Math.min(BATCH, budget));
         Map<String, JSONObject> found = new HashMap<>();
         Set<String> gone = new HashSet<>();
@@ -487,6 +488,8 @@ public final class MoreComments {
                     return comment;
                 }
             }
+            // Pages sent before this one may have told that less is left than when it was queued.
+            if (budget() <= 0) throw new IOException("Reddit's rate limit is used up");
             String url = pageUrl(origin, flags, wanted.post, id, parent, wanted.sort);
             Http.Reply page = transport.get(url);
             long now = clock.now();

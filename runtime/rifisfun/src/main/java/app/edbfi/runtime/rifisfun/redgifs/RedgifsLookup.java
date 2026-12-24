@@ -17,6 +17,9 @@ public final class RedgifsLookup {
     // rif's own requests time out after 20 seconds.
     private static final RedgifsApi API = new RedgifsApi(new RedgifsClient(Http.NETWORK, 20_000));
 
+    /** The token this thread's lookup got last: rif tries again on the same thread. */
+    private static final ThreadLocal<String> SENT = new ThreadLocal<>();
+
     private RedgifsLookup() {}
 
     /**
@@ -26,7 +29,9 @@ public final class RedgifsLookup {
      */
     public static String token(int previousStatus) {
         try {
-            return API.session(previousStatus).token;
+            String token = API.session(previousStatus == 0 ? null : SENT.get()).token;
+            SENT.set(token);
+            return token;
         } catch (Exception error) {
             Log.w(TAG, "Redgifs token request failed", error);
             return null;

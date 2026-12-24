@@ -51,24 +51,3 @@ internal class PostMediaFingerprint(isGfycat: MethodReference) :
         strings = listOf("https://thumbs.gfycat.com/", "-poster.jpg"),
         custom = declaredIn("PostPreviewHelper.java") { it.hasFlags(AccessFlags.PUBLIC, AccessFlags.STATIC) && calls(it, isGfycat) },
     )
-
-/**
- * `PostAdapter`'s choice of a post's holder, from the `sync_type` of the post's saved row. A refresh keeps a saved
- * Gfycat post's type 4 and preview, since the app keeps a row's type when the new one is 3 and its preview when there
- * is no new one.
- */
-internal object PostAdapterTypeFingerprint : Fingerprint(
-    returnType = "I",
-    parameters = listOf("I"),
-    strings = listOf("sync_type", "Unsupported type: "),
-    custom = declaredIn("PostAdapter.java") { !it.hasFlags(AccessFlags.STATIC) },
-)
-
-/** The post model's `toString`, which names each field after the column it is read from. */
-internal object PostModelFingerprint : Fingerprint(
-    name = "toString",
-    returnType = "Ljava/lang/String;",
-    parameters = listOf(),
-    strings = listOf("Post{id=", ", sync_type=", ", raw_url=", ", preview_url="),
-    custom = { method, _ -> !method.hasFlags(AccessFlags.STATIC) },
-)

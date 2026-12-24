@@ -16,7 +16,7 @@ public class RedgifsApiTest {
     @Test
     public void asksForATokenWithTheSystemsAgentAndNoRedirects() throws Exception {
         FakeTransport transport = new FakeTransport().token("t1");
-        RedgifsTokens.Session session = new RedgifsApi(transport).session(0);
+        RedgifsTokens.Session session = new RedgifsApi(transport).session(null);
 
         assertEquals("t1", session.token);
         assertEquals("203.0.113.7", session.addr);
@@ -31,7 +31,7 @@ public class RedgifsApiTest {
     public void refusesATokenRedgifsDidntIssue() throws Exception {
         FakeTransport transport = new FakeTransport().reply(429, "{\"token\":\"t\"}");
         try {
-            new RedgifsApi(transport).session(0);
+            new RedgifsApi(transport).session(null);
             fail("Took a token from a refusal");
         } catch (IllegalStateException expected) {
             // No token.

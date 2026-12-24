@@ -10,7 +10,6 @@ import com.android.volley.NetworkResponse;
 import com.android.volley.Request;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
-import java.util.HashMap;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
 import okhttp3.Call;
@@ -25,7 +24,6 @@ import okhttp3.Response;
  * RapidAPI proxy that refuses its key (401). Its parsers already read the API's shapes.
  */
 public final class ImgurAnswer {
-    static final String API = "https://api.imgur.com/3/";
     private static final String MIRROR = "https://images.syncforreddit.com/";
     private static final String ALBUM_MIRROR = MIRROR + "a/";
     private static final String IMAGE_MIRROR = MIRROR + "image/";
@@ -86,8 +84,8 @@ public final class ImgurAnswer {
             }
             RequestBody form = body == null ? null
                     : RequestBody.create(body, contentType == null ? null : MediaType.parse(contentType));
-            okhttp3.Request.Builder api = new okhttp3.Request.Builder().url(API + path).method(method, form);
-            for (Map.Entry<String, String> header : headers(clientId).entrySet()) api.header(header.getKey(), header.getValue());
+            okhttp3.Request.Builder api = new okhttp3.Request.Builder().url(ImgurAlbums.API + path).method(method, form);
+            for (Map.Entry<String, String> header : ImgurAlbums.headers(clientId).entrySet()) api.header(header.getKey(), header.getValue());
             Call call = http.newCall(api.build());
             request.setCall(call);
             // Sync cancels the call the request has at that moment, which may have been the one before this.
@@ -96,15 +94,6 @@ public final class ImgurAnswer {
                 return SyncHttp.reply(response, MAX_REPLY_BYTES);
             }
         };
-    }
-
-    /** What Imgur's API is sent: the client ID and the system's own User-Agent, never the one Sync sends Reddit. */
-    static Map<String, String> headers(String clientId) {
-        Map<String, String> headers = new HashMap<>();
-        headers.put("Authorization", "Client-ID " + clientId);
-        headers.put("Accept", "application/json");
-        headers.put("User-Agent", Http.systemUserAgent());
-        return headers;
     }
 
     /** Imgur's answer to Sync's request: the upload switch, an upload, an image, or an album. */
