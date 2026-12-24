@@ -71,7 +71,7 @@ val spoofClientPatch =
             val exchange = SyncMembers.CODE_EXCHANGE.mutable()
             val read = exchange.only(
                 "append of the login code",
-                fieldAccess(smali = "${SyncMembers.LOGIN_CODE}", opcode = Opcode.IGET_OBJECT),
+                fieldAccess(smali = SyncMembers.LOGIN_CODE.smali(), opcode = Opcode.IGET_OBJECT),
                 methodCall(smali = "Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;"),
             )
             val code = "v${exchange.registers(read).first()}"

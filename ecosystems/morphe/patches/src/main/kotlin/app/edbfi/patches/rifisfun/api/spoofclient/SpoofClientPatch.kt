@@ -3,6 +3,7 @@ package app.edbfi.patches.rifisfun.api.spoofclient
 
 import app.edbfi.behaviour.reddit.oauth.OAuthOptions
 import app.edbfi.behaviour.rifisfun.app.RifMembers
+import app.edbfi.behaviour.rifisfun.app.RifUrls
 import app.edbfi.patches.rifisfun.Catalog
 import app.edbfi.patches.rifisfun.EXTENSION
 import app.edbfi.patches.rifisfun.RIF_IS_FUN
@@ -30,13 +31,6 @@ import com.android.tools.smali.dexlib2.Opcode
 
 private const val SPOOF = "$EXTENSION/SpoofClient;"
 
-private const val APP_REDIRECT_URI = "redditisfun://auth"
-private const val APP_AUTHORIZE_URL = "https://old.reddit.com/api/v1/authorize.compact"
-
-// The app sent old.reddit.com's compact page, which now redirects to the full one; www.reddit.com serves Reddit's
-// current login on the same page.
-private const val AUTHORIZE_URL = "https://www.reddit.com/api/v1/authorize"
-
 @Suppress("unused")
 val spoofClientPatch =
     catalogPatch(Catalog.SPOOFCLIENT) {
@@ -56,12 +50,12 @@ val spoofClientPatch =
 
             // The authorize URL's host goes first, as the redirect URI could be the app's own authorize URL.
             val authorize = RifMembers.AUTHORIZE_URL.mutable()
-            authorize.rewriteStrings(1, "authorize URL") { if (it == APP_AUTHORIZE_URL) AUTHORIZE_URL else null }
+            authorize.rewriteStrings(1, "authorize URL") { if (it == RifUrls.STOCK_AUTHORIZE) RifUrls.AUTHORIZE else null }
             // The redirect URI: in the authorize URL, where the login WebView catches the redirect, and in the code
             // exchange, which Reddit checks against the authorize request.
             val callback = RifMembers.LOGIN_CALLBACK.mutable()
             for (method in listOf(authorize, callback, RifMembers.CODE_EXCHANGE.mutable())) {
-                method.rewriteStrings(1, "redirect URI") { if (it == APP_REDIRECT_URI) redirect else null }
+                method.rewriteStrings(1, "redirect URI") { if (it == RifUrls.STOCK_REDIRECT) redirect else null }
             }
             // The client ID, set after the app decodes its own.
             val setClientId = authorize.only(

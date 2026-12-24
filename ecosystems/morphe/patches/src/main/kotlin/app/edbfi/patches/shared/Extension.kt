@@ -27,7 +27,7 @@ internal fun extensionMethod(
 internal fun Iterable<Method>.named(
     reference: String,
     vararg flags: AccessFlags,
-): Method = singleOrNull { it.smali() == reference && it.hasFlags(*flags) }
+): Method = singleOrNull { it.smali() == reference && flags.all { flag -> flag.isSet(it.accessFlags) } }
     ?: throw PatchException("The extension has no ${flags.joinToString(" ")} $reference")
 
 /**
@@ -46,6 +46,7 @@ internal fun fillStandIn(
     method: AppMethod,
 ) {
     val target = method.find()
+    if ((target.parameterTypes + target.returnType).any { it.toString() in listOf("J", "D") }) throw PatchException("$method takes or returns a long or double")
     val static = AccessFlags.STATIC.isSet(target.accessFlags)
     val kind = when {
         static -> "static"
@@ -57,10 +58,7 @@ internal fun fillStandIn(
     val call = "invoke-$kind { ${(0 until count).joinToString { "p$it" }} }, ${target.smali()}"
     // The result can take a parameter's register, if there is one.
     val result = if (count == 0) "v0" else "p0"
-    val leave = when {
-        reference.endsWith(")V") -> "return-void"
-        else -> moveResult(target.smali(), result) + if (target.returnType.length > 1) "\nreturn-object $result" else "\nreturn $result"
-    }
+    val leave = if (reference.endsWith(")V")) "return-void" else "${moveResult(target.smali(), result)}\n${returnResult(target.returnType, result)}"
     fillStandIn(reference, if (count == 0) 1 else 0, "$cast$call\n$leave")
 }
 

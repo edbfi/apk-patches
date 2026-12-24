@@ -6,6 +6,7 @@ import app.edbfi.patches.rifisfun.Catalog
 import app.edbfi.patches.rifisfun.EXTENSION
 import app.edbfi.patches.rifisfun.RIF_IS_FUN
 import app.edbfi.patches.rifisfun.extensionPatch
+import app.edbfi.patches.shared.callOf
 import app.edbfi.patches.shared.catalogPatch
 import app.edbfi.patches.shared.fillStandIn
 import app.edbfi.patches.shared.insert
@@ -15,7 +16,6 @@ import app.edbfi.patches.shared.registers
 import app.edbfi.patches.shared.replaceBody
 import app.edbfi.patches.shared.returnIf
 import app.edbfi.patches.shared.smali
-import app.morphe.patcher.methodCall
 import app.morphe.patcher.opcode
 import com.android.tools.smali.dexlib2.Opcode
 
@@ -39,7 +39,7 @@ val fixMediaLinksPatch =
             // player back as the app's lookup does. v0 held only the link's text, for the lookup.
             for (member in RifMembers.SET_UP_VIDEO) {
                 val setup = member.mutable()
-                val result = setup.only("cached video", methodCall("${RifMembers.CACHED_VIDEO}"), opcode(Opcode.MOVE_RESULT_OBJECT)) + 1
+                val result = setup.only("cached video", callOf(RifMembers.CACHED_VIDEO), opcode(Opcode.MOVE_RESULT_OBJECT)) + 1
                 val video = setup.registers(result).first()
                 val describe = "$MEDIA_LINKS->describe(${RifMembers.REDDIT_VIDEO}Ljava/lang/Object;)Z"
                 setup.returnIf(result + 1, locals = 1, "invoke-static { v$video, p4 }, $describe")

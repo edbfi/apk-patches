@@ -45,7 +45,8 @@ public final class SyncMembers {
     // Login
 
     /** The redirect URI, for the authorize URL, the WebView's catch and the token exchange. */
-    public static final AppMethod REDIRECT_URI = AppMethod.from("OAuthLoginHelper.java", "Lw8/b;->f()Ljava/lang/String;");
+    public static final AppMethod REDIRECT_URI =
+            AppMethod.from("OAuthLoginHelper.java", "Lw8/b;->f()Ljava/lang/String;", "http://redditsync/auth");
 
     /** Whether a URL the login WebView loads starts with the redirect URI. Only {@link #LOGIN_CALLBACK} asks. */
     public static final AppMethod IS_REDIRECT = AppMethod.from("OAuthLoginHelper.java", "Lw8/b;->g(Ljava/lang/String;)Z");
@@ -76,7 +77,7 @@ public final class SyncMembers {
     public static final AppField LOGIN_CODE = new AppField("Lb9/a;->t:Ljava/lang/String;");
 
     /**
-     * Every method that holds a URL on ssl.reddit.com, one each: the authorize URL, the login page's check for it, and the
+     * Every method that holds a URL of {@code LoginUrls.STOCK}, one each: the authorize URL, the login page's check for it, and the
      * four token requests.
      */
     public static final List<AppMethod> LOGIN_URLS = Collections.unmodifiableList(Arrays.asList(

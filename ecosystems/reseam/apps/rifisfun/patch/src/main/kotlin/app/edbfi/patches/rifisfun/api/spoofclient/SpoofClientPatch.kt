@@ -4,6 +4,7 @@ package app.edbfi.patches.rifisfun.api.spoofclient
 
 import app.edbfi.behaviour.reddit.oauth.OAuthOptions
 import app.edbfi.behaviour.rifisfun.app.RifMembers
+import app.edbfi.behaviour.rifisfun.app.RifUrls
 import app.edbfi.extension.rifisfun.bindings.SpoofClient
 import app.edbfi.patches.rifisfun.RifPatchStrings
 import app.edbfi.patches.rifisfun.rifIsFun
@@ -18,12 +19,6 @@ import app.reseam.patch.points
 import app.reseam.patch.redirectTo
 import app.reseam.patch.replace
 
-private const val STOCK_REDIRECT = "redditisfun://auth"
-private const val STOCK_AUTHORIZE = "https://old.reddit.com/api/v1/authorize.compact"
-
-// rif sent old.reddit.com's compact page, which now redirects to the full one; www.reddit.com serves Reddit's current
-// login on the same page.
-private const val AUTHORIZE = "https://www.reddit.com/api/v1/authorize"
 
 private val authorize = RifMembers.AUTHORIZE_URL.target()
 
@@ -36,7 +31,7 @@ private val webCallback = RifMembers.LOGIN_CALLBACK.target()
 
 private val callbackPredicate = webCallback.points("rif WebView callback prefix check") {
     invokeVirtual { owner("java.lang.String"); name("startsWith"); params(Type.String); returns(Type.Boolean) }
-    argument(1) { string(STOCK_REDIRECT) }
+    argument(1) { string(RifUrls.STOCK_REDIRECT) }
 }.single()
 
 private val loginUserAgent = RifMembers.LOGIN_SETTINGS.target().points("rif login User-Agent override") {
@@ -76,7 +71,7 @@ val spoofClient = patch(RifPatchStrings.spoofclient) {
         val oauthRedirect = options[redirectUri]
         val oauthUserAgent = OAuthOptions.userAgent(options[agent])
 
-        check(authorize.method.replaceAllStrings(STOCK_AUTHORIZE, AUTHORIZE) == 1)
+        check(authorize.method.replaceAllStrings(RifUrls.STOCK_AUTHORIZE, RifUrls.AUTHORIZE) == 1)
         authorizeClient.before { capture("clientId").assign(string(oauthClientId)) }
         // The login WebView takes Reddit's answer at the redirect URI's address only. This check is found by the literal the
         // next edit rewrites, so it goes first.
@@ -84,7 +79,7 @@ val spoofClient = patch(RifPatchStrings.spoofclient) {
         // The redirect URI: in the authorize URL, the WebView's catch of the redirect, and the code exchange, which Reddit
         // checks against the first.
         listOf(authorize, webCallback, RifMembers.CODE_EXCHANGE.target()).forEach {
-            check(oauthRedirect == STOCK_REDIRECT || it.method.replaceAllStrings(STOCK_REDIRECT, oauthRedirect) == 1)
+            check(oauthRedirect == RifUrls.STOCK_REDIRECT || it.method.replaceAllStrings(RifUrls.STOCK_REDIRECT, oauthRedirect) == 1)
         }
         // It stays on the page when a navigation can't be this login's answer.
         SpoofClient.isLoginState.implement { returnValue(call(RifMembers.LOGIN_SESSION.target()).call(RifMembers.IS_LOGIN_STATE.target(), param(0))) }

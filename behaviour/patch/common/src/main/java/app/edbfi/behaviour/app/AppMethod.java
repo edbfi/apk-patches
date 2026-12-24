@@ -8,8 +8,9 @@ import java.util.List;
 
 /**
  * A method of the app, by its name in the one build the patches support, which was the app's last. R8 chose most of
- * these names, so in another build one could name something else: each says what else proves it is still the method
- * meant, and both editions check that ({@link #problem}) whenever they look one up.
+ * these names, so in another build one could name something else: each says what else tells that build apart, and both
+ * editions check that ({@link #problem}) whenever they look one up. Literals of its own prove the method. A source file
+ * or a literal beside it only proves its class: there, look at the method in the app before you name it.
  */
 public final class AppMethod {
     /** The class, as smali writes a type. */
@@ -62,8 +63,9 @@ public final class AppMethod {
     }
 
     private static String[] join(String literal, String... more) {
-        String[] all = Arrays.copyOf(more, more.length + 1);
-        all[more.length] = literal;
+        String[] all = new String[more.length + 1];
+        all[0] = literal;
+        System.arraycopy(more, 0, all, 1, more.length);
         return all;
     }
 

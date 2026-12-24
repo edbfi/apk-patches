@@ -5,16 +5,12 @@ import app.morphe.patcher.InstructionFilter
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.numberOfParameterRegisters
 import app.morphe.patcher.util.registersUsed
-import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
 /** The one element, else a [PatchException] with how many of [what] there are. */
 internal fun <T> Collection<T>.one(what: String): T = singleOrNull() ?: throw PatchException("Expected one $what, found $size")
-
-/** Whether the method has every one of [flags], whatever others it has. */
-internal fun Method.hasFlags(vararg flags: AccessFlags): Boolean = flags.all { it.isSet(accessFlags) }
 
 /**
  * Where the method holds these instructions, one right after the other: the index of the first, for each time it does.

@@ -2,6 +2,7 @@
 package app.edbfi.patches.syncforreddit.features.ultra
 
 import app.edbfi.behaviour.syncforreddit.app.UltraMembers
+import app.edbfi.patches.shared.callOf
 import app.edbfi.patches.shared.each
 import app.edbfi.patches.shared.fillStandIn
 import app.edbfi.patches.shared.mutable
@@ -9,7 +10,6 @@ import app.edbfi.patches.shared.registers
 import app.edbfi.patches.shared.replace
 import app.edbfi.patches.shared.smali
 import app.edbfi.patches.syncforreddit.EXTENSION
-import app.morphe.patcher.methodCall
 import app.morphe.patcher.opcode
 import app.morphe.patcher.patch.PatchException
 import com.android.tools.smali.dexlib2.Opcode
@@ -25,9 +25,9 @@ internal fun skipRowsInSearch() {
     // `if (searchable(row.getKey()))`, once for each row of the screen and once for each row of a category.
     val method = UltraMembers.INDEX_SCREEN.mutable()
     val reads = method.each(
-        methodCall(smali = "${UltraMembers.GET_KEY}"),
+        callOf(UltraMembers.GET_KEY),
         opcode(Opcode.MOVE_RESULT_OBJECT),
-        methodCall(smali = "${UltraMembers.IS_SEARCHABLE}"),
+        callOf(UltraMembers.IS_SEARCHABLE),
     )
     if (reads.size != 2) throw PatchException("Expected two Settings Search key checks in ${method.name}, found ${reads.size}")
     for (read in reads) {

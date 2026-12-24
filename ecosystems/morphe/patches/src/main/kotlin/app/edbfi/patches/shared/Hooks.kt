@@ -82,15 +82,7 @@ internal fun MutableMethod.returnIf(
     index: Int,
     locals: Int,
     code: String,
-) {
-    val call = code.trim().substringAfterLast(", ")
-    val leave = when {
-        returnType == "V" -> "return-void"
-        call.endsWith(";") -> "return-object v0"
-        else -> "return v0"
-    }
-    insert(index, "$code\n${moveResult(call, "v0")}\nif-eqz v0, :original\n$leave", locals)
-}
+) = returnOn("if-eqz", index, locals, code, if (returnType == "V") "return-void" else returnResult(returnType, "v0"))
 
 /** Returns from the void method before the instruction at [index] unless the last call in [code] answers true, or an object. */
 internal fun MutableMethod.returnUnless(
@@ -99,7 +91,21 @@ internal fun MutableMethod.returnUnless(
     code: String,
 ) {
     if (returnType != "V") throw PatchException("$definingClass->$name returns $returnType, not void")
-    insert(index, "$code\n${moveResult(code.trim().substringAfterLast(", "), "v0")}\nif-nez v0, :original\nreturn-void", locals)
+    returnOn("if-nez", index, locals, code, "return-void")
+}
+
+/** Reads the answer of the last call in [code] into v0, and leaves the method unless [stay] holds for it. */
+private fun MutableMethod.returnOn(
+    stay: String,
+    index: Int,
+    locals: Int,
+    code: String,
+    leave: String,
+) {
+    if (locals < 1) throw PatchException("The answer needs a register of $definingClass->$name")
+    val read = moveResult(code.trim().substringAfterLast(", "), "v0")
+    if ("wide" in read) throw PatchException("A long or double can't tell whether to leave $definingClass->$name")
+    insert(index, "$code\n$read\n$stay v0, :original\n$leave", locals)
 }
 
 private fun invokeStatic(
@@ -111,11 +117,19 @@ private fun invokeStatic(
 internal fun moveResult(
     call: String,
     register: String,
-): String = when (call.substringAfterLast(')').first()) {
-    'V' -> throw PatchException("$call returns nothing")
-    'L', '[' -> "move-result-object $register"
-    'J', 'D' -> "move-result-wide $register"
-    else -> "move-result $register"
+): String = "move-result${suffix(call.substringAfterLast(')'))} $register"
+
+/** Returns [register], which holds a [type]. */
+internal fun returnResult(
+    type: String,
+    register: String,
+): String = "return${suffix(type)} $register"
+
+private fun suffix(type: String) = when (type.first()) {
+    'V' -> throw PatchException("A void has no result")
+    'L', '[' -> "-object"
+    'J', 'D' -> "-wide"
+    else -> ""
 }
 
 /** Checks an insertion and returns the labels its code can jump to. */

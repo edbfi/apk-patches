@@ -2,6 +2,7 @@
 package app.edbfi.patches.syncforreddit.layout.lemmysheet
 
 import app.edbfi.behaviour.syncforreddit.app.SyncMembers
+import app.edbfi.patches.shared.callOf
 import app.edbfi.patches.shared.catalogPatch
 import app.edbfi.patches.shared.mutable
 import app.edbfi.patches.shared.only
@@ -9,7 +10,6 @@ import app.edbfi.patches.syncforreddit.Catalog
 import app.edbfi.patches.syncforreddit.SYNC_FOR_REDDIT
 import app.morphe.patcher.InstructionFilter
 import app.morphe.patcher.extensions.InstructionExtensions.removeInstruction
-import app.morphe.patcher.methodCall
 import app.morphe.patcher.opcode
 import app.morphe.patcher.util.getReference
 import com.android.tools.smali.dexlib2.Opcode
@@ -29,7 +29,7 @@ val disableLemmySheetPatch =
                 InstructionFilter { _, instruction -> instruction.getReference<TypeReference>()?.type == SyncMembers.LEMMY_SHEET },
                 opcode(Opcode.INVOKE_STATIC),
                 opcode(Opcode.MOVE_RESULT_OBJECT),
-                methodCall(smali = "${SyncMembers.SHOW_SHEET}"),
+                callOf(SyncMembers.SHOW_SHEET),
             )
             start.removeInstruction(sheet + 3)
         }

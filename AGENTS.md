@@ -109,8 +109,8 @@ hook: no switches at runtime.
 Both apps are discontinued, so the patches support one build of each: its last. Name a member of the app by what that
 build calls it, once for both editions, as an `AppMethod` or `AppField` in `behaviour/patch/<app>/` (`RifMembers`,
 `SyncMembers`, `UltraMembers`). Say there what it does, and give a method the strongest proof that holds whatever other
-patches changed: its source file, literals it or its class loads, or a name R8 kept. Both editions check that whenever
-they look one up. Another build would need tables of its own.
+patches changed: literals it loads, else its class's source file or literals, or a name R8 kept. Both editions check that
+whenever they look one up. Another build would need tables of its own.
 
 Hook where one call, or one instruction in place of another, is enough, and let shared Java decide the rest.
 **Find every place in a method uniquely and check what each edit relies on.**
@@ -129,14 +129,16 @@ Paths in the Morphe and Reseam sections are relative to each edition unless stat
   both stable Manager and desktop. Gradle uses JDK 25. Keep patch class files at Java 17 or older for Manager.
 - Use `catalogPatch(Catalog.<ID>)` with `execute {}` and the app's `Compatibility` with tested versions in `targets`.
   Morphe saves selections by patch name and options by key. Keep both stable.
-- Get a member with `mutable()` to change it, or `smali()` to name it in code. Find a place in a method with `only`, the
-  one run of instructions its filters describe, or `each` with a count, never by hand or by a fixed index.
+- Get a member with `mutable()` to change it, `smali()` to name it in code and `callOf()` to find its calls. Find a place
+  in a method, other than its start, with `only`, the one run of instructions its filters describe, or with `each`,
+  whose number of runs the patch checks unless any will do.
   A failed patch stops the run and no app is written, unless someone turns on “Continue on error” in Morphe desktop
   (`--continue-on-error` in its CLI), so keep each check beside its edit. An edit moves the instructions after it: look
   up all a patch needs of a method first, then edit it from its end.
 - Change methods with the helpers in `shared/`: `insert`, or `insertOnEveryPath` where branches land, `replace`,
   `replaceBody`, `newMethod` and `alwaysReturn`, and `pass`, `returnIf` and `returnUnless` for the usual hooks. They
-  check branches, registers and every extension method the code calls, then make the change. Use `replaceBody` only for a method no other patch changes.
+  check branches, registers and every extension method the code calls, then make the change. Use `replaceBody` only for a
+  method no other patch changes.
   Before Morphe's own `removeInstructions`, check for branches to what goes, unless they may land on what follows.
   Morphe alone quietly rewrites code whose registers don't fit.
 - Bundles share a class loader. Use `patches/src/main/resources/edbfi/<app>/<feature>/` and name the extension

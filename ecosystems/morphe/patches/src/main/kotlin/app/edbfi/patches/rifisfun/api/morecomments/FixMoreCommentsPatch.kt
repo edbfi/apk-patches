@@ -7,6 +7,7 @@ import app.edbfi.patches.rifisfun.EXTENSION
 import app.edbfi.patches.rifisfun.RIF_IS_FUN
 import app.edbfi.patches.rifisfun.extensionPatch
 import app.edbfi.patches.shared.addToClass
+import app.edbfi.patches.shared.callOf
 import app.edbfi.patches.shared.catalogPatch
 import app.edbfi.patches.shared.fillStandIn
 import app.edbfi.patches.shared.find
@@ -16,7 +17,6 @@ import app.edbfi.patches.shared.newMethod
 import app.edbfi.patches.shared.only
 import app.edbfi.patches.shared.registers
 import app.edbfi.patches.shared.smali
-import app.morphe.patcher.methodCall
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.proxy.mutableTypes.MutableField.Companion.toMutable
@@ -65,7 +65,7 @@ val fixMoreCommentsPatch =
             // The loader hands its superclass's constructor the endpoint and the form. The form's register holds the request
             // until the form is needed. Before that constructor, one can already write a field of its own class, as those of
             // inner classes do.
-            val send = constructor.only("request", methodCall("${RifMembers.LOADER_INIT}"))
+            val send = constructor.only("request", callOf(RifMembers.LOADER_INIT))
             val (self, _, endpoint, form) = constructor.registers(send)
             constructor.insert(
                 send,

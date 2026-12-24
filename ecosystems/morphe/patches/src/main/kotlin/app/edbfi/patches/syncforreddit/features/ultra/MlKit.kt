@@ -4,6 +4,7 @@ package app.edbfi.patches.syncforreddit.features.ultra
 import app.edbfi.behaviour.syncforreddit.app.UltraMembers
 import app.edbfi.behaviour.syncforreddit.ultra.TranslationCredit
 import app.edbfi.patches.shared.addToClass
+import app.edbfi.patches.shared.callOf
 import app.edbfi.patches.shared.fillStandIn
 import app.edbfi.patches.shared.find
 import app.edbfi.patches.shared.insert
@@ -17,7 +18,6 @@ import app.edbfi.patches.shared.rewriteStrings
 import app.edbfi.patches.shared.smali
 import app.edbfi.patches.syncforreddit.EXTENSION
 import app.morphe.patcher.extensions.InstructionExtensions.removeInstruction
-import app.morphe.patcher.methodCall
 import app.morphe.patcher.opcode
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.string
@@ -69,7 +69,7 @@ private fun fixLanguageDetection() {
     val notice = detected.only(
         "notice before the language picker",
         string("Could not detect language"),
-        methodCall(smali = "${UltraMembers.TOAST}"),
+        callOf(UltraMembers.TOAST),
         opcode(Opcode.CONST_CLASS),
     )
     // The code uses the notice's register, which the picker's class overwrites.
@@ -113,7 +113,7 @@ private fun fixLanguageDetection() {
  */
 private fun fixSavedTranslations() = UltraMembers.SAVE_TRANSLATION.forEach {
     val save = it.mutable()
-    val close = save.only("close of the sheet at the end", methodCall(smali = "${UltraMembers.DISMISS}"), opcode(Opcode.RETURN_VOID))
+    val close = save.only("close of the sheet at the end", callOf(UltraMembers.DISMISS), opcode(Opcode.RETURN_VOID))
     save.insert(
         close,
         """
@@ -129,7 +129,7 @@ private fun fixSavedTranslations() = UltraMembers.SAVE_TRANSLATION.forEach {
 /** Makes Translate all's closing message, "Translation complete", say whether it translated anything. */
 private fun fixTranslateAll() {
     val finish = UltraMembers.TRANSLATE_NEXT.mutable()
-    val notice = finish.only("closing message", string("Translation complete"), methodCall(smali = "${UltraMembers.TOAST}"))
+    val notice = finish.only("closing message", string("Translation complete"), callOf(UltraMembers.TOAST))
     val register = finish.registers(notice).single()
     // The code replaces the literal, but more than one instruction can't: it goes in after it, then the literal goes, and
     // a branch to the literal lands on the code.
@@ -204,7 +204,7 @@ private fun fixExtractText() {
         locals = 2,
         """
             iget-object v0, p0, ${UltraMembers.IMAGE_TARGET_SHEET.smali()}
-            const-string v1, "Error extracting text"
+            const-string v1, "${UltraMembers.EXTRACTION_FAILED}"
             invoke-static { v0, v1 }, $close
             return-void
         """,

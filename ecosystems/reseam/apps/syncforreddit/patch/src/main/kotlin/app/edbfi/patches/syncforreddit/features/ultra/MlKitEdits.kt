@@ -114,7 +114,7 @@ private fun fixExtractText(isLive: MethodTarget) {
     val imageTarget = klass(UltraMembers.IMAGE_TARGET_SHEET.owner)
     check(imageTarget.classDef.method(loadFailed.name, loadFailed.proto) == null) { "Glide's load failure is already handled" }
     imageTarget.addMethod(loadFailed.name, loadFailed.proto, AccessFlags.PUBLIC) {
-        call(close, thisObject.field(UltraMembers.IMAGE_TARGET_SHEET.target()), string("Error extracting text"))
+        call(close, thisObject.field(UltraMembers.IMAGE_TARGET_SHEET.target()), string(UltraMembers.EXTRACTION_FAILED))
         returnVoid()
     }
     MlKit.closeSheet.implement {

@@ -9,6 +9,7 @@ import app.edbfi.behaviour.syncforreddit.ultra.TranslationCredit
 import app.edbfi.behaviour.syncforreddit.ultra.UltraScreens
 import app.edbfi.behaviour.xml.dom.DomNode
 import app.edbfi.patches.shared.alwaysReturn
+import app.edbfi.patches.shared.callOf
 import app.edbfi.patches.shared.catalogPatch
 import app.edbfi.patches.shared.checkNoBranchTo
 import app.edbfi.patches.shared.each
@@ -51,7 +52,7 @@ val enableUltraPatch =
             RemoteFlag.ALL.forEach { it.getter.mutable().alwaysReturn(it.value) }
             for (site in PurchaseSite.ALL) {
                 val method = site.method.mutable()
-                val calls = method.each(methodCall(smali = "${UltraMembers.IS_ULTRA}"))
+                val calls = method.each(callOf(UltraMembers.IS_ULTRA))
                 if (calls.size != site.checks) throw PatchException("Expected ${site.checks} Ultra checks in ${site.method}, found ${calls.size}")
                 // Replacing the call keeps any label on it, and the move-result after it reads the new call's result.
                 calls.forEach { method.replace(it, "invoke-static {}, $hasPurchase") }
@@ -121,11 +122,11 @@ private fun showOnlyIfBought(
 private fun removeCloudShortcut(method: MutableMethod) {
     val registration = arrayOf(
         string(UltraScreens.CLOUD_SHORTCUT),
-        methodCall(smali = "${UltraMembers.FIND_PREFERENCE}"),
+        callOf(UltraMembers.FIND_PREFERENCE),
         opcode(Opcode.MOVE_RESULT_OBJECT),
         opcode(Opcode.NEW_INSTANCE),
         opcode(Opcode.INVOKE_DIRECT),
-        methodCall(smali = "${UltraMembers.SET_CLICK_LISTENER}"),
+        callOf(UltraMembers.SET_CLICK_LISTENER),
     )
     val start = method.only("listener on the cloud backup shortcut", *registration)
     for (index in registration.indices) method.checkNoBranchTo(start + index)

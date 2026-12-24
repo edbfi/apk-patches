@@ -166,8 +166,9 @@ public final class RifMembers {
     // Enable golden platinum.
 
     /**
-     * Every pro check: a method that compares the package name to {@link #PAID_PACKAGE} and reads the "Ads & pro features"
-     * setting. The other methods that hold that name use it for something else: rif's own packages left out of "Open
+     * Every pro check, one in each method: it compares the package name to {@link #PAID_PACKAGE} and reads the "Ads & pro
+     * features" setting. They are of tablet layout, cards, the native gallery and album viewers, custom themes and their
+     * scripts, moderator tools, Reddit's visited-links sync, synccit and new post notifications. The other methods that hold that name use it for something else: rif's own packages left out of "Open
      * with", app link verification, and importing the free app's settings into the paid one.
      */
     public static final List<AppMethod> PRO_METHODS = Collections.unmodifiableList(Arrays.asList(
@@ -195,12 +196,6 @@ public final class RifMembers {
             pro("Lo5/t;->b()Z"),
             pro("Lv1/k;->Z4(" + URI + ")Z"),
             pro("Lv1/k;->d5(" + URI + ")Z")));
-
-    /**
-     * The pro checks in {@link #PRO_METHODS}: tablet layout, cards, the native gallery and album viewers, custom themes and
-     * their scripts, moderator tools, Reddit's visited-links sync, synccit and new post notifications.
-     */
-    public static final int PRO_CHECKS = 24;
 
     /**
      * The settings screens' checks of the "Ads & pro features" setting, which grey out the pro settings while it is off.

@@ -6,6 +6,7 @@ import app.edbfi.patches.rifisfun.Catalog
 import app.edbfi.patches.rifisfun.EXTENSION
 import app.edbfi.patches.rifisfun.RIF_IS_FUN
 import app.edbfi.patches.rifisfun.extensionPatch
+import app.edbfi.patches.shared.callOf
 import app.edbfi.patches.shared.catalogPatch
 import app.edbfi.patches.shared.mutable
 import app.edbfi.patches.shared.only
@@ -13,7 +14,6 @@ import app.edbfi.patches.shared.pass
 import app.edbfi.patches.shared.replace
 import app.edbfi.patches.shared.replaceBody
 import app.edbfi.patches.shared.smali
-import app.morphe.patcher.methodCall
 
 private const val REDGIFS = "$EXTENSION/Redgifs;"
 
@@ -43,7 +43,7 @@ val fixRedgifsPatch =
             )
             // Temporary tokens are bound to the User-Agent they were issued to: the lookup sends that one, not Reddit's.
             RifMembers.REDGIFS_HEADERS.mutable().run {
-                replace(only("User-Agent", methodCall("${RifMembers.USER_AGENT}")), "invoke-static { }, $REDGIFS->userAgent()Ljava/lang/String;")
+                replace(only("User-Agent", callOf(RifMembers.USER_AGENT)), "invoke-static { }, $REDGIFS->userAgent()Ljava/lang/String;")
             }
             // The API knows gif IDs only in lowercase; the app keeps the case of the link it took one from.
             RifMembers.REDGIFS_PATH.mutable().pass(0, "p0", "$REDGIFS->gifId(Ljava/lang/String;)Ljava/lang/String;")

@@ -35,16 +35,14 @@ val goldenPlatinum = patch(RifPatchStrings.goldenplatinum) {
     compatibleWith(rifIsFun)
 
     execute {
-        // `"…redditdonation".equals(packageName)`: every literal is the receiver of a comparison, and its result is
-        // what the check reads.
-        val paid = RifMembers.PRO_METHODS.flatMap { method ->
+        // `"…redditdonation".equals(packageName)`, whose result is what the check reads.
+        val paid = RifMembers.PRO_METHODS.map { method ->
             method.target().points("Compare the package name to the paid build's") {
                 invokeVirtual { owner("java.lang.String"); name("equals"); params("java.lang.Object"); returns(Type.Boolean) }
                 argument(0) { string(RifMembers.PAID_PACKAGE) }
                 then { opcode(Opcode.MOVE_RESULT) }
-            }.all
-        }.map { it.captureAs("paid", Type.Boolean) }
-        check(paid.size == RifMembers.PRO_CHECKS) { "Expected ${RifMembers.PRO_CHECKS} pro checks, found ${paid.size}" }
+            }.single().captureAs("paid", Type.Boolean)
+        }
         val builtWithAds = RifMembers.GREYS_OUT_PRO.map { method ->
             method.target().points("Read built_with_ads") {
                 invokeVirtual { owner("android.content.res.Resources"); name("getBoolean") }

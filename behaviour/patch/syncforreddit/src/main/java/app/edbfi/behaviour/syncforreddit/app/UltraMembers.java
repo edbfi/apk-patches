@@ -125,7 +125,8 @@ public final class UltraMembers {
     public static final AppField LANGUAGE_LISTENER_TEXT = new AppField("Lda/d$b;->a:Ljava/lang/String;");
 
     /** Closes Translate's sheet with "Error detecting language". */
-    public static final AppMethod LANGUAGE_DETECTION_FAILED = AppMethod.from(TRANSLATE, "Lda/d$a;->n(Ljava/lang/Exception;)V");
+    public static final AppMethod LANGUAGE_DETECTION_FAILED =
+            AppMethod.from(TRANSLATE, "Lda/d$a;->n(Ljava/lang/Exception;)V", "Error detecting language");
     public static final AppField LANGUAGE_DETECTION_FAILED_SHEET = new AppField("Lda/d$a;->a:Lda/d;");
 
     /** Translates Translate all's next comment, or after the last saves them all and closes with "Translation complete". */
@@ -145,8 +146,12 @@ public final class UltraMembers {
             AppMethod.from(EXTRACT_TEXT, "Lt9/l0$c;->a(Lcom/google/mlkit/vision/text/Text;)V", "No text found");
     public static final AppField TEXT_RECOGNIZED_SHEET = new AppField("Lt9/l0$c;->a:Lt9/l0;");
 
-    /** Closes the sheet with "Error extracting text". */
-    public static final AppMethod TEXT_RECOGNITION_FAILED = AppMethod.from(EXTRACT_TEXT, "Lt9/l0$b;->n(Ljava/lang/Exception;)V");
+    /** What Extract text says when it fails, and what the patches make it say when its image doesn't load. */
+    public static final String EXTRACTION_FAILED = "Error extracting text";
+
+    /** Closes the sheet with {@link #EXTRACTION_FAILED}. */
+    public static final AppMethod TEXT_RECOGNITION_FAILED =
+            AppMethod.from(EXTRACT_TEXT, "Lt9/l0$b;->n(Ljava/lang/Exception;)V", EXTRACTION_FAILED);
     public static final AppField TEXT_RECOGNITION_FAILED_SHEET = new AppField("Lt9/l0$b;->a:Lt9/l0;");
 
     /** Extract text's private close, which only shows a {@link #TOAST} of the message, then {@link #DISMISS}es the sheet. */
@@ -168,9 +173,9 @@ public final class UltraMembers {
      * patches look each up, since a missing one would only fail in the patched app.
      */
     public static final List<AppMethod> ML_KIT_CALLS = Collections.unmodifiableList(Arrays.asList(
-            AppMethod.kept(PLAY_SERVICES + "->q()" + PLAY_SERVICES),
-            AppMethod.kept(PLAY_SERVICES + "->i(Landroid/content/Context;)I"),
-            AppMethod.kept("Lcom/google/mlkit/common/MlKitException;->a()I"),
+            AppMethod.from("com.google.android.gms:play-services-base@@18.1.0", PLAY_SERVICES + "->q()" + PLAY_SERVICES),
+            AppMethod.from("com.google.android.gms:play-services-base@@18.1.0", PLAY_SERVICES + "->i(Landroid/content/Context;)I"),
+            AppMethod.from("com.google.mlkit:common@@18.5.0", "Lcom/google/mlkit/common/MlKitException;->a()I"),
             AppMethod.from("RedditApplication.java",
                     "Lcom/laurencedawson/reddit_sync/RedditApplication;->f()Landroid/content/Context;"),
             AppMethod.kept("Lcom/google/android/gms/tasks/OnSuccessListener;->onSuccess(Ljava/lang/Object;)V")));

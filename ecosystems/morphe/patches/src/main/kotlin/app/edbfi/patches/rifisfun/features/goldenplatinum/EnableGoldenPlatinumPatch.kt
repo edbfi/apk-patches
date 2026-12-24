@@ -14,6 +14,7 @@ import app.edbfi.patches.shared.catalogPatch
 import app.edbfi.patches.shared.each
 import app.edbfi.patches.shared.elements
 import app.edbfi.patches.shared.insert
+import app.edbfi.patches.shared.localRegisters
 import app.edbfi.patches.shared.mutable
 import app.edbfi.patches.shared.one
 import app.edbfi.patches.shared.only
@@ -72,19 +73,15 @@ val enableGoldenPlatinumPatch =
 private fun unlockFeatures() {
     // `"…redditdonation".equals(packageName)` becomes the literal compared to itself: true.
     val equals = methodCall("Ljava/lang/String;->equals(Ljava/lang/Object;)Z")
-    val checks = RifMembers.PRO_METHODS.sumOf { member ->
+    for (member in RifMembers.PRO_METHODS) {
         val method = member.mutable()
-        val comparisons = method.each(equals)
-        val literals = method.each(string(RifMembers.PAID_PACKAGE))
-        for (literal in literals) {
-            val comparison = comparisons.first { it > literal }
-            val receiver = method.registers(literal).first()
-            if (method.registers(comparison).first() != receiver) throw PatchException("$member doesn't compare the package name to the paid build's")
-            method.replace(comparison, "invoke-virtual { v$receiver, v$receiver }, Ljava/lang/String;->equals(Ljava/lang/Object;)Z")
-        }
-        literals.size
+        val literal = method.only("comparison to the paid package", string(RifMembers.PAID_PACKAGE))
+        val receiver = method.registers(literal).first()
+        // R8 loads the literal right before the comparison, or before the getPackageName() call and its result.
+        val comparison = method.each(equals).firstOrNull { it in literal + 1..literal + 3 && method.registers(it).first() == receiver }
+            ?: throw PatchException("$member doesn't compare the package name to the paid build's")
+        method.replace(comparison, "invoke-virtual { v$receiver, v$receiver }, Ljava/lang/String;->equals(Ljava/lang/Object;)Z")
     }
-    if (checks != RifMembers.PRO_CHECKS) throw PatchException("Expected ${RifMembers.PRO_CHECKS} pro checks, found $checks")
     // As in the paid build, the settings screens don't grey out the pro settings while ads are off.
     for (member in RifMembers.GREYS_OUT_PRO) {
         val method = member.mutable()
@@ -97,8 +94,13 @@ private fun unlockFeatures() {
         method.replace(result, if (register <= 15) "const/4 v$register, 0x0" else "const/16 v$register, 0x0")
     }
     // The free app opened albums only with ads on, so it always slotted ads between the images; with ads off now,
-    // the slots would stay "Loading ad…". The method has no register of its own, but doesn't use its Activity, p1.
-    RifMembers.ALBUM_ADAPTER.mutable().insert(
+    // the slots would stay "Loading ad…". The method has no register of its own, and first overwrites its unused Activity
+    // parameter, p1: the check can use that.
+    val adapter = RifMembers.ALBUM_ADAPTER.mutable()
+    if (0 !in adapter.each(opcode(Opcode.NEW_INSTANCE)) || adapter.registers(0).first() != adapter.localRegisters() + 1) {
+        throw PatchException("${RifMembers.ALBUM_ADAPTER} doesn't start by overwriting its Activity parameter")
+    }
+    adapter.insert(
         0,
         """
             invoke-direct { p0 }, ${RifMembers.SHOWS_ALBUM_ADS.smali()}
