@@ -10,15 +10,15 @@ import java.util.regex.Pattern;
 
 /**
  * The hosts and addresses a website preview may reach: public ones on the internet, never the phone itself, its
- * network, a carrier's, or one kept for documentation, benchmarks or transition. Each edition looks names up and
- * connects; this only judges what they name and answer.
+ * network, a carrier's, or one kept for documentation, benchmarks or transition. {@code WebsitePreviews} looks names
+ * up and connects; this only judges what they name and answer.
  */
 public final class PublicAddress {
     private static final Pattern DIGITS_AND_DOTS = Pattern.compile("[0-9.]+");
     // Special-use names (RFC 6761, 6762, 7686, 8375, 9476) and names private networks use: never on the internet.
     private static final String[] LOCAL_SUFFIXES = {"localhost", "local", "internal", "lan", "home.arpa", "test", "invalid", "example", "onion", "alt"};
 
-    /** Looks a name up: an edition's DNS, which may be the system's or DNS over HTTPS; a fake in tests. */
+    /** Looks a name up: the image client's DNS, which may be the system's or DNS over HTTPS; a fake in tests. */
     public interface Resolver {
         List<InetAddress> lookup(String host) throws IOException;
     }

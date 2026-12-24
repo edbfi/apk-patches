@@ -17,7 +17,7 @@ private const val RESOURCE_MAP = 0x0180
  * Reseam's `declare_namespace` (crates/apk/src/axml/edit.rs, still in 1.7.0) inserts the declaration at index 0 of the
  * document's events, so a file that didn't declare the prefix is written with its namespace chunk ahead of the string
  * pool, and Android refuses it ("Corrupt XML binary file"). Delete this once a pinned SDK writes it after the
- * resource map.
+ * resource map: https://git.reseam.app/reseam/reseam/issues/27, tracked in #177.
  */
 internal fun PatchRuntime.moveNamespacesAfterPools(name: String) {
     val path = resources.paths("xml", name).distinct().singleOrNull() ?: error("Expected one compiled $name")

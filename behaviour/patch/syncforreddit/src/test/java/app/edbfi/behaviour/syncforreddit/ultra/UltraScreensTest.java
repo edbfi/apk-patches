@@ -54,7 +54,7 @@ public class UltraScreensTest {
                 + "<" + HEADER + " app:categoryTitle='On this device'/>" + row("ultra_paint", colors) + row("ultra_tag", tags)
                 + "</PreferenceCategory><PreferenceCategory android:key='ultra_perks'>" + row("ultra_disabled_paint", colors)
                 + row("ultra_disabled_tag", tags) + "</PreferenceCategory>")).toString(), ultra.toString());
-        assertEquals(new TestXml(SETTINGS.replace("Website previews, cloud backup, translation", "Translation")).toString(),
+        assertEquals(new TestXml(SETTINGS.replace("Website previews, cloud backup, translation", "Website previews, translation")).toString(),
                 settings.toString());
     }
 
