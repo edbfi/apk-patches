@@ -35,8 +35,8 @@ private val plainSource = videoSources.points("Store the plain video source") {
     field { type(FACTORY) }
 }.single().captureArgumentAs("plain", 1, FACTORY)
 
-val fixRedgifs = patch(SyncPatchStrings.fixRedgifs) {
-    description(SyncPatchStrings.fixRedgifsDescription)
+val fixRedgifs = patch(SyncPatchStrings.redgifs) {
+    description(SyncPatchStrings.redgifsDescription)
     compatibleWith(syncForReddit)
     dependsOn(volley)
 

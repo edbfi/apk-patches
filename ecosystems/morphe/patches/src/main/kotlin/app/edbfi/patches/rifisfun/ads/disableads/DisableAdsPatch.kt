@@ -1,25 +1,23 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 package app.edbfi.patches.rifisfun.ads.disableads
 
+import app.edbfi.patches.rifisfun.Catalog
 import app.edbfi.patches.rifisfun.RIF_IS_FUN
 import app.edbfi.patches.shared.alwaysReturn
+import app.edbfi.patches.shared.catalogPatch
 import app.edbfi.patches.shared.disableProvider
 import app.edbfi.patches.shared.insert
 import app.edbfi.patches.shared.preference
 import app.edbfi.patches.shared.provider
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.document
-import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.matchSingle
+
 // Not the app's ADS_ENABLED setting: on the free app it also unlocks the "pro" features (galleries, Imgur albums, theme
 // scripts, moderator tools, notifications). Each ad path is turned off where it starts instead.
 @Suppress("unused")
 val disableAdsPatch =
-    patch(
-        name = "Disable ads",
-        description = "Removes ads and the ad consent form, and keeps the ad SDKs from starting.",
-        default = true,
-    ) {
+    catalogPatch(Catalog.DISABLEADS) {
         compatibleWith(RIF_IS_FUN)
 
         execute {

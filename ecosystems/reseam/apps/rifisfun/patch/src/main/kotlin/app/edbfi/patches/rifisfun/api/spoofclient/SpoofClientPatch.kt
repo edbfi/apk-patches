@@ -125,18 +125,18 @@ private val appTokenExpiry = appTokenRead.next {
     then { resultOf(Type.Long) }
 }.captureAs("expiry", Type.Long)
 
-val spoofClient = patch(RifPatchStrings.spoofClient) {
-    description(RifPatchStrings.spoofClientDescription)
+val spoofClient = patch(RifPatchStrings.spoofclient) {
+    description(RifPatchStrings.spoofclientDescription)
     compatibleWith(rifIsFun)
 
     val clientId = stringOption(
-        "clientId", RifPatchStrings.oauthClientId, RifPatchStrings.oauthClientIdDescription, default = OAuthOptions.DEFAULT_CLIENT_ID, required = true,
+        "clientId", RifPatchStrings.spoofclientClientid, RifPatchStrings.spoofclientClientidDescription, default = OAuthOptions.DEFAULT_CLIENT_ID, required = true,
     )
     val redirectUri = stringOption(
-        "redirectUri", RifPatchStrings.oauthRedirectUri, RifPatchStrings.oauthRedirectUriDescription, default = OAuthOptions.DEFAULT_REDIRECT_URI, required = true,
+        "redirectUri", RifPatchStrings.spoofclientRedirecturi, RifPatchStrings.spoofclientRedirecturiDescription, default = OAuthOptions.DEFAULT_REDIRECT_URI, required = true,
     )
     val agent = stringOption(
-        "userAgent", RifPatchStrings.oauthUserAgent, RifPatchStrings.oauthUserAgentDescription, default = OAuthOptions.DEFAULT_USER_AGENT, required = true,
+        "userAgent", RifPatchStrings.spoofclientUseragent, RifPatchStrings.spoofclientUseragentDescription, default = OAuthOptions.DEFAULT_USER_AGENT, required = true,
     )
 
     execute {

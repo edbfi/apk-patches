@@ -52,8 +52,8 @@ private val commentLink = method("Comment link renderer") {
     calls(isGfycatLink)
 }
 
-val hideGfycatLinkPreviews = patch(SyncPatchStrings.hideGfycatLinkPreviews) {
-    description(SyncPatchStrings.hideGfycatLinkPreviewsDescription)
+val hideGfycatLinkPreviews = patch(SyncPatchStrings.gfycat) {
+    description(SyncPatchStrings.gfycatDescription)
     compatibleWith(syncForReddit)
 
     execute {

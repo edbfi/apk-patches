@@ -2,8 +2,11 @@
 package app.edbfi.patches.syncforreddit.media.imgur
 
 import app.edbfi.behaviour.imgur.options.ImgurOptions
+import app.edbfi.patches.shared.catalogOption
+import app.edbfi.patches.shared.catalogPatch
 import app.edbfi.patches.shared.fillStandIn
 import app.edbfi.patches.shared.insert
+import app.edbfi.patches.syncforreddit.Catalog
 import app.edbfi.patches.syncforreddit.EXTENSION
 import app.edbfi.patches.syncforreddit.SYNC_FOR_REDDIT
 import app.edbfi.patches.syncforreddit.addToImageClient
@@ -11,28 +14,17 @@ import app.edbfi.patches.syncforreddit.answerRequests
 import app.edbfi.patches.syncforreddit.imageClientHookPatch
 import app.edbfi.patches.syncforreddit.media.thumbnails.ThumbnailFingerprint
 import app.edbfi.patches.syncforreddit.volleyPatch
-import app.morphe.patcher.patch.patch
-import app.morphe.patcher.patch.stringOption
 import app.morphe.patcher.util.matchSingle
 
 private const val IMGUR = "$EXTENSION/Imgur;"
 
 @Suppress("unused")
 val fixImgurPatch =
-    patch(
-        name = "Fix Imgur",
-        description = "Fixes Imgur albums failing to open, album previews in comments and posts staying blank, and Imgur uploads failing.",
-        default = true,
-    ) {
+    catalogPatch(Catalog.IMGUR) {
         compatibleWith(SYNC_FOR_REDDIT)
         dependsOn(volleyPatch, imageClientHookPatch)
 
-        val clientId by stringOption(
-            key = "Imgur client ID",
-            default = ImgurOptions.SYNC_DEFAULT_CLIENT_ID,
-            description = "The Imgur API client ID to load albums and upload images with. The default is RedReader's.",
-            required = true,
-        ) { ImgurOptions.clientIdProblem(it) == null }
+        val clientId by catalogOption(Catalog.IMGUR_IMGURCLIENTID, ImgurOptions.SYNC_DEFAULT_CLIENT_ID) { ImgurOptions.clientIdProblem(it) == null }
 
         execute {
             imgurRequestFingerprints.forEach { it.matchSingle() }

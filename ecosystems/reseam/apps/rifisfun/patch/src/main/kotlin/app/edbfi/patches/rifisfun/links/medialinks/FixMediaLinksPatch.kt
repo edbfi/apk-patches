@@ -112,8 +112,8 @@ private val HOST_SETUP = listOf(
     Opcode.RETURN_VOID,
 )
 
-val fixMediaLinks = patch(RifPatchStrings.fixMediaLinks) {
-    description(RifPatchStrings.fixMediaLinksDescription)
+val fixMediaLinks = patch(RifPatchStrings.medialinks) {
+    description(RifPatchStrings.medialinksDescription)
     compatibleWith(rifIsFun)
     execute {
         // The replacement does all the lookup did: key the link, read the map, get the key's entry and return it.

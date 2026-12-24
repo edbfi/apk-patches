@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 package app.edbfi.patches.rifisfun.media.galleries
 
+import app.edbfi.patches.rifisfun.Catalog
 import app.edbfi.patches.rifisfun.EXTENSION
 import app.edbfi.patches.rifisfun.RIF_IS_FUN
 import app.edbfi.patches.rifisfun.extensionPatch
+import app.edbfi.patches.shared.catalogPatch
 import app.edbfi.patches.shared.hasFlags
 import app.edbfi.patches.shared.insert
 import app.edbfi.patches.shared.one
@@ -13,7 +15,6 @@ import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.classDefByOrNull
-import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.getReference
 import app.morphe.patcher.util.matchSingle
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
@@ -27,11 +28,7 @@ private const val GALLERIES = "$EXTENSION/Galleries;"
 
 @Suppress("unused")
 val fixGalleriesPatch =
-    patch(
-        name = "Fix galleries",
-        description = "Fixes Reddit galleries and inline Reddit videos failing to load, including gallery images Reddit marks as failed.",
-        default = true,
-    ) {
+    catalogPatch(Catalog.GALLERIES) {
         compatibleWith(RIF_IS_FUN)
         dependsOn(extensionPatch)
 

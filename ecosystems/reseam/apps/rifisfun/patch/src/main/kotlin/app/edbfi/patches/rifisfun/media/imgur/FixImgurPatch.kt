@@ -63,13 +63,13 @@ private val galleryCover = method("Imgur gallery cover URI") {
     calls { owner("com.andrewshu.android.reddit.imgur.ImgurV3GalleryAlbumResponse") }
 }
 
-val fixImgur = patch(RifPatchStrings.fixImgur) {
-    description(RifPatchStrings.fixImgurDescription)
+val fixImgur = patch(RifPatchStrings.imgur) {
+    description(RifPatchStrings.imgurDescription)
     compatibleWith(rifIsFun)
     val clientId = stringOption(
         "imgurClientId",
-        RifPatchStrings.imgurClientId,
-        RifPatchStrings.imgurClientIdDescription,
+        RifPatchStrings.imgurImgurclientid,
+        RifPatchStrings.imgurImgurclientidDescription,
         default = ImgurOptions.RIF_DEFAULT_CLIENT_ID,
         required = true,
     )

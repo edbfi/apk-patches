@@ -96,8 +96,8 @@ private val addPins = pinner.points("rif adds a host's pins") {
     where { methodRef?.isAddPins() == true }
 }
 
-val fixRedgifs = patch(RifPatchStrings.fixRedgifs) {
-    description(RifPatchStrings.fixRedgifsDescription)
+val fixRedgifs = patch(RifPatchStrings.redgifs) {
+    description(RifPatchStrings.redgifsDescription)
     compatibleWith(rifIsFun)
 
     execute {

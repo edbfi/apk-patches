@@ -22,8 +22,8 @@ private val downloadManifest = method("Reddit video download manifest parser") {
     strings("AdaptationSet", "DASH_audio", "audio", "Video url: ", "Audio url: ")
 }
 
-val fixVideoDownloads = patch(SyncPatchStrings.fixVideoDownloads) {
-    description(SyncPatchStrings.fixVideoDownloadsDescription)
+val fixVideoDownloads = patch(SyncPatchStrings.videodownloads) {
+    description(SyncPatchStrings.videodownloadsDescription)
     compatibleWith(syncForReddit)
 
     execute {

@@ -1,10 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 package app.edbfi.patches.rifisfun.links.medialinks
 
+import app.edbfi.patches.rifisfun.Catalog
 import app.edbfi.patches.rifisfun.EXTENSION
 import app.edbfi.patches.rifisfun.RIF_IS_FUN
 import app.edbfi.patches.rifisfun.extensionPatch
 import app.edbfi.patches.rifisfun.links.sharelinks.LinkOpenerFingerprint
+import app.edbfi.patches.shared.catalogPatch
 import app.edbfi.patches.shared.fillStandIn
 import app.edbfi.patches.shared.insert
 import app.edbfi.patches.shared.prototype
@@ -13,7 +15,6 @@ import app.edbfi.patches.shared.smali
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.getReference
 import app.morphe.patcher.util.matchSingle
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
@@ -36,11 +37,7 @@ private const val MEDIA_LINKS = "$EXTENSION/MediaLinks;"
  */
 @Suppress("unused")
 val fixMediaLinksPatch =
-    patch(
-        name = "Fix media links",
-        description = "Opens reddit.com/media links and Reddit's video player links as the image or video they show.",
-        default = true,
-    ) {
+    catalogPatch(Catalog.MEDIALINKS) {
         compatibleWith(RIF_IS_FUN)
         dependsOn(extensionPatch)
 

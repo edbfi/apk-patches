@@ -25,8 +25,8 @@ private val parseHtml = method("parse Reddit body HTML") {
     strings("org.ccil.cowan.tagsoup.Parser", "Error parsing HTML")
 }
 
-val fixMarkdownLinks = patch(RifPatchStrings.fixMarkdownLinks) {
-    description(RifPatchStrings.fixMarkdownLinksDescription)
+val fixMarkdownLinks = patch(RifPatchStrings.markdownlinks) {
+    description(RifPatchStrings.markdownlinksDescription)
     compatibleWith(rifIsFun)
     execute {
         // The HTML arrives unescaped; fix it before the parser sees it.

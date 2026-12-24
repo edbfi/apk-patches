@@ -1,25 +1,22 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 package app.edbfi.patches.syncforreddit.links.sharelinks
 
+import app.edbfi.patches.shared.catalogPatch
 import app.edbfi.patches.shared.fillStandIn
 import app.edbfi.patches.shared.insert
 import app.edbfi.patches.shared.smali
+import app.edbfi.patches.syncforreddit.Catalog
 import app.edbfi.patches.syncforreddit.EXTENSION
 import app.edbfi.patches.syncforreddit.SYNC_FOR_REDDIT
 import app.edbfi.patches.syncforreddit.api.spoofclient.UserAgentFingerprint
 import app.edbfi.patches.syncforreddit.volleyPatch
-import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.matchSingle
 
 private const val SHARE_LINKS = "$EXTENSION/ShareLinks;"
 
 @Suppress("unused")
 val fixSLinksPatch =
-    patch(
-        name = "Fix /s/ links",
-        description = "Opens Reddit share links (/s/) as the post they point to, from the app and from other apps.",
-        default = true,
-    ) {
+    catalogPatch(Catalog.SHARELINKS) {
         compatibleWith(SYNC_FOR_REDDIT)
         dependsOn(volleyPatch)
 

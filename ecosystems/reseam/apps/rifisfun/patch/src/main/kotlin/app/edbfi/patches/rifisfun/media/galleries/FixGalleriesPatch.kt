@@ -93,8 +93,8 @@ private val thingsRequestUri = requestLoaderConstructor.field("rif request loade
     type(URI)
 }
 
-val fixGalleries = patch(RifPatchStrings.fixGalleries) {
-    description(RifPatchStrings.fixGalleriesDescription)
+val fixGalleries = patch(RifPatchStrings.galleries) {
+    description(RifPatchStrings.galleriesDescription)
     compatibleWith(rifIsFun)
 
     execute {

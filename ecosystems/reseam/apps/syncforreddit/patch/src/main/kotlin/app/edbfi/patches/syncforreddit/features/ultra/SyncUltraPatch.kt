@@ -54,8 +54,8 @@ private val stockImageUrl = methods("Build the stock website preview URL") {
     strings("https://ap.syncforreddit.com/image?url=", "https://i.ytimg.com/vi/", "/amp/s/")
 }.single()
 
-val syncUltra = patch(SyncPatchStrings.enableSyncUltra) {
-    description(SyncPatchStrings.enableSyncUltraDescription)
+val syncUltra = patch(SyncPatchStrings.ultra) {
+    description(SyncPatchStrings.ultraDescription)
     compatibleWith(syncForReddit)
     dependsOn(imageClient)
 

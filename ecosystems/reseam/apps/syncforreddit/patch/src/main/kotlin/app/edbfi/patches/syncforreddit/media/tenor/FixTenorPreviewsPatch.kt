@@ -15,8 +15,8 @@ import app.reseam.patch.patch
 
 private val tenorPreviews = mediaMethods(MediaLiteral.TENOR)
 
-val fixTenorPreviews = patch(SyncPatchStrings.fixTenorPreviews) {
-    description(SyncPatchStrings.fixTenorPreviewsDescription)
+val fixTenorPreviews = patch(SyncPatchStrings.tenor) {
+    description(SyncPatchStrings.tenorDescription)
     compatibleWith(syncForReddit)
     dependsOn(volley, imageClient)
 

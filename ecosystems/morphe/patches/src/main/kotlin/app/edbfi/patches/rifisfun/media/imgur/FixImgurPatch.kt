@@ -2,10 +2,13 @@
 package app.edbfi.patches.rifisfun.media.imgur
 
 import app.edbfi.behaviour.imgur.options.ImgurOptions
+import app.edbfi.patches.rifisfun.Catalog
 import app.edbfi.patches.rifisfun.EXTENSION
 import app.edbfi.patches.rifisfun.RIF_IS_FUN
 import app.edbfi.patches.rifisfun.extensionPatch
 import app.edbfi.patches.shared.addToClass
+import app.edbfi.patches.shared.catalogOption
+import app.edbfi.patches.shared.catalogPatch
 import app.edbfi.patches.shared.extensionMethod
 import app.edbfi.patches.shared.fillStandIn
 import app.edbfi.patches.shared.newMethod
@@ -16,8 +19,6 @@ import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.classDefByOrNull
 import app.morphe.patcher.patch.mutableClassDefBy
-import app.morphe.patcher.patch.patch
-import app.morphe.patcher.patch.stringOption
 import app.morphe.patcher.util.matchSingle
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.AccessFlags
@@ -28,20 +29,11 @@ private const val ALBUM_PARSER = "$EXTENSION/AlbumParser;"
 
 @Suppress("unused")
 val fixImgurPatch =
-    patch(
-        name = "Fix Imgur",
-        description = "Fixes Imgur albums and album thumbnails failing to load, and links with a title in them.",
-        default = true,
-    ) {
+    catalogPatch(Catalog.IMGUR) {
         compatibleWith(RIF_IS_FUN)
         dependsOn(extensionPatch)
 
-        val clientId by stringOption(
-            key = "Imgur client ID",
-            default = ImgurOptions.RIF_DEFAULT_CLIENT_ID,
-            description = "The Imgur API client ID to load albums with. The default is the app's own.",
-            required = true,
-        ) { ImgurOptions.clientIdProblem(it) == null }
+        val clientId by catalogOption(Catalog.IMGUR_IMGURCLIENTID, ImgurOptions.RIF_DEFAULT_CLIENT_ID) { ImgurOptions.clientIdProblem(it) == null }
 
         execute {
             // The album viewer: a task of the request engine, which sends to the proxy URL it was built with. A new

@@ -31,14 +31,14 @@ private val imgurId = method("Stock Imgur ID cleanup") {
     strings("Error: ")
 }
 
-val fixImgur = patch(SyncPatchStrings.fixImgur) {
-    description(SyncPatchStrings.fixImgurDescription)
+val fixImgur = patch(SyncPatchStrings.imgur) {
+    description(SyncPatchStrings.imgurDescription)
     compatibleWith(syncForReddit)
     dependsOn(volley, imageClient)
     val clientId = stringOption(
         "imgurClientId",
-        SyncPatchStrings.imgurClientId,
-        SyncPatchStrings.imgurClientIdDescription,
+        SyncPatchStrings.imgurImgurclientid,
+        SyncPatchStrings.imgurImgurclientidDescription,
         default = ImgurOptions.SYNC_DEFAULT_CLIENT_ID,
         required = true,
     )

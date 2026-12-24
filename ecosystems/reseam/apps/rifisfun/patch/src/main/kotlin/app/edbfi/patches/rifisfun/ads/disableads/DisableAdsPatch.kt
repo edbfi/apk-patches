@@ -66,8 +66,8 @@ private val savedAdRow = method("Read a saved ad row") {
     }
 }
 
-val disableAds = patch(RifPatchStrings.disableAds) {
-    description(RifPatchStrings.disableAdsDescription)
+val disableAds = patch(RifPatchStrings.disableads) {
+    description(RifPatchStrings.disableadsDescription)
     compatibleWith(rifIsFun)
 
     execute {

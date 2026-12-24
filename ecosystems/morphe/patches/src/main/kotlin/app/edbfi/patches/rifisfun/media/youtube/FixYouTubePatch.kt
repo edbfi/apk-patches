@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 package app.edbfi.patches.rifisfun.media.youtube
 
+import app.edbfi.patches.rifisfun.Catalog
 import app.edbfi.patches.rifisfun.RIF_IS_FUN
 import app.edbfi.patches.rifisfun.RIF_PACKAGE
+import app.edbfi.patches.shared.catalogPatch
 import app.edbfi.patches.shared.rewriteStrings
-import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.matchSingle
 
 // YouTube's embedded player wants the embedding app named in the Referer, `https://<app ID>`; a WebView page sets it
@@ -13,11 +14,7 @@ private const val ORIGIN = "https://$RIF_PACKAGE"
 
 @Suppress("unused")
 val fixYouTubePatch =
-    patch(
-        name = "Fix YouTube player",
-        description = "Fixes the built-in YouTube player, which showed a black screen and error code 0.",
-        default = true,
-    ) {
+    catalogPatch(Catalog.YOUTUBE) {
         compatibleWith(RIF_IS_FUN)
 
         execute {

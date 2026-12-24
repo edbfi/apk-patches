@@ -23,8 +23,8 @@ private val startup = klass("com.laurencedawson.reddit_sync.ui.activities.MainAc
     returns(Type.Void)
 }
 
-val disableSyncForLemmyBottomSheet = patch(SyncPatchStrings.disableSyncForLemmyBottomSheet) {
-    description(SyncPatchStrings.disableSyncForLemmyBottomSheetDescription)
+val disableSyncForLemmyBottomSheet = patch(SyncPatchStrings.lemmysheet) {
+    description(SyncPatchStrings.lemmysheetDescription)
     compatibleWith(syncForReddit)
 
     execute {

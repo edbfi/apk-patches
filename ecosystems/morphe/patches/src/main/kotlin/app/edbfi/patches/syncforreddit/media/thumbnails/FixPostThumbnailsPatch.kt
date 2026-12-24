@@ -1,15 +1,16 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 package app.edbfi.patches.syncforreddit.media.thumbnails
 
+import app.edbfi.patches.shared.catalogPatch
 import app.edbfi.patches.shared.insert
 import app.edbfi.patches.shared.one
 import app.edbfi.patches.shared.string
+import app.edbfi.patches.syncforreddit.Catalog
 import app.edbfi.patches.syncforreddit.EXTENSION
 import app.edbfi.patches.syncforreddit.SYNC_FOR_REDDIT
 import app.edbfi.patches.syncforreddit.extensionPatch
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.getReference
 import app.morphe.patcher.util.matchSingle
 import com.android.tools.smali.dexlib2.Opcode
@@ -18,11 +19,7 @@ import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
 @Suppress("unused")
 val fixPostThumbnailsPatch =
-    patch(
-        name = "Fix post thumbnails",
-        description = "Fixes post thumbnails not loading.",
-        default = true,
-    ) {
+    catalogPatch(Catalog.THUMBNAILS) {
         compatibleWith(SYNC_FOR_REDDIT)
         dependsOn(extensionPatch)
 

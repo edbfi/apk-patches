@@ -9,8 +9,8 @@ import app.edbfi.patches.shared.xml.rootNode
 import app.reseam.patch.XmlDocument
 import app.reseam.patch.patch
 
-val keepTypedTextInView = patch(RifPatchStrings.keepTypedTextInView) {
-    description(RifPatchStrings.keepTypedTextInViewDescription)
+val keepTypedTextInView = patch(RifPatchStrings.typedtext) {
+    description(RifPatchStrings.typedtextDescription)
     compatibleWith(rifIsFun)
     execute {
         // rif's APK shortens resource paths, so each layout is found through the resource table.

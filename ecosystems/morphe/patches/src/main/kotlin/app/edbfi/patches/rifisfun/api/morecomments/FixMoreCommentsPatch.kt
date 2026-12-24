@@ -1,11 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 package app.edbfi.patches.rifisfun.api.morecomments
 
+import app.edbfi.patches.rifisfun.Catalog
 import app.edbfi.patches.rifisfun.EXTENSION
 import app.edbfi.patches.rifisfun.RIF_IS_FUN
 import app.edbfi.patches.rifisfun.extensionPatch
 import app.edbfi.patches.rifisfun.matchUserAgent
 import app.edbfi.patches.shared.addToClass
+import app.edbfi.patches.shared.catalogPatch
 import app.edbfi.patches.shared.fillStandIn
 import app.edbfi.patches.shared.insert
 import app.edbfi.patches.shared.newMethod
@@ -17,7 +19,6 @@ import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.classDefByOrNull
 import app.morphe.patcher.patch.mutableClassDefBy
-import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.getReference
 import app.morphe.patcher.util.matchSingle
 import app.morphe.patcher.util.proxy.mutableTypes.MutableField.Companion.toMutable
@@ -36,11 +37,7 @@ private const val REQUEST = "edbfiRequest"
 
 @Suppress("unused")
 val fixMoreCommentsPatch =
-    patch(
-        name = "Fix load more comments",
-        description = "Fixes \"load more comments\" not loading further comments.",
-        default = true,
-    ) {
+    catalogPatch(Catalog.MORECOMMENTS) {
         compatibleWith(RIF_IS_FUN)
         dependsOn(extensionPatch)
 

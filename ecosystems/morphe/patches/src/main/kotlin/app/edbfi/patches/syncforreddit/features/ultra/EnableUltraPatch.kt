@@ -7,6 +7,7 @@ import app.edbfi.behaviour.syncforreddit.ultra.TranslationCredit
 import app.edbfi.behaviour.syncforreddit.ultra.UltraScreens
 import app.edbfi.behaviour.xml.dom.DomNode
 import app.edbfi.patches.shared.alwaysReturn
+import app.edbfi.patches.shared.catalogPatch
 import app.edbfi.patches.shared.checkNoBranchTo
 import app.edbfi.patches.shared.insert
 import app.edbfi.patches.shared.insertOnEveryPath
@@ -19,6 +20,7 @@ import app.edbfi.patches.shared.rewriteStrings
 import app.edbfi.patches.shared.smali
 import app.edbfi.patches.shared.string
 import app.edbfi.patches.shared.withDocuments
+import app.edbfi.patches.syncforreddit.Catalog
 import app.edbfi.patches.syncforreddit.SYNC_FOR_REDDIT
 import app.edbfi.patches.syncforreddit.SourceStringsFingerprint
 import app.edbfi.patches.syncforreddit.addToImageClient
@@ -27,7 +29,6 @@ import app.edbfi.patches.syncforreddit.imageClientHookPatch
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.extensions.InstructionExtensions.removeInstructions
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.getReference
 import app.morphe.patcher.util.matchSingle
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
@@ -52,11 +53,7 @@ private const val SHORTCUT_REGISTRATION = 6
 
 @Suppress("unused")
 val enableUltraPatch =
-    patch(
-        name = "Enable Sync Ultra",
-        description = "Enables the Sync Ultra features that work without Sync's servers, loads website previews on the device, and hides the cloud features that need them.",
-        default = true,
-    ) {
+    catalogPatch(Catalog.ULTRA) {
         compatibleWith(SYNC_FOR_REDDIT)
         dependsOn(extensionPatch, imageClientHookPatch)
 

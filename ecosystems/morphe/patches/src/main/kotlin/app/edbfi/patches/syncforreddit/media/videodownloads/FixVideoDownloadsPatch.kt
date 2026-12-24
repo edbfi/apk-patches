@@ -1,16 +1,17 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 package app.edbfi.patches.syncforreddit.media.videodownloads
 
+import app.edbfi.patches.shared.catalogPatch
 import app.edbfi.patches.shared.one
 import app.edbfi.patches.shared.replace
 import app.edbfi.patches.shared.smali
 import app.edbfi.patches.shared.string
+import app.edbfi.patches.syncforreddit.Catalog
 import app.edbfi.patches.syncforreddit.EXTENSION
 import app.edbfi.patches.syncforreddit.SYNC_FOR_REDDIT
 import app.edbfi.patches.syncforreddit.extensionPatch
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.getReference
 import app.morphe.patcher.util.matchSingle
 import com.android.tools.smali.dexlib2.Opcode
@@ -22,11 +23,7 @@ private const val ELEMENT = "Lorg/w3c/dom/Element;"
 
 @Suppress("unused")
 val fixVideoDownloadsPatch =
-    patch(
-        name = "Fix video downloads",
-        description = "Fixes downloaded Reddit videos having only audio.",
-        default = true,
-    ) {
+    catalogPatch(Catalog.VIDEODOWNLOADS) {
         compatibleWith(SYNC_FOR_REDDIT)
         dependsOn(extensionPatch)
 

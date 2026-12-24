@@ -1,15 +1,16 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 package app.edbfi.patches.rifisfun.links.sharelinks
 
+import app.edbfi.patches.rifisfun.Catalog
 import app.edbfi.patches.rifisfun.EXTENSION
 import app.edbfi.patches.rifisfun.RIF_IS_FUN
 import app.edbfi.patches.rifisfun.extensionPatch
 import app.edbfi.patches.rifisfun.matchUserAgent
+import app.edbfi.patches.shared.catalogPatch
 import app.edbfi.patches.shared.insert
 import app.edbfi.patches.shared.smali
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.classDefByOrNull
-import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.matchSingle
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 
@@ -23,11 +24,7 @@ private const val SHARE_LINKS = "$EXTENSION/ShareLinks;"
  */
 @Suppress("unused")
 val fixSLinksPatch =
-    patch(
-        name = "Fix /s/ links",
-        description = "Opens Reddit share links (/s/) as the post they point to, from the app and from other apps.",
-        default = true,
-    ) {
+    catalogPatch(Catalog.SHARELINKS) {
         compatibleWith(RIF_IS_FUN)
         dependsOn(extensionPatch)
 

@@ -32,8 +32,8 @@ private val postsUrl = method("Posts request URL builder") {
     calls(isDiscussion)
 }
 
-val fixOtherDiscussions = patch(SyncPatchStrings.fixOtherDiscussions) {
-    description(SyncPatchStrings.fixOtherDiscussionsDescription)
+val fixOtherDiscussions = patch(SyncPatchStrings.otherdiscussions) {
+    description(SyncPatchStrings.otherdiscussionsDescription)
     compatibleWith(syncForReddit)
 
     execute {
