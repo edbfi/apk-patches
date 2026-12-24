@@ -26,8 +26,8 @@ private val galleryResponse = method("Parse Sync Reddit gallery") {
     strings("media_metadata", "gallery_data", "Could not load gallery")
 }
 
-val fixGalleries = patch(SyncPatchStrings.fixGalleries) {
-    description(SyncPatchStrings.fixGalleriesDescription)
+val fixGalleries = patch(SyncPatchStrings.galleries) {
+    description(SyncPatchStrings.galleriesDescription)
     compatibleWith(syncForReddit)
     dependsOn(volley)
 

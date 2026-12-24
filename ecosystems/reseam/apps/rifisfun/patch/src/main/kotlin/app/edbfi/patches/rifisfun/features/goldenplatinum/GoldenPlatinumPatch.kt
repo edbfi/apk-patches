@@ -159,8 +159,8 @@ private val themeShopRequest = method("Ask redditthemes.com for the theme list")
  * build has none. The package name itself stays, as the account type, providers and push messages are keyed on it.
  * Synccit and new post notifications need servers that are gone: they stay off, and their settings are hidden.
  */
-val goldenPlatinum = patch(RifPatchStrings.enableGoldenPlatinum) {
-    description(RifPatchStrings.enableGoldenPlatinumDescription)
+val goldenPlatinum = patch(RifPatchStrings.goldenplatinum) {
+    description(RifPatchStrings.goldenplatinumDescription)
     compatibleWith(rifIsFun)
 
     execute {

@@ -15,8 +15,8 @@ private val moreCommentsRequest = method("Sync more comments request constructor
     strings("api/morechildren?always_show_media=1&profile_img=true", "link_id", "children", "api_type")
 }
 
-val fixViewMoreComments = patch(SyncPatchStrings.fixViewMoreComments) {
-    description(SyncPatchStrings.fixViewMoreCommentsDescription)
+val fixViewMoreComments = patch(SyncPatchStrings.morecomments) {
+    description(SyncPatchStrings.morecommentsDescription)
     compatibleWith(syncForReddit)
     dependsOn(volley)
 

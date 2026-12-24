@@ -40,8 +40,8 @@ private val loadPlayer = method("load the YouTube player page") {
     calls { owner("android.webkit.WebView"); name("loadDataWithBaseURL") }
 }
 
-val fixYouTubePlayer = patch(RifPatchStrings.fixYoutubePlayer) {
-    description(RifPatchStrings.fixYoutubePlayerDescription)
+val fixYouTubePlayer = patch(RifPatchStrings.youtube) {
+    description(RifPatchStrings.youtubeDescription)
     compatibleWith(rifIsFun)
 
     execute {

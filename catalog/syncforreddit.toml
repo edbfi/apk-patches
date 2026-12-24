@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Sync for Reddit's patches. scripts/catalog/render.py writes docs/syncforreddit.md from this file, and each edition's
-# build checks its bundle against it with scripts/catalog/parity.py. See AGENTS.md, Catalog.
+# Sync for Reddit's patches. scripts/catalog/render.py writes docs/syncforreddit.md and both editions' patch texts from
+# this file, and each edition's build checks its bundle against it with scripts/catalog/parity.py. See AGENTS.md, Catalog.
 
 [app]
 name = "Sync for Reddit"

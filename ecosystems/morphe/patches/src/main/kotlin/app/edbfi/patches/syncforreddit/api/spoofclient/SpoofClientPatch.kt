@@ -4,6 +4,8 @@ package app.edbfi.patches.syncforreddit.api.spoofclient
 import app.edbfi.behaviour.reddit.oauth.OAuthOptions
 import app.edbfi.patches.shared.alwaysReturn
 import app.edbfi.patches.shared.callee
+import app.edbfi.patches.shared.catalogOption
+import app.edbfi.patches.shared.catalogPatch
 import app.edbfi.patches.shared.fillStandIn
 import app.edbfi.patches.shared.insert
 import app.edbfi.patches.shared.isCallTo
@@ -14,14 +16,13 @@ import app.edbfi.patches.shared.replaceBody
 import app.edbfi.patches.shared.rewriteStrings
 import app.edbfi.patches.shared.smali
 import app.edbfi.patches.shared.string
+import app.edbfi.patches.syncforreddit.Catalog
 import app.edbfi.patches.syncforreddit.EXTENSION
 import app.edbfi.patches.syncforreddit.SYNC_FOR_REDDIT
 import app.edbfi.patches.syncforreddit.extensionPatch
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.patch
-import app.morphe.patcher.patch.stringOption
 import app.morphe.patcher.util.getReference
 import app.morphe.patcher.util.matchSingle
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
@@ -37,36 +38,15 @@ private const val SPOOF = "$EXTENSION/SpoofClient;"
 
 @Suppress("unused")
 val spoofClientPatch =
-    patch(
-        name = "Spoof client",
-        description = "Restores login and browsing by using another app's Reddit OAuth client.",
-        default = true,
-    ) {
+    catalogPatch(Catalog.SPOOFCLIENT) {
         compatibleWith(SYNC_FOR_REDDIT)
         dependsOn(extensionPatch)
 
-        val clientId by stringOption(
-            key = "OAuth client ID",
-            default = OAuthOptions.DEFAULT_CLIENT_ID,
-            description =
-            "The Reddit OAuth client ID of an installed app. The default is RedReader's. " +
-                "Change the redirect URI and User-Agent with it.",
-            required = true,
-        ) { OAuthOptions.clientIdProblem(it) == null }
+        val clientId by catalogOption(Catalog.SPOOFCLIENT_CLIENTID, OAuthOptions.DEFAULT_CLIENT_ID) { OAuthOptions.clientIdProblem(it) == null }
 
-        val redirectUri by stringOption(
-            key = "Redirect URI",
-            default = OAuthOptions.DEFAULT_REDIRECT_URI,
-            description = "The redirect URI registered for the client ID, without characters that need URL encoding.",
-            required = true,
-        ) { OAuthOptions.redirectUriProblem(it) == null }
+        val redirectUri by catalogOption(Catalog.SPOOFCLIENT_REDIRECTURI, OAuthOptions.DEFAULT_REDIRECT_URI) { OAuthOptions.redirectUriProblem(it) == null }
 
-        val userAgent by stringOption(
-            key = "User-Agent",
-            default = OAuthOptions.DEFAULT_USER_AGENT,
-            description = "The User-Agent sent to Reddit: that of the app the client ID belongs to.",
-            required = true,
-        ) { OAuthOptions.userAgentProblem(it) == null }
+        val userAgent by catalogOption(Catalog.SPOOFCLIENT_USERAGENT, OAuthOptions.DEFAULT_USER_AGENT) { OAuthOptions.userAgentProblem(it) == null }
 
         execute {
             val id = clientId!!

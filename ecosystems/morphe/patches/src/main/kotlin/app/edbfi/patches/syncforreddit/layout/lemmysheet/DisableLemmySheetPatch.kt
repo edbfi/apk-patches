@@ -1,12 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 package app.edbfi.patches.syncforreddit.layout.lemmysheet
 
+import app.edbfi.patches.shared.catalogPatch
 import app.edbfi.patches.shared.one
 import app.edbfi.patches.shared.prototype
+import app.edbfi.patches.syncforreddit.Catalog
 import app.edbfi.patches.syncforreddit.SYNC_FOR_REDDIT
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.extensions.InstructionExtensions.removeInstruction
-import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.getReference
 import app.morphe.patcher.util.matchSingle
 import com.android.tools.smali.dexlib2.Opcode
@@ -22,11 +23,7 @@ private const val SHOW_SHEET = "(Ljava/lang/Class;Landroidx/fragment/app/Fragmen
 
 @Suppress("unused")
 val disableLemmySheetPatch =
-    patch(
-        name = "Disable Sync for Lemmy bottom sheet",
-        description = "Removes the Sync for Lemmy promotion that shows at every start.",
-        default = true,
-    ) {
+    catalogPatch(Catalog.LEMMYSHEET) {
         compatibleWith(SYNC_FOR_REDDIT)
 
         execute {

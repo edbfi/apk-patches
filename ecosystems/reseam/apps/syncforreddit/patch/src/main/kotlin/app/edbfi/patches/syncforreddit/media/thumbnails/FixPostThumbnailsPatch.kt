@@ -23,8 +23,8 @@ private val thumbnailRead = postThumbnail.points("Read the listing's thumbnail U
     then { resultOf(Type.String) }
 }.single().captureAs("url", Type.String)
 
-val fixPostThumbnails = patch(SyncPatchStrings.fixPostThumbnails) {
-    description(SyncPatchStrings.fixPostThumbnailsDescription)
+val fixPostThumbnails = patch(SyncPatchStrings.thumbnails) {
+    description(SyncPatchStrings.thumbnailsDescription)
     compatibleWith(syncForReddit)
 
     execute {

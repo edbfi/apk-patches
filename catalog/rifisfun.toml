@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# rif is fun's patches. scripts/catalog/render.py writes docs/rifisfun.md from this file, and each edition's build
-# checks its bundle against it with scripts/catalog/parity.py. See AGENTS.md, Catalog.
+# rif is fun's patches. scripts/catalog/render.py writes docs/rifisfun.md and both editions' patch texts from this file,
+# and each edition's build checks its bundle against it with scripts/catalog/parity.py. See AGENTS.md, Catalog.
 
 [app]
 name = "rif is fun"

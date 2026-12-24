@@ -8,8 +8,8 @@ import app.edbfi.patches.syncforreddit.syncForReddit
 import app.reseam.patch.before
 import app.reseam.patch.patch
 
-val fixMediaLinks = patch(SyncPatchStrings.fixMediaLinks) {
-    description(SyncPatchStrings.fixMediaLinksDescription)
+val fixMediaLinks = patch(SyncPatchStrings.medialinks) {
+    description(SyncPatchStrings.medialinksDescription)
     compatibleWith(syncForReddit)
     execute {
         // Before Sync classifies the link: it opens a video player link (reddit.com/link/<id>/video/<media ID>/player)

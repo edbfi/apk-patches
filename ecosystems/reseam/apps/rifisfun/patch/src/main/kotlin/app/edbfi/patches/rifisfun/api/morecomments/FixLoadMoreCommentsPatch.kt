@@ -82,8 +82,8 @@ private val parseReply = method("Parse more comments reply") {
 
 private const val REQUEST = "edbfiRequest"
 
-val fixLoadMoreComments = patch(RifPatchStrings.fixLoadMoreComments) {
-    description(RifPatchStrings.fixLoadMoreCommentsDescription)
+val fixLoadMoreComments = patch(RifPatchStrings.morecomments) {
+    description(RifPatchStrings.morecommentsDescription)
     compatibleWith(rifIsFun)
     execute {
         // CommentRequest reads the two public fields of rif's R8-renamed AndroidX Pair through a compile-only stub.

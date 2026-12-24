@@ -144,6 +144,11 @@ def single_line(value: object) -> bool:
     return isinstance(value, str) and "\n" not in value and "\r" not in value
 
 
+def one_line(value: str) -> bool:
+    """Whether value has no other whitespace than single spaces between words, and nothing XML can't hold."""
+    return value.isprintable() and value == " ".join(value.split())
+
+
 def heading_slug(value: str) -> str:
     """Approximate GitHub's slug for the literal text shown in a heading."""
     value = " ".join(value.split())
@@ -197,7 +202,8 @@ def check(app: App) -> None:
         options = {}
         for option in patch.get("option", []):
             require(set(option) <= {"id", "title", "description", "type", "default", "required", "keys"} and
-                    ID.fullmatch(option.get("id", "")) is not None and option["id"] not in options,
+                    ID.fullmatch(option.get("id", "")) is not None and option["id"] not in options and
+                    option["id"] != "description",  # its generated name would be the patch's description's
                     f"{label}: bad option {option.get('id')!r}")
             options[option["id"]] = option
             require(option.get("type") in TYPES and type(option.get("required")) is bool and
@@ -255,6 +261,14 @@ def check(app: App) -> None:
             resolved = resolve(patch, ecosystem)
             require(resolved.name not in names[ecosystem], f"{label}: {ecosystem} already has a patch named {resolved.name!r}")
             names[ecosystem].add(resolved.name)
+            # Android collapses other whitespace in string resources, so the editions would show different texts.
+            for shown in (resolved, *resolved.options):
+                title = shown.name if shown is resolved else shown.title
+                require(one_line(title) and one_line(shown.description),
+                        f"{label}: {ecosystem} names, titles and descriptions must be one line, with single spaces "
+                        "and no invisible characters")
+            require(all(isinstance(option.key, str) and one_line(option.key) for option in resolved.options),
+                    f"{label}: {ecosystem} option keys must be one line, with single spaces and no invisible characters")
             if "all" in texts:
                 headings[ecosystem].add("options")
                 titles.append((ecosystem, patch["name"], label))

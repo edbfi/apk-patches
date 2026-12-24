@@ -94,18 +94,18 @@ private val userAgent = method("Sync Reddit User-Agent") {
     stringsStartingWith("android:com.laurencedawson.reddit_sync:")
 }
 
-val spoofClient = patch(SyncPatchStrings.spoofClient) {
-    description(SyncPatchStrings.spoofClientDescription)
+val spoofClient = patch(SyncPatchStrings.spoofclient) {
+    description(SyncPatchStrings.spoofclientDescription)
     compatibleWith(syncForReddit)
 
     val clientId = stringOption(
-        "clientId", SyncPatchStrings.oauthClientId, SyncPatchStrings.oauthClientIdDescription, default = OAuthOptions.DEFAULT_CLIENT_ID, required = true,
+        "clientId", SyncPatchStrings.spoofclientClientid, SyncPatchStrings.spoofclientClientidDescription, default = OAuthOptions.DEFAULT_CLIENT_ID, required = true,
     )
     val redirectUri = stringOption(
-        "redirectUri", SyncPatchStrings.oauthRedirectUri, SyncPatchStrings.oauthRedirectUriDescription, default = OAuthOptions.DEFAULT_REDIRECT_URI, required = true,
+        "redirectUri", SyncPatchStrings.spoofclientRedirecturi, SyncPatchStrings.spoofclientRedirecturiDescription, default = OAuthOptions.DEFAULT_REDIRECT_URI, required = true,
     )
     val agent = stringOption(
-        "userAgent", SyncPatchStrings.oauthUserAgent, SyncPatchStrings.oauthUserAgentDescription, default = OAuthOptions.DEFAULT_USER_AGENT, required = true,
+        "userAgent", SyncPatchStrings.spoofclientUseragent, SyncPatchStrings.spoofclientUseragentDescription, default = OAuthOptions.DEFAULT_USER_AGENT, required = true,
     )
 
     execute {

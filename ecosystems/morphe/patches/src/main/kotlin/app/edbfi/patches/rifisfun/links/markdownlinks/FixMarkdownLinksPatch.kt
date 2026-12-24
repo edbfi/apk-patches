@@ -1,20 +1,17 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 package app.edbfi.patches.rifisfun.links.markdownlinks
 
+import app.edbfi.patches.rifisfun.Catalog
 import app.edbfi.patches.rifisfun.EXTENSION
 import app.edbfi.patches.rifisfun.RIF_IS_FUN
 import app.edbfi.patches.rifisfun.extensionPatch
+import app.edbfi.patches.shared.catalogPatch
 import app.edbfi.patches.shared.insert
-import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.matchSingle
 
 @Suppress("unused")
 val fixMarkdownLinksPatch =
-    patch(
-        name = "Fix markdown links",
-        description = "Shows markdown links that Reddit leaves as raw text, such as links to u/name, as links.",
-        default = true,
-    ) {
+    catalogPatch(Catalog.MARKDOWNLINKS) {
         compatibleWith(RIF_IS_FUN)
         dependsOn(extensionPatch)
 

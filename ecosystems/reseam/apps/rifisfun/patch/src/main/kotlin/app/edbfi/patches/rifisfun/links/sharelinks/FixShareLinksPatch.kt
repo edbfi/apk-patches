@@ -45,8 +45,8 @@ private val userPathCreated = created("UserPathDummyActivity")
 // The invisible activity that routes a Reddit URL to the activity for its type.
 private val routerCreated = created("RedditMailClickDummyActivity")
 
-val fixShareLinks = patch(RifPatchStrings.fixShareLinks) {
-    description(RifPatchStrings.fixShareLinksDescription)
+val fixShareLinks = patch(RifPatchStrings.sharelinks) {
+    description(RifPatchStrings.sharelinksDescription)
     compatibleWith(rifIsFun)
     execute {
         // The link is the opener's first parameter, and its context the ninth.

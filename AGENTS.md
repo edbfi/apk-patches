@@ -59,9 +59,14 @@ Coordinate with other agents. **Run only one build, patch run or device boot at 
 
 - Define patches once in `catalog/<app>.toml` using the [schema](scripts/catalog/catalog.py). Record compatibility
   and option keys per edition and the Reseam manifest ID. Keep `[[patch.difference]]` only while values differ.
-- When names, descriptions, defaults, versions or options change, update the catalog, run
-  `python3 scripts/catalog/render.py` and commit the generated pages with the patch. Never edit `docs/<app>.md`
-  directly. Update README counts per edition for user-visible patches only.
+- Write names, descriptions and option texts only there. When a text, default, version or option changes, update the
+  catalog, run `python3 scripts/catalog/render.py` and commit what it generates with the patch: `docs/<app>.md`,
+  Morphe's `<app>/Catalog.kt` and Reseam's `strings.xml`. Never edit those directly. Update README counts per edition
+  for user-visible patches only.
+- Generated names follow the catalog's ids: `Catalog.SPOOFCLIENT_CLIENTID` in Morphe, `spoofclient_clientid` in Reseam,
+  `<App>PatchStrings.spoofclientClientid` in its Kotlin.
+  Option defaults come from the constants in `behaviour/patch/`, versions from each edition's compatibility file, and
+  patches off by default are set so in Reseam's Kotlin. The parity check compares them with the catalog.
 - Use “Compatible version” for Reseam until every listed version has runtime evidence.
 
 ## Behaviour and runtime
@@ -114,8 +119,8 @@ Paths in the Morphe and Reseam sections are relative to each edition unless stat
 - Use the pinned Patcher API. Check `software.morphe.patches` in `settings.gradle.kts`, desktop CLI and SHA-256
   in `recipes.just` and `morphe-patcher` in `gradle/libs.versions.toml`. Pin the newest patcher supported by
   both stable Manager and desktop. Gradle uses JDK 25. Keep patch class files at Java 17 or older for Manager.
-- Use `patch(...)` with `execute {}`, adjacent `Fingerprints.kt` and the app's `Compatibility` with tested
-  versions in `targets`. Morphe saves selections by patch name and options by key. Keep both stable.
+- Use `catalogPatch(Catalog.<ID>)` with `execute {}`, adjacent `Fingerprints.kt` and the app's `Compatibility` with
+  tested versions in `targets`. Morphe saves selections by patch name and options by key. Keep both stable.
 - Use `matchSingle()` or check counts from `matchAll()` or `matchAllOrNull()`. Throw `PatchException` on missing
   or ambiguous matches. Never take the first match. Fingerprint `accessFlags` match exactly. For subsets use
   `hasFlags` in `custom`. A failed patch stops the run and no app is written, unless someone turns on “Continue on
@@ -139,7 +144,7 @@ Paths in the Morphe and Reseam sections are relative to each edition unless stat
   `scripts/reseam-release.sh`, the arm64 example and [SDK guide link](https://github.com/Reseam/reseam/tree/v1.7.0/docs)
   with the pin.
 - Define public top-level patch `val`s in `apps/<app>/patch/`. The Kotlin package and property form the manifest ID.
-  Keep both stable. Use unnamed patches for dependencies, English resources in `src/main/strings/values/strings.xml`
+  Keep both stable. Use unnamed patches for dependencies, the generated `strings.xml` through `<App>PatchStrings`
   and `compatibleWith` for package and version. Prefer SDK targets, points and typed code blocks.
 - Reseam undoes everything a failed patch changed, so keep each check beside its edit: no pass that resolves targets
   first. Where an edit changes what a later target is found by, do the later one first. Keep what patches collect over a

@@ -1,20 +1,17 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 package app.edbfi.patches.syncforreddit.api.otherdiscussions
 
+import app.edbfi.patches.shared.catalogPatch
 import app.edbfi.patches.shared.insert
+import app.edbfi.patches.syncforreddit.Catalog
 import app.edbfi.patches.syncforreddit.EXTENSION
 import app.edbfi.patches.syncforreddit.SYNC_FOR_REDDIT
 import app.edbfi.patches.syncforreddit.extensionPatch
-import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.matchSingle
 
 @Suppress("unused")
 val fixOtherDiscussionsPatch =
-    patch(
-        name = "Fix Other discussions",
-        description = "Fixes \"Other discussions\" failing to load, by searching Reddit for the link instead.",
-        default = true,
-    ) {
+    catalogPatch(Catalog.OTHERDISCUSSIONS) {
         compatibleWith(SYNC_FOR_REDDIT)
         dependsOn(extensionPatch)
 

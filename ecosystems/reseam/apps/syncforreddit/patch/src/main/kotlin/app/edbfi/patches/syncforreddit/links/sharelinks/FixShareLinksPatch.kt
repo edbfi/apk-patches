@@ -48,8 +48,8 @@ private val userAgent = method("Sync Reddit request headers") {
     invokeStatic { owner(accountSingleton.descriptor); params(); returns(Type.String) }
 }.single().callee()
 
-val fixShareLinks = patch(SyncPatchStrings.fixShareLinks) {
-    description(SyncPatchStrings.fixShareLinksDescription)
+val fixShareLinks = patch(SyncPatchStrings.sharelinks) {
+    description(SyncPatchStrings.sharelinksDescription)
     compatibleWith(syncForReddit)
     dependsOn(volley)
 

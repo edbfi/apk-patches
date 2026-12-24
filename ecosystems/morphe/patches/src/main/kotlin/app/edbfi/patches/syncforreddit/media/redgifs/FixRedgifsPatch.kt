@@ -1,15 +1,16 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 package app.edbfi.patches.syncforreddit.media.redgifs
 
+import app.edbfi.patches.shared.catalogPatch
 import app.edbfi.patches.shared.insert
 import app.edbfi.patches.shared.parameterList
+import app.edbfi.patches.syncforreddit.Catalog
 import app.edbfi.patches.syncforreddit.EXTENSION
 import app.edbfi.patches.syncforreddit.SYNC_FOR_REDDIT
 import app.edbfi.patches.syncforreddit.answerRequests
 import app.edbfi.patches.syncforreddit.volleyPatch
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.getReference
 import app.morphe.patcher.util.matchSingle
 import com.android.tools.smali.dexlib2.Opcode
@@ -22,11 +23,7 @@ private const val FACTORY = "Lcom/google/android/exoplayer2/upstream/DataSource\
 
 @Suppress("unused")
 val fixRedgifsPatch =
-    patch(
-        name = "Fix Redgifs",
-        description = "Fixes Redgifs videos not loading, Enhanced autoplay's included.",
-        default = true,
-    ) {
+    catalogPatch(Catalog.REDGIFS) {
         compatibleWith(SYNC_FOR_REDDIT)
         dependsOn(volleyPatch)
 

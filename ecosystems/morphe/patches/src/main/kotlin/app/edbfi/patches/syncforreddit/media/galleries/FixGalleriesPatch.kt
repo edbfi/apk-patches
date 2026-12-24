@@ -1,13 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 package app.edbfi.patches.syncforreddit.media.galleries
 
+import app.edbfi.patches.shared.catalogPatch
 import app.edbfi.patches.shared.insert
+import app.edbfi.patches.syncforreddit.Catalog
 import app.edbfi.patches.syncforreddit.EXTENSION
 import app.edbfi.patches.syncforreddit.SYNC_FOR_REDDIT
 import app.edbfi.patches.syncforreddit.volleyPatch
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.matchSingle
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
@@ -16,11 +17,7 @@ private const val GALLERIES = "$EXTENSION/Galleries;"
 
 @Suppress("unused")
 val fixGalleriesPatch =
-    patch(
-        name = "Fix galleries",
-        description = "Fixes Reddit galleries failing to open.",
-        default = true,
-    ) {
+    catalogPatch(Catalog.GALLERIES) {
         compatibleWith(SYNC_FOR_REDDIT)
         dependsOn(volleyPatch)
 

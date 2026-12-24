@@ -1,12 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 package app.edbfi.patches.syncforreddit.links.medialinks
 
+import app.edbfi.patches.shared.catalogPatch
 import app.edbfi.patches.shared.insert
+import app.edbfi.patches.syncforreddit.Catalog
 import app.edbfi.patches.syncforreddit.EXTENSION
 import app.edbfi.patches.syncforreddit.SYNC_FOR_REDDIT
 import app.edbfi.patches.syncforreddit.extensionPatch
 import app.edbfi.patches.syncforreddit.links.sharelinks.LinkRouterFingerprint
-import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.matchSingle
 
 /**
@@ -16,11 +17,7 @@ import app.morphe.patcher.util.matchSingle
  */
 @Suppress("unused")
 val fixMediaLinksPatch =
-    patch(
-        name = "Fix media links",
-        description = "Opens reddit.com/media links and Reddit's video player links as the image or video they show.",
-        default = true,
-    ) {
+    catalogPatch(Catalog.MEDIALINKS) {
         compatibleWith(SYNC_FOR_REDDIT)
         dependsOn(extensionPatch)
 

@@ -21,8 +21,8 @@ private val adsEnabled = method("Sync ads preference read") {
     strings("ADS ENABLED ID: ", "SyncIapHelper")
 }
 
-val disableAds = patch(SyncPatchStrings.disableAds) {
-    description(SyncPatchStrings.disableAdsDescription)
+val disableAds = patch(SyncPatchStrings.disableads) {
+    description(SyncPatchStrings.disableadsDescription)
     compatibleWith(syncForReddit)
 
     execute {

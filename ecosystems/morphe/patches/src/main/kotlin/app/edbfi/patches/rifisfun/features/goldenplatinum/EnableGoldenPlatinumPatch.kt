@@ -4,10 +4,12 @@ package app.edbfi.patches.rifisfun.features.goldenplatinum
 import app.edbfi.behaviour.rifisfun.platinum.ProScreens
 import app.edbfi.behaviour.rifisfun.platinum.ProTexts
 import app.edbfi.behaviour.xml.dom.DomNode
+import app.edbfi.patches.rifisfun.Catalog
 import app.edbfi.patches.rifisfun.EXTENSION
 import app.edbfi.patches.rifisfun.RIF_IS_FUN
 import app.edbfi.patches.rifisfun.extensionPatch
 import app.edbfi.patches.shared.alwaysReturn
+import app.edbfi.patches.shared.catalogPatch
 import app.edbfi.patches.shared.elements
 import app.edbfi.patches.shared.insert
 import app.edbfi.patches.shared.localRegisters
@@ -20,7 +22,6 @@ import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.document
-import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.getMutableMethod
 import app.morphe.patcher.util.getReference
 import app.morphe.patcher.util.matchSingle
@@ -40,11 +41,7 @@ private const val PARSER = "Lorg/xmlpull/v1/XmlPullParser;"
 
 @Suppress("unused")
 val enableGoldenPlatinumPatch =
-    patch(
-        name = "Enable golden platinum",
-        description = "Enables the golden platinum features that work without rif's servers, hides those that need them, and makes the ads setting switch only ads.",
-        default = true,
-    ) {
+    catalogPatch(Catalog.GOLDENPLATINUM) {
         compatibleWith(RIF_IS_FUN)
         dependsOn(extensionPatch)
 
