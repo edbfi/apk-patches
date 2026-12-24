@@ -147,11 +147,11 @@ public final class UltraScreens {
 
     private static final class Screen {
         private final String name;
-        private final List<XmlNode> nodes;
+        private final XmlNode root;
 
         Screen(String name, XmlNode root) {
             this.name = name;
-            this.nodes = root.all();
+            this.root = root;
             check(root.tag().equals("PreferenceScreen"), "root " + root.tag());
         }
 
@@ -161,15 +161,11 @@ public final class UltraScreens {
 
         /** The one element whose attribute has this value, which must have this tag. */
         XmlNode only(String attribute, String value, String tag) {
-            XmlNode found = null;
-            for (XmlNode node : nodes) {
-                if (!value.equals(node.get(attribute))) continue;
-                check(found == null, "second element with " + attribute + "=" + value);
-                found = node;
+            try {
+                return root.only(attribute, value, tag);
+            } catch (IllegalStateException error) {
+                throw new IllegalStateException(error.getMessage() + " in " + name, error);
             }
-            if (found == null) throw new IllegalStateException("No element with " + attribute + "=" + value + " in " + name);
-            check(found.tag().equals(tag), "tag " + found.tag() + " for " + attribute + "=" + value);
-            return found;
         }
 
         /** The one row with this key, which must sit in this section and have this summary. */

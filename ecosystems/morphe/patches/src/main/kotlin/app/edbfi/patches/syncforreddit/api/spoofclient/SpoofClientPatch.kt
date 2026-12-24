@@ -2,6 +2,7 @@
 package app.edbfi.patches.syncforreddit.api.spoofclient
 
 import app.edbfi.behaviour.reddit.oauth.OAuthOptions
+import app.edbfi.behaviour.syncforreddit.login.LoginUrls
 import app.edbfi.patches.shared.alwaysReturn
 import app.edbfi.patches.shared.callee
 import app.edbfi.patches.shared.catalogOption
@@ -33,7 +34,6 @@ import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
-private const val WWW_API = "https://www.reddit.com/api/v1/"
 private const val SPOOF = "$EXTENSION/SpoofClient;"
 
 @Suppress("unused")
@@ -55,15 +55,11 @@ val spoofClientPatch =
             val callback = LoginCallbackFingerprint.matchSingle().method
             callback.callee("redirect URI check", Opcode.INVOKE_STATIC) { isCallTo(it, redirectCheck) }
 
-            // ssl.reddit.com answers 301 to www.reddit.com, which turns the token POSTs into GETs. The client ID is a literal
-            // in one of its URLs, the authorize URL; the redirect URI is appended from the method above.
+            // The login's URLs, to a host that still takes them, with the client ID. The redirect URI is appended to the
+            // authorize URL from the method above.
             val apiMethods = SslApiFingerprint.matchAllOrNull().orEmpty().map { it.method }
-            val urls = apiMethods.flatMap { method -> method.instructions.mapNotNull { it.string }.filter { it.startsWith(SSL_API) } }
-            val clientIdUrl = urls.singleOrNull { "client_id=" in it }
-            if (urls.size != 6 || clientIdUrl?.startsWith("${SSL_API}authorize.compact?") != true) {
-                throw PatchException("Expected 6 ssl.reddit.com API URLs, only the authorize URL with a client ID, found $urls")
-            }
-            for (method in apiMethods) method.rewriteStrings { it.onWwwApi(id) }
+            LoginUrls.check(apiMethods.flatMap { method -> method.instructions.mapNotNull { it.string }.filter { it.startsWith(LoginUrls.STOCK) } })
+            for (method in apiMethods) method.rewriteStrings { LoginUrls.onWww(it, id) }
 
             // The login WebView's callback takes Reddit's answer at the redirect URI's address only.
             redirectCheck.replaceBody(
@@ -83,12 +79,6 @@ val spoofClientPatch =
             UserAgentFingerprint.matchSingle().method.alwaysReturn(OAuthOptions.userAgent(userAgent!!))
         }
     }
-
-private fun String.onWwwApi(clientId: String) = if (startsWith(SSL_API)) {
-    WWW_API + removePrefix(SSL_API).replace(Regex("client_id=[^&]*"), "client_id=$clientId")
-} else {
-    null
-}
 
 /**
  * Makes the login WebView's callback stay on the page when [redirect], the redirect URI's method, and SpoofClient say a

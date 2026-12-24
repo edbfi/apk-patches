@@ -95,13 +95,7 @@ public final class ProScreens {
 
     /** The one preference with this key, which must have this tag. */
     private static XmlNode only(XmlNode root, String key, String tag) {
-        List<XmlNode> found = new ArrayList<>();
-        for (XmlNode node : root.all()) {
-            if (key.equals(node.get(KEY))) found.add(node);
-        }
-        check(found.size() == 1, "Expected one preference " + key + ", found " + found.size());
-        check(found.get(0).tag().equals(tag), "Expected " + tag + " for preference " + key + ", found " + found.get(0).tag());
-        return found.get(0);
+        return root.only(KEY, key, tag);
     }
 
     private static void check(boolean expected, String problem) {

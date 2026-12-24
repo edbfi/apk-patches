@@ -2,8 +2,10 @@
 
 package app.edbfi.patches.rifisfun.ads.disableads
 
+import app.edbfi.behaviour.rifisfun.ads.AdSdks
 import app.edbfi.patches.rifisfun.RifPatchStrings
 import app.edbfi.patches.rifisfun.rifIsFun
+import app.edbfi.patches.shared.xml.rootNode
 import app.reseam.patch.Type
 import app.reseam.patch.alwaysReturn
 import app.reseam.patch.dex.AccessFlags
@@ -17,11 +19,7 @@ import app.reseam.patch.patch
 private const val MAIN_ACTIVITY = "com.andrewshu.android.reddit.MainActivity"
 private const val THEMED_ACTIVITY = "com.andrewshu.android.reddit.theme.BaseThemedActivity"
 private const val THEME_MANIFEST = "com.andrewshu.android.reddit.theme.manifest.ThemeManifest"
-private const val MOBILE_ADS_PROVIDER = "com.google.android.gms.ads.MobileAdsInitProvider"
-private const val APPLOVIN_PROVIDER = "com.applovin.sdk.AppLovinInitProvider"
 private const val IO_EXCEPTION = "Ljava/io/IOException;"
-private const val SECURITY_PRIVACY = "security_privacy_preferences"
-private const val REVOKE_CONSENT = "REVOKE_ADS_GDPR_CONSENT"
 
 private val adHelpers = klass(MAIN_ACTIVITY).method("<clinit>") {
     opcode(Opcode.CONST_CLASS, Opcode.SPUT_OBJECT)
@@ -72,17 +70,11 @@ val disableAds = patch(RifPatchStrings.disableads) {
 
     execute {
         // Revoking consent would start the SDK, then do nothing. Settings Search reads the same screen.
-        check(resources.paths("xml", SECURITY_PRIVACY).distinct().size == 1) { "Expected one $SECURITY_PRIVACY screen" }
-        resources.xml("xml", SECURITY_PRIVACY).use { privacy ->
-            val revokeConsent = privacy.findByAttribute("android:key", REVOKE_CONSENT).singleOrNull() ?: error("Expected one preference $REVOKE_CONSENT")
-            check(revokeConsent.tag == "Preference") { "$REVOKE_CONSENT is a ${revokeConsent.tag}, not a Preference" }
-            revokeConsent.remove()
-        }
+        check(resources.paths("xml", AdSdks.PRIVACY_SCREEN).distinct().size == 1) { "Expected one ${AdSdks.PRIVACY_SCREEN} screen" }
+        resources.xml("xml", AdSdks.PRIVACY_SCREEN).use { AdSdks.removeConsentRow(it.rootNode()) }
         manifest.edit {
             val providers = findByTag("provider")
-            listOf(MOBILE_ADS_PROVIDER, APPLOVIN_PROVIDER).forEach { name ->
-                providers.single { it["android:name"] == name }.setBool("android:enabled", false)
-            }
+            AdSdks.INIT_PROVIDERS.forEach { name -> providers.single { it["android:name"] == name }.setBool("android:enabled", false) }
         }
         // The activity initializer only installs optional ad helpers. Leaving those fields null
         // takes the existing no-helper path without changing the stored ads/feature preference.

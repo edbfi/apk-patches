@@ -49,6 +49,14 @@ private val requestUri = method("Request engine URI") {
     returns(IMGUR_URI)
 }
 
+/** The album viewer's URL, on its developer's proxy: the extension reads the album's ID from this path. */
+private val proxyAlbumUrl = method("Imgur album proxy URL") {
+    flags(AccessFlags.STATIC)
+    params(Type.String, Type.Boolean)
+    returns(IMGUR_URI)
+    strings("api", "imgur", "3", "gallery", "album")
+}
+
 private val albumCover = method("Imgur album cover URI") {
     params(IMGUR_URI)
     returns(Type.String)
@@ -82,6 +90,11 @@ val fixImgur = patch(RifPatchStrings.imgur) {
             "The Imgur album task already has its own background method"
         }
         check(task.method(PARSE_METHOD, PARSE_PROTO) == null) { "The Imgur album task already has $PARSE_METHOD" }
+
+        // The task is an inner class of the viewer's model, which builds the URL.
+        check(task.descriptor.startsWith(proxyAlbumUrl.owner.removeSuffix(";") + "$")) {
+            "The album task ${task.descriptor} isn't in the class of the proxy URL, ${proxyAlbumUrl.owner}"
+        }
 
         Imgur.clientId.implement { returnValue(string(id)) }
         // The task skips the engine's request: the album comes from Imgur's API and goes to the task's own parser.

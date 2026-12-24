@@ -4,6 +4,7 @@
 
 package app.edbfi.patches.syncforreddit.api.spoofclient
 
+import app.edbfi.behaviour.syncforreddit.login.LoginUrls
 import app.edbfi.patches.shared.hasFlags
 import app.edbfi.patches.shared.string
 import app.edbfi.patches.syncforreddit.declaredIn
@@ -13,8 +14,6 @@ import app.morphe.patcher.methodCall
 import app.morphe.patcher.string
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.iface.Method
-
-internal const val SSL_API = "https://ssl.reddit.com/api/v1/"
 
 /** Whether the method loads a string literal that [predicate] accepts. */
 private fun Method.holdsString(predicate: (String) -> Boolean) = implementation?.instructions?.any { it.string?.let(predicate) == true } == true
@@ -74,5 +73,5 @@ internal object UserAgentFingerprint : Fingerprint(
 
 /** The login's methods holding an ssl.reddit.com URL: four token requests, the authorize URL and the login page's check for it. */
 internal object SslApiFingerprint : Fingerprint(
-    strings = listOf(string(SSL_API, StringComparisonType.STARTS_WITH)),
+    strings = listOf(string(LoginUrls.STOCK, StringComparisonType.STARTS_WITH)),
 )
