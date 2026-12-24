@@ -160,8 +160,8 @@ val spoofClient = patch(RifPatchStrings.spoofClient) {
 
         check(authorize.method.replaceAllStrings(STOCK_AUTHORIZE, AUTHORIZE) == 1)
         authorizeClient.before { capture("clientId").assign(string(oauthClientId)) }
-        // The login WebView takes Reddit's answer at the redirect URI's address only. Before the redirect URI changes, which
-        // this check is found by.
+        // The login WebView takes Reddit's answer at the redirect URI's address only. This check is found by the literal the
+        // next edit rewrites, so it goes first.
         callbackPredicate.redirectTo(SpoofClient.matchesEndpoint)
         holders.forEach { check(oauthRedirect == STOCK_REDIRECT || it.method.replaceAllStrings(STOCK_REDIRECT, oauthRedirect) == 1) }
         // It stays on the page when a navigation can't be this login's answer.
