@@ -47,6 +47,7 @@ internal fun fillStandIn(
 ) {
     val target = method.find()
     if ((target.parameterTypes + target.returnType).any { it.toString() in listOf("J", "D") }) throw PatchException("$method takes or returns a long or double")
+    if (!reference.endsWith(")V") && !reference.endsWith(")${target.returnType}")) throw PatchException("$reference doesn't return what $method does")
     val static = AccessFlags.STATIC.isSet(target.accessFlags)
     val kind = when {
         static -> "static"

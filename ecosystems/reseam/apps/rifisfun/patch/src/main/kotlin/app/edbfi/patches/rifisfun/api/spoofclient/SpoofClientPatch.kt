@@ -19,7 +19,6 @@ import app.reseam.patch.points
 import app.reseam.patch.redirectTo
 import app.reseam.patch.replace
 
-
 private val authorize = RifMembers.AUTHORIZE_URL.target()
 
 private val authorizeClient = authorize.points("authorization client ID query parameter") {

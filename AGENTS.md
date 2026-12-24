@@ -107,15 +107,15 @@ supported versions. Expose patches, keep helpers internal and let each patch add
 hook: no switches at runtime.
 
 Both apps are discontinued, so the patches support one build of each: its last. Name a member of the app by what that
-build calls it, once for both editions, as an `AppMethod` or `AppField` in `behaviour/patch/<app>/` (`RifMembers`,
-`SyncMembers`, `UltraMembers`). Say there what it does, and give a method the strongest proof that holds whatever other
+build calls it, once for both editions, as an `AppMethod` or `AppField` in `behaviour/patch/<app>/` (such as
+`RifMembers`). Say there what it does, and give a method the strongest proof that holds whatever other
 patches changed: literals it loads, else its class's source file or literals, or a name R8 kept. Both editions check that
 whenever they look one up. Another build would need tables of its own.
 
 Hook where one call, or one instruction in place of another, is enough, and let shared Java decide the rest.
 **Find every place in a method uniquely and check what each edit relies on.**
-A change that only restructures patches must leave every class member and file of the patched apps the same, with all
-patches and with each one alone.
+A change that only restructures patches must leave the patched apps the same, with all patches and with each one alone:
+every file, or at least every class member where only the layout of the DEX files differs.
 
 Keep each edition's Gradle wrapper, build, scripts, tests and `recipes.just` together under `ecosystems/`.
 Before changing an edition, check upstream stable CLI, plugin and patcher or SDK releases. Use the latest

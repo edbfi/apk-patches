@@ -8,8 +8,8 @@ import java.util.Collections;
 import java.util.List;
 
 /**
- * What the patches change, call or read in Sync for Reddit v23.06.30-13:39, its last version. R8 kept each class's source
- * file name. Enable Sync Ultra's are in {@link UltraMembers}.
+ * What the patches change, call or read in Sync for Reddit v23.06.30-13:39, its last version. R8 kept each class's
+ * source file name. Enable Sync Ultra's are in {@link UltraMembers}.
  */
 public final class SyncMembers {
     private SyncMembers() {}
@@ -24,8 +24,8 @@ public final class SyncMembers {
     public static final AppMethod API_CLIENT = AppMethod.from("OkHttpHelper.java", "La8/a;->e()Lokhttp3/OkHttpClient;");
 
     /**
-     * Builds the client Glide loads every image with, once, with DNS over HTTPS when that setting is on. Its other client
-     * getters only return clients built elsewhere.
+     * Builds the client Glide loads every image with, once, with DNS over HTTPS when that setting is on. Its other
+     * client getters only return clients built elsewhere.
      */
     public static final AppMethod IMAGE_CLIENT = AppMethod.from("OkHttpHelper.java", "La8/a;->a()Lokhttp3/OkHttpClient;");
 
@@ -34,8 +34,8 @@ public final class SyncMembers {
             "AccountSingleton.java", "Lcom/laurencedawson/reddit_sync/singleton/a;->g()Ljava/lang/String;");
 
     /**
-     * Builds every post listing's URL from its key, given twice (second and third parameters). "Other discussions" is the
-     * key {@code seen###<URL-encoded link>}, which becomes {@code submit.json?url=}; a search key, {@code
+     * Builds every post listing's URL from its key, given twice (second and third parameters). "Other discussions" is
+     * the key {@code seen###<URL-encoded link>}, which becomes {@code submit.json?url=}; a search key, {@code
      * search###<subreddit>###<query>}, becomes {@code search.json?q=}.
      */
     public static final AppMethod POSTS_URL = AppMethod.from("OAuthPostsRequest.java",
@@ -56,15 +56,15 @@ public final class SyncMembers {
             AppMethod.from("OAuthLoginHelper.java", "Lw8/b;->a(Landroid/content/Context;Ljava/lang/String;)Z");
 
     /**
-     * The Basic authorization every token request sends, of Sync's client ID and secret: apart from OkHttp, nothing else in
-     * Sync makes one.
+     * The Basic authorization every token request sends, of Sync's client ID and secret: apart from OkHttp, nothing
+     * else in Sync makes one.
      */
     public static final AppMethod BASIC_AUTHORIZATION =
             AppMethod.from("OAuthLoginHelper.java", "Lw8/b;->c()Ljava/lang/String;", "Basic ");
 
     /**
-     * The login WebView's callback, which takes Reddit's answer to the login: it checks the URL, then the state, then reads
-     * the code and the error.
+     * The login WebView's callback, which takes Reddit's answer to the login: it checks the URL, then the state, then
+     * reads the code and the error.
      */
     public static final AppMethod LOGIN_CALLBACK = AppMethod.from("OAuthLoginFragment.java",
             "Lw8/a$b;->shouldOverrideUrlLoading(Landroid/webkit/WebView;Ljava/lang/String;)Z", "state", "code", "error");
@@ -77,8 +77,8 @@ public final class SyncMembers {
     public static final AppField LOGIN_CODE = new AppField("Lb9/a;->t:Ljava/lang/String;");
 
     /**
-     * Every method that holds a URL of {@code LoginUrls.STOCK}, one each: the authorize URL, the login page's check for it, and the
-     * four token requests.
+     * Every method that holds a URL of {@code LoginUrls.STOCK}, one each: the authorize URL, the login page's check for
+     * it, and the four token requests.
      */
     public static final List<AppMethod> LOGIN_URLS = Collections.unmodifiableList(Arrays.asList(
             AppMethod.from("OAuthLoginHelper.java", "Lw8/b;->d(Landroid/content/Context;)Ljava/lang/String;"),
@@ -92,8 +92,8 @@ public final class SyncMembers {
     // Links
 
     /**
-     * Routes every link Sync opens, in-app taps and links from other apps alike ({@code IntentActivity} hands them over).
-     * Its fourth parameter is the link.
+     * Routes every link Sync opens, in-app taps and links from other apps alike ({@code IntentActivity} hands them
+     * over). Its fourth parameter is the link.
      */
     public static final AppMethod ROUTE_LINK = AppMethod.from("LinkHelper.java",
             "Ly7/b;->c(Landroid/content/Context;[Lr0/d;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZZZ)Z",
@@ -104,8 +104,8 @@ public final class SyncMembers {
             AppMethod.from("LinkHelper.java", "Ly7/b;->b(Landroid/content/Context;Ljava/lang/String;)Z");
 
     /**
-     * Sync's own test for a Gfycat link: a host ending in gfycat.com, other than the site's homepage. It is what sends a
-     * link to Gfycat's dead hosts and the developer's dead image server.
+     * Sync's own test for a Gfycat link: a host ending in gfycat.com, other than the site's homepage. It is what sends
+     * a link to Gfycat's dead hosts and the developer's dead image server.
      */
     public static final AppMethod IS_GFYCAT =
             AppMethod.from("LinkTypeHelper.java", "Ly7/c;->h(Ljava/lang/String;)Z", "gfycat.com", "https://gfycat.com/");
@@ -117,8 +117,9 @@ public final class SyncMembers {
     // Posts and media
 
     /**
-     * Parses a post's media, given the post's JSON, its link type and the preview's size. It shows a Gfycat link, type 4, as
-     * a video: with a thumbs.gfycat.com poster for a mixed-case link, else with Reddit's preview or the link itself.
+     * Parses a post's media, given the post's JSON, its link type and the preview's size. It shows a Gfycat link, type
+     * 4, as a video: with a thumbs.gfycat.com poster for a mixed-case link, else with Reddit's preview or the link
+     * itself.
      */
     public static final AppMethod POST_MEDIA = AppMethod.from("PostPreviewHelper.java",
             "Lc8/b;->a(Lorg/json/JSONObject;III)Lwa/a;", "https://thumbs.gfycat.com/", "-poster.jpg");
@@ -136,8 +137,8 @@ public final class SyncMembers {
             "Ly8/q;->parseNetworkResponse(Lcom/android/volley/NetworkResponse;)Lcom/android/volley/Response;", "Could not load gallery");
 
     /**
-     * Turns one path segment of an Imgur link into the ID: it cuts at {@code #}, {@code ?}, {@code &}, {@code .} and {@code
-     * -}, and logs "Error: " if that fails.
+     * Turns one path segment of an Imgur link into the ID: it cuts at {@code #}, {@code ?}, {@code &}, {@code .} and
+     * {@code -}, and logs "Error: " if that fails.
      */
     public static final AppMethod IMGUR_ID =
             AppMethod.from("ImgurImageHelper.java", "Lf8/a;->d(Ljava/lang/String;)Ljava/lang/String;", "Error: ");
@@ -153,9 +154,9 @@ public final class SyncMembers {
     // Screens
 
     /**
-     * Whether to show ads: true unless the "remove ads" purchase is stored. Every ad path asks this: SDK setup, banners,
-     * feed and gallery ads, the consent form and the "Remove ads" offers. So do Purchases and bug reports, which then say
-     * ads are removed.
+     * Whether to show ads: true unless the "remove ads" purchase is stored. Every ad path asks this: SDK setup,
+     * banners, feed and gallery ads, the consent form and the "Remove ads" offers. So do Purchases and bug reports,
+     * which then say ads are removed.
      */
     public static final AppMethod SHOWS_ADS =
             AppMethod.from("SyncIapHelper.java", "Ll9/a;->b(Landroid/content/Context;)Z", "ADS ENABLED ID: ");

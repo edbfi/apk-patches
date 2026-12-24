@@ -57,8 +57,8 @@ public final class UltraMembers {
             AppMethod.from("Preference.java", PREFERENCE + "->A0(Landroidx/preference/Preference$d;)V");
 
     /**
-     * Sets up the backup screen: the local backup's rows, then the cloud backup's, which it looks up after them, and {@link
-     * #CHECK_CLOUD_BACKUP}.
+     * Sets up the backup screen: the local backup's rows, then the cloud backup's, which it looks up after them, and
+     * {@link #CHECK_CLOUD_BACKUP}.
      */
     public static final AppMethod SET_UP_BACKUP = AppMethod.from("PreferencesBackupFragment.java",
             "Lpa/q;->C3(Landroid/os/Bundle;Ljava/lang/String;)V", "backup_restore", "ultra_backup_all");
@@ -67,7 +67,10 @@ public final class UltraMembers {
     public static final AppMethod CHECK_CLOUD_BACKUP =
             AppMethod.from("PreferencesBackupFragment.java", "Lpa/q;->o4()V", "backupExistsCallable");
 
-    /** Reads one settings screen into Settings Search: each row of the screen and of its categories, whether shown or not. */
+    /**
+     * Reads one settings screen into Settings Search: each row of the screen and of its categories, whether shown or
+     * not.
+     */
     public static final AppMethod INDEX_SCREEN =
             AppMethod.from("SearchPreferencesFragment.java", "Lpa/o1;->O3(ILjava/util/ArrayList;)V");
 
@@ -83,8 +86,8 @@ public final class UltraMembers {
     // Translate and Extract text
 
     /**
-     * {@code CustomBottomSheetDialogFragment.isLive()}: whether the sheet's dialog shows and it has an activity. Every Sync
-     * sheet extends that class.
+     * {@code CustomBottomSheetDialogFragment.isLive()}: whether the sheet's dialog shows and it has an activity. Every
+     * Sync sheet extends that class.
      */
     public static final AppMethod IS_LIVE = AppMethod.from("CustomBottomSheetDialogFragment.java", "Ls9/f;->e4()Z");
 
@@ -129,7 +132,9 @@ public final class UltraMembers {
             AppMethod.from(TRANSLATE, "Lda/d$a;->n(Ljava/lang/Exception;)V", "Error detecting language");
     public static final AppField LANGUAGE_DETECTION_FAILED_SHEET = new AppField("Lda/d$a;->a:Lda/d;");
 
-    /** Translates Translate all's next comment, or after the last saves them all and closes with "Translation complete". */
+    /**
+     * Translates Translate all's next comment, or after the last saves them all and closes with "Translation complete".
+     */
     public static final AppMethod TRANSLATE_NEXT =
             AppMethod.from("TranslateAllAsyncAlertDialogBottomSheet.java", "Lda/b;->B4(ILjava/lang/String;)V", "ERROR: (");
 
@@ -154,7 +159,10 @@ public final class UltraMembers {
             AppMethod.from(EXTRACT_TEXT, "Lt9/l0$b;->n(Ljava/lang/Exception;)V", EXTRACTION_FAILED);
     public static final AppField TEXT_RECOGNITION_FAILED_SHEET = new AppField("Lt9/l0$b;->a:Lt9/l0;");
 
-    /** Extract text's private close, which only shows a {@link #TOAST} of the message, then {@link #DISMISS}es the sheet. */
+    /**
+     * Extract text's private close, which only shows a {@link #TOAST} of the message, then {@link #DISMISS}es the
+     * sheet.
+     */
     public static final AppMethod CLOSE_EXTRACT_TEXT = AppMethod.from(EXTRACT_TEXT, "Lt9/l0;->J4(Ljava/lang/String;)V");
 
     /** The way the sheet's listeners reach that close. The extension, in another package, can't call it. */
@@ -169,8 +177,8 @@ public final class UltraMembers {
     private static final String PLAY_SERVICES = "Lcom/google/android/gms/common/GoogleApiAvailability;";
 
     /**
-     * The methods the runtime's {@code MlKitSheets} calls by these names, as runtime/stubs/syncforreddit declares them. The
-     * patches look each up, since a missing one would only fail in the patched app.
+     * The methods the runtime's {@code MlKitSheets} calls by these names, as runtime/stubs/syncforreddit declares them.
+     * The patches look each up, since a missing one would only fail in the patched app.
      */
     public static final List<AppMethod> ML_KIT_CALLS = Collections.unmodifiableList(Arrays.asList(
             AppMethod.from("com.google.android.gms:play-services-base@@18.1.0", PLAY_SERVICES + "->q()" + PLAY_SERVICES),

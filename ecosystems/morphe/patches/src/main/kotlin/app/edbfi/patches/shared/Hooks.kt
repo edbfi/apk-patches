@@ -103,7 +103,9 @@ private fun MutableMethod.returnOn(
     leave: String,
 ) {
     if (locals < 1) throw PatchException("The answer needs a register of $definingClass->$name")
-    val read = moveResult(code.trim().substringAfterLast(", "), "v0")
+    val call = code.trim().substringAfterLast(", ")
+    if (returnType != "V" && !call.endsWith(")$returnType")) throw PatchException("$definingClass->$name returns $returnType, unlike $call")
+    val read = moveResult(call, "v0")
     if ("wide" in read) throw PatchException("A long or double can't tell whether to leave $definingClass->$name")
     insert(index, "$code\n$read\n$stay v0, :original\n$leave", locals)
 }

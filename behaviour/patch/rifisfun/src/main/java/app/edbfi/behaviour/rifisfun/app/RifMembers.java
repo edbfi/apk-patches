@@ -35,14 +35,14 @@ public final class RifMembers {
     // Every request.
 
     /**
-     * rif's User-Agent for API requests, {@code reddit is fun (Android) <version>}, from the class that builds its OkHttp
-     * clients. Spoof client makes it return its option.
+     * rif's User-Agent for API requests, {@code reddit is fun (Android) <version>}, from the class that builds its
+     * OkHttp clients. Spoof client makes it return its option.
      */
     public static final AppMethod USER_AGENT = AppMethod.beside("Lh3/d;->g()" + STRING, "okhttp_cache");
 
     /**
-     * The background method of rif's Reddit request engine: it sends a task's request, moved to oauth.reddit.com when it
-     * adds a token, and hands the reply to the task's parser.
+     * The background method of rif's Reddit request engine: it sends a task's request, moved to oauth.reddit.com when
+     * it adds a token, and hands the reply to the task's parser.
      */
     public static final AppMethod TASK_BACKGROUND =
             AppMethod.beside("Lh3/c;->H([Ljava/lang/Void;)Ljava/lang/Object;", "oauth.reddit.com", "com.reddit");
@@ -71,9 +71,9 @@ public final class RifMembers {
 
     /**
      * MainActivity's static initializer. It only sets three static fields, in a {@code try} that ignores a failure: the
-     * classes of the feed and album ad helpers, which each activity makes its own from, and a banner helper, which it only
-     * uses to remove a banner. Every reader checks for null, except where the thread list makes and fills a feed ad row's
-     * view.
+     * classes of the feed and album ad helpers, which each activity makes its own from, and a banner helper, which it
+     * only uses to remove a banner. Every reader checks for null, except where the thread list makes and fills a feed
+     * ad row's view.
      */
     public static final AppMethod AD_HELPERS = AppMethod.kept(RIF + "MainActivity;-><clinit>()V");
 
@@ -141,8 +141,8 @@ public final class RifMembers {
     public static final AppMethod IS_LOGIN_STATE = AppMethod.beside(OAUTH + "->F(" + STRING + ")Z", "client_id", "redirect_uri");
 
     /**
-     * Sets the Basic authorization of every token request (code exchange, refresh, app-only), of the scrambled client ID
-     * and secret: apart from OkHttp, nothing else in rif makes one.
+     * Sets the Basic authorization of every token request (code exchange, refresh, app-only), of the scrambled client
+     * ID and secret: apart from OkHttp, nothing else in rif makes one.
      */
     public static final AppMethod TOKEN_HEADER = AppMethod.holding(
             RIF + "login/oauth2/a;->B(Lk4/v;Lokhttp3/c0$a;" + STRING + URI + ")V", "Basic ", "Authorization");
@@ -166,10 +166,11 @@ public final class RifMembers {
     // Enable golden platinum.
 
     /**
-     * Every pro check, one in each method: it compares the package name to {@link #PAID_PACKAGE} and reads the "Ads & pro
-     * features" setting. They are of tablet layout, cards, the native gallery and album viewers, custom themes and their
-     * scripts, moderator tools, Reddit's visited-links sync, synccit and new post notifications. The other methods that hold that name use it for something else: rif's own packages left out of "Open
-     * with", app link verification, and importing the free app's settings into the paid one.
+     * Every pro check, one in each method: it compares the package name to {@link #PAID_PACKAGE} and reads the "Ads &
+     * pro features" setting. They are of tablet layout, cards, the native gallery and album viewers, custom themes and
+     * their scripts, moderator tools, Reddit's visited-links sync, synccit and new post notifications. The other
+     * methods that hold that name use it for something else: rif's own packages left out of "Open with", app link
+     * verification, and importing the free app's settings into the paid one.
      */
     public static final List<AppMethod> PRO_METHODS = Collections.unmodifiableList(Arrays.asList(
             pro("Lc4/q$b;->onMenuItemClick(Landroid/view/MenuItem;)Z"),
@@ -198,8 +199,8 @@ public final class RifMembers {
             pro("Lv1/k;->d5(" + URI + ")Z")));
 
     /**
-     * The settings screens' checks of the "Ads & pro features" setting, which grey out the pro settings while it is off.
-     * Each runs only when {@code R.bool.built_with_ads}, false in the paid build, is true.
+     * The settings screens' checks of the "Ads & pro features" setting, which grey out the pro settings while it is
+     * off. Each runs only when {@code R.bool.built_with_ads}, false in the paid build, is true.
      */
     public static final List<AppMethod> GREYS_OUT_PRO = Collections.unmodifiableList(Arrays.asList(
             settings("AppearanceSettingsFragment;->a5(Landroidx/preference/Preference;Ljava/lang/Object;)Z"),
@@ -225,15 +226,15 @@ public final class RifMembers {
     public static final AppMethod SHOWS_ALBUM_ADS = AppMethod.kept(ALBUM_ADS + "->isAdsEnabledAndUnblocked()Z");
 
     /**
-     * Settings Search's reader of one settings screen: it walks the screen's XML and lists each element whose tag ends in
-     * "Preference" and whose title or summary holds the query. It doesn't ask whether the screen shows the element.
+     * Settings Search's reader of one settings screen: it walks the screen's XML and lists each element whose tag ends
+     * in "Preference" and whose title or summary holds the query. It doesn't ask whether the screen shows the element.
      */
     public static final AppMethod SEARCH_SCREEN = AppMethod.holding(
             "Lr4/d;->C(Landroid/content/Context;" + STRING + "I" + STRING + ")Ljava/util/ArrayList;", "Preference", "title", "summary", "key");
 
     /**
-     * The theme screen's request to redditthemes.com, for its list of downloadable themes or for a theme picked from it,
-     * with rif's fixed account there.
+     * The theme screen's request to redditthemes.com, for its list of downloadable themes or for a theme picked from
+     * it, with rif's fixed account there.
      */
     public static final AppMethod ASK_THEME_SHOP = AppMethod.holding(THEME_SHOP + "->o1()V", "rif4134@redditthemes.com");
 
@@ -249,9 +250,9 @@ public final class RifMembers {
     // Fix media links and Fix share links.
 
     /**
-     * rif's in-app link opener, which every link tapped in a post or comment goes through: it classifies a Reddit URL and
-     * opens it in the activity for its type, or opens anything else in its browser. The URL is its first parameter and the
-     * context its ninth.
+     * rif's in-app link opener, which every link tapped in a post or comment goes through: it classifies a Reddit URL
+     * and opens it in the activity for its type, or opens anything else in its browser. The URL is its first parameter
+     * and the context its ninth.
      */
     public static final AppMethod OPEN_LINK = AppMethod.beside("Ll3/g;->q(" + STRING + STRING + "Ln3/d;" + STRING + STRING + "Z" + RIF
             + "ads/WhitelistStatus;Landroidx/fragment/app/FragmentManager;Landroid/content/Context;Lu1/b;)V", "com.andrewshu.android.reddit.ACTION_COPY_URL");
@@ -304,10 +305,10 @@ public final class RifMembers {
     public static final AppMethod PARSE_VIDEO = AppMethod.holding("Lj2/a$b;->g0(" + INPUT_STREAM + ")" + REDDIT_VIDEO, "media_metadata");
 
     /**
-     * The request for things by name: for a post opened from a link, a post you edited and the reply screen's lock check.
-     * Reddit refuses it (403), and rif then also drops the account's token, asks for a new one and sends the request again.
-     * Replying to a comment asks for the comment and its post together, which the post's page can't answer, so the
-     * extension leaves that request alone.
+     * The request for things by name: for a post opened from a link, a post you edited and the reply screen's lock
+     * check. Reddit refuses it (403), and rif then also drops the account's token, asks for a new one and sends the
+     * request again. Replying to a comment asks for the comment and its post together, which the post's page can't
+     * answer, so the extension leaves that request alone.
      */
     public static final AppMethod THINGS_URL = AppMethod.holding("Lb5/j;->V([" + STRING + ")" + URI, ",", "id");
 
@@ -333,8 +334,8 @@ public final class RifMembers {
     // Fix Redgifs: rif's own lookup, which sends GET https://api.redgifs.com/v2/gifs/<id>.
 
     /**
-     * The lookup's token getter: the cached token unless it expired, else a new one, got with rif's client credentials. The
-     * lookup tries again once with a new token when Redgifs rejects one (400, 401, 403).
+     * The lookup's token getter: the cached token unless it expired, else a new one, got with rif's client credentials.
+     * The lookup tries again once with a new token when Redgifs rejects one (400, 401, 403).
      */
     public static final AppMethod REDGIFS_TOKEN =
             AppMethod.beside(REDGIFS + "->H()" + STRING, "https://api.redgifs.com/v2/oauth/client");
@@ -352,8 +353,8 @@ public final class RifMembers {
     public static final AppMethod REDGIFS_PATH = AppMethod.holding("La2/a;->R(" + STRING + ")" + STRING, "/v2/gifs/");
 
     /**
-     * OkHttp's {@code CertificatePinner.Builder.add(pattern, vararg pins)}, which only the class that builds rif's clients
-     * calls. The host names it pins are scrambled and decoded at runtime.
+     * OkHttp's {@code CertificatePinner.Builder.add(pattern, vararg pins)}, which only the class that builds rif's
+     * clients calls. The host names it pins are scrambled and decoded at runtime.
      */
     public static final AppMethod ADD_PINS =
             AppMethod.holding("Lokhttp3/g$a;->a(" + STRING + "[" + STRING + ")Lokhttp3/g$a;", "pattern", "pins");
@@ -361,8 +362,8 @@ public final class RifMembers {
     // Fix YouTube player.
 
     /**
-     * The constructor of android-youtube-player's {@code IFramePlayerOptions.Builder}, which puts the default player vars.
-     * The WebView that plays loads its page with the {@code origin} among them as its base URL.
+     * The constructor of android-youtube-player's {@code IFramePlayerOptions.Builder}, which puts the default player
+     * vars. The WebView that plays loads its page with the {@code origin} among them as its base URL.
      */
     public static final AppMethod YOUTUBE_OPTIONS = AppMethod.holding("Lqe/a$a;-><init>()V", "origin", "enablejsapi", "iv_load_policy");
 

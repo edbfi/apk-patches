@@ -14,7 +14,6 @@ val fixViewMoreComments = patch(SyncPatchStrings.morecomments) {
     dependsOn(volley)
 
     execute {
-
         // Reddit refuses the endpoint.
         answerRequests(MoreComments.answer)
     }

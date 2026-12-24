@@ -19,8 +19,8 @@ public final class RifUrls {
     public static final String STOCK_YOUTUBE_ORIGIN = "https://www.youtube.com";
 
     /**
-     * YouTube's embedded player wants the embedding app named in the Referer, {@code https://<app ID>}; a WebView page sets
-     * it with its base URL. rif's player page claimed to be www.youtube.com, which YouTube now refuses.
+     * YouTube's embedded player wants the embedding app named in the Referer, {@code https://<app ID>}; a WebView page
+     * sets it with its base URL. rif's player page claimed to be www.youtube.com, which YouTube now refuses.
      */
     public static final String YOUTUBE_ORIGIN = "https://com.andrewshu.android.reddit";
 }
