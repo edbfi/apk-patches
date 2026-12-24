@@ -1,18 +1,20 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 package app.edbfi.patches.rifisfun.links.sharelinks
 
+import app.edbfi.behaviour.rifisfun.app.RifMembers
 import app.edbfi.patches.rifisfun.Catalog
 import app.edbfi.patches.rifisfun.EXTENSION
 import app.edbfi.patches.rifisfun.RIF_IS_FUN
 import app.edbfi.patches.rifisfun.extensionPatch
-import app.edbfi.patches.rifisfun.matchUserAgent
 import app.edbfi.patches.shared.catalogPatch
-import app.edbfi.patches.shared.insert
+import app.edbfi.patches.shared.mutable
+import app.edbfi.patches.shared.only
+import app.edbfi.patches.shared.returnIf
 import app.edbfi.patches.shared.smali
-import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.classDefByOrNull
-import app.morphe.patcher.util.matchSingle
+import app.morphe.patcher.methodCall
+import app.morphe.patcher.opcode
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
+import com.android.tools.smali.dexlib2.Opcode
 
 private const val SHARE_LINKS = "$EXTENSION/ShareLinks;"
 
@@ -29,20 +31,9 @@ val fixSLinksPatch =
         dependsOn(extensionPatch)
 
         execute {
-            // The extension opens these by name.
-            for (activity in listOf(MAIN_ACTIVITY, MAIL_CLICK_ACTIVITY)) {
-                if (classDefByOrNull(activity) == null) throw PatchException("The app has no $activity")
-            }
-            val opener = LinkOpenerFingerprint.matchSingle().method
-            val main = MainIntentFingerprint.matchSingle().method
-            val userPath = OnCreateFingerprint(USER_PATH_ACTIVITY).matchSingle().method
-            val router = OnCreateFingerprint(MAIL_CLICK_ACTIVITY).matchSingle().method
-
-            // The redirect is resolved with the User-Agent the app sends Reddit, Spoof client's when applied.
-            val userAgent = matchUserAgent().originalMethod
             val forward = "invoke-static/range { p0 .. p0 }, $SHARE_LINKS->forward(Landroid/app/Activity;)Z"
             // The URL is p0 and the context p8; both may be above v15, so they go through v0 and v1.
-            opener.returnIfTrue(
+            RifMembers.OPEN_LINK.mutable().returnIf(
                 0,
                 locals = 2,
                 """
@@ -51,29 +42,21 @@ val fixSLinksPatch =
                     invoke-static { v0, v1 }, $SHARE_LINKS->open(Ljava/lang/String;Landroid/content/Context;)Z
                 """,
             )
-            main.returnIfTrue(0, locals = 1, forward)
-            userPath.returnIfTrue(userPath.afterSuperOnCreate(), locals = 1, forward)
-            router.returnIfTrue(
-                router.afterSuperOnCreate(),
-                locals = 1,
-                """
-                    invoke-static { }, ${userAgent.smali()}
-                    move-result-object v0
-                    invoke-static { p0, v0 }, $SHARE_LINKS->resolve(Landroid/app/Activity;Ljava/lang/String;)Z
-                """,
-            )
+            RifMembers.OPEN_INTENT.mutable().returnIf(0, locals = 1, forward)
+            RifMembers.USER_LINK_CREATED.mutable().run { returnIf(afterSuperOnCreate(), locals = 1, forward) }
+            // The redirect is resolved with the User-Agent the app sends Reddit, Spoof client's when applied.
+            RifMembers.ROUTER_CREATED.mutable().run {
+                returnIf(
+                    afterSuperOnCreate(),
+                    locals = 1,
+                    """
+                        invoke-static { }, ${RifMembers.USER_AGENT.smali()}
+                        move-result-object v0
+                        invoke-static { p0, v0 }, $SHARE_LINKS->resolve(Landroid/app/Activity;Ljava/lang/String;)Z
+                    """,
+                )
+            }
         }
     }
 
-/**
- * Inserts [call], which leaves a boolean result, at [index], and returns from the method when it is true.
- * The result goes in v0; [call] uses the method's first [locals] registers.
- */
-private fun MutableMethod.returnIfTrue(
-    index: Int,
-    locals: Int,
-    call: String,
-) {
-    if (returnType != "V") throw PatchException("$definingClass->$name doesn't return void")
-    insert(index, "$call\nmove-result v0\nif-eqz v0, :original\nreturn-void", locals)
-}
+private fun MutableMethod.afterSuperOnCreate() = only("super.onCreate", methodCall(name = "onCreate", opcode = Opcode.INVOKE_SUPER)) + 1
