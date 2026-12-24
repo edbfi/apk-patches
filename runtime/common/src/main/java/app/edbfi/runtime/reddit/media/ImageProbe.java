@@ -19,7 +19,7 @@ import java.util.Map;
  */
 public final class ImageProbe {
     static final int REMEMBERED = 256;
-    /** How long after a gallery's first lookup another may start: they run one after another. */
+    /** A gallery's time for its lookups, which run one after another, from the first one. */
     static final long LOOKUP_MS = 15_000;
     private static final String TAG = "edbfi";
 
