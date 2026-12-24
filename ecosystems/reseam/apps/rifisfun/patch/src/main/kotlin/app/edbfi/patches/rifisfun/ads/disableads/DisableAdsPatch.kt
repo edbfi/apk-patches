@@ -74,7 +74,7 @@ val disableAds = patch(RifPatchStrings.disableAds) {
         // Revoking consent would start the SDK, then do nothing. Settings Search reads the same screen.
         check(resources.paths("xml", SECURITY_PRIVACY).distinct().size == 1) { "Expected one $SECURITY_PRIVACY screen" }
         resources.xml("xml", SECURITY_PRIVACY).use { privacy ->
-            val revokeConsent = privacy.findByAttribute("android:key", REVOKE_CONSENT).single()
+            val revokeConsent = privacy.findByAttribute("android:key", REVOKE_CONSENT).singleOrNull() ?: error("Expected one preference $REVOKE_CONSENT")
             check(revokeConsent.tag == "Preference") { "$REVOKE_CONSENT is a ${revokeConsent.tag}, not a Preference" }
             revokeConsent.remove()
         }

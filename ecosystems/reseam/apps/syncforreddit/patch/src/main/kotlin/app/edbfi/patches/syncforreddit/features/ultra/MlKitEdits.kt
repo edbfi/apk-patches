@@ -257,6 +257,7 @@ private fun fixExtractText(currentView: MethodTarget) {
     check(privateClose.method.instructions.map { it.opcode } == listOf(Opcode.INVOKE_STATIC, Opcode.INVOKE_VIRTUAL, Opcode.RETURN_VOID)) {
         "Expected Sync's close of Extract text to show a toast and dismiss the sheet, and nothing else"
     }
+    // Also finds both, before the close they are found in gets its new body below.
     check(listOf(toast, dismiss).all { AccessFlags.PUBLIC.isSet(it.method.info.accessFlags) && AccessFlags.PUBLIC.isSet(it.method.classDef.info.accessFlags) }) {
         "Expected Sync's toast and the sheet's dismiss to be public"
     }
