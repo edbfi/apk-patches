@@ -102,7 +102,7 @@ val spoofClientPatch =
             val checkCallback = LoginCallbackFingerprint.matchSingle().method.checkCallback(authorize.definingClass, redirect)
             val basic = TokenHeaderFingerprint.matchSingle().method.setAuthorization(OAuthOptions.basicAuthorization(id))
 
-            // Logged out, every Reddit API request takes the app-only token; see behaviour/app/reddit/api.
+            // Logged out, every Reddit API request takes the app-only token; see AppToken in behaviour/.
             val checkAppToken = AppTokenCheckFingerprint.matchSingle().method.replaceBody(
                 """
                     invoke-static { p0 }, $SPOOF->usesAppToken(Landroid/net/Uri;)Z

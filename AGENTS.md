@@ -66,9 +66,11 @@ Coordinate with other agents. **Run only one build, patch run or device boot at 
 
 ## Behaviour and runtime
 
-Share pure Java and JUnit 4 tests in `behaviour/{app,patch}/<domain>/<area>/`, and Java the editions inject into
-apps in `runtime/<domain>/<area>/`. When extracting either, move its tests unchanged and remove both editions'
-copies in the same PR. Both toolchains must run the tests.
+Share pure Java and JUnit 4 tests in `behaviour/{app,patch}/<unit>/`, and Java the editions inject into apps in
+`runtime/<unit>/`, where the unit is `common` for what both apps use, or `rifisfun` or `syncforreddit`. The builds take
+each folder whole, so a new class needs no build change. Give it a package of its area, as `reddit.api`. When
+extracting either, move its tests unchanged and remove both editions' copies in the same PR. Both toolchains must run
+the tests.
 
 - `behaviour/patch/` holds what one edition could get wrong unnoticed: options, long lists of places to change, texts
   and the rules for XML files, over `XmlNode`, which wraps each edition's own XML. Matching and bytecode edits stay in the
@@ -87,10 +89,9 @@ copies in the same PR. Both toolchains must run the tests.
   into its edition.
 - Patched apps support Android 7.0 (API 24) or later in both editions: Reseam compiles its extensions for API 24, and
   Morphe signs only for it. Morphe still builds and lints against each app's own minimum (21 for rif, 23 for Sync), so
-  shared app code must keep to API 21. Wire its sources as described under each edition.
-- Patch-time code may use Java 17. Add main sources directly to Morphe's patches module and every consuming
-  Reseam patch module, except `xml/nodes`, which Reseam's `shared/xml/patch/` holds for both apps. Include tests in
-  Morphe (JUnit Vintage) and one consuming Reseam module.
+  shared app code must keep to API 21.
+- Patch-time code may use Java 17. In `behaviour/patch/xml/`, `nodes` is the interface, which Reseam's
+  `shared/xml/patch/` holds for both apps, and `dom` wraps a DOM, for Morphe's patches and Reseam's tests.
 
 ## Patches
 
@@ -129,7 +130,6 @@ Paths in the Morphe and Reseam sections are relative to each edition unless stat
   writes the same few instructions in place. Call only these classes from smali so R8 follows their
   references, and fill in their `native` methods with `fillStandIn`.
   Keep stubs compile-only, share ProGuard rules and exclude kotlin-stdlib at runtime.
-  Add app behaviour and runtime main and test directories directly to each consuming extension's source sets.
   Stub modules compile `runtime/stubs/<app>/` and `facades/export/`.
 
 ## Reseam (`ecosystems/reseam/`)
@@ -145,11 +145,11 @@ Paths in the Morphe and Reseam sections are relative to each edition unless stat
   run in a `RunList`, which is undone too.
 - Call the facades through generated bindings and fill in their `native` methods with `implement`. Reseam adds an
   extension module to the app as one DEX file once a patch uses it, so there are three: `shared/common/` for what both
-  apps use and `apps/<app>/extensions/app/` for the rest. Add an app behaviour or runtime leaf to the list in one
-  module's build file. Keep a leaf only one app uses out of `shared/common/`: a change there changes the update
-  fingerprints of both apps' patches. App extensions take `shared:common` as `compileOnly` and compile `facades/<app>/`.
-  Their `stubs` source set, which is never dexed, points at `runtime/stubs/<app>/`. A patch module adds `shared:common`
-  to `reseamExtensions` only to call an export of its own.
+  apps use, from `behaviour/app/common/` and `runtime/common/`, and `apps/<app>/extensions/app/` for the rest. Keep what
+  only one app uses out of `common`: a change there changes the update fingerprints of both apps' patches. App
+  extensions take `shared:common` as `compileOnly` and compile `facades/<app>/`. Their `stubs` source set, which is
+  never dexed, points at `runtime/stubs/<app>/`. A patch module adds `shared:common` to `reseamExtensions` only to call
+  an export of its own.
 - Set `JAVA_HOME` to a native JDK 17 for Gradle. On arm64 Linux the CLI needs QEMU and an x64 JVM, or supply
   a compatible executable via `RESEAM_BIN`. For direct calls from the repository root on arm64 Linux, run
 
