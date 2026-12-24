@@ -2,37 +2,27 @@
 package app.edbfi.patches.syncforreddit.api.spoofclient
 
 import app.edbfi.behaviour.reddit.oauth.OAuthOptions
+import app.edbfi.behaviour.syncforreddit.app.SyncMembers
 import app.edbfi.behaviour.syncforreddit.login.LoginUrls
 import app.edbfi.patches.shared.alwaysReturn
-import app.edbfi.patches.shared.callee
 import app.edbfi.patches.shared.catalogOption
 import app.edbfi.patches.shared.catalogPatch
 import app.edbfi.patches.shared.fillStandIn
-import app.edbfi.patches.shared.insert
-import app.edbfi.patches.shared.isCallTo
-import app.edbfi.patches.shared.one
-import app.edbfi.patches.shared.parameterList
-import app.edbfi.patches.shared.prototype
+import app.edbfi.patches.shared.mutable
+import app.edbfi.patches.shared.only
+import app.edbfi.patches.shared.pass
+import app.edbfi.patches.shared.registers
 import app.edbfi.patches.shared.replaceBody
+import app.edbfi.patches.shared.returnIf
 import app.edbfi.patches.shared.rewriteStrings
 import app.edbfi.patches.shared.smali
-import app.edbfi.patches.shared.string
 import app.edbfi.patches.syncforreddit.Catalog
 import app.edbfi.patches.syncforreddit.EXTENSION
 import app.edbfi.patches.syncforreddit.SYNC_FOR_REDDIT
 import app.edbfi.patches.syncforreddit.extensionPatch
-import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.extensions.InstructionExtensions.instructions
-import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.util.getReference
-import app.morphe.patcher.util.matchSingle
-import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
+import app.morphe.patcher.fieldAccess
+import app.morphe.patcher.methodCall
 import com.android.tools.smali.dexlib2.Opcode
-import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
-import com.android.tools.smali.dexlib2.iface.instruction.Instruction
-import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
-import com.android.tools.smali.dexlib2.iface.reference.FieldReference
-import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
 private const val SPOOF = "$EXTENSION/SpoofClient;"
 
@@ -50,21 +40,15 @@ val spoofClientPatch =
 
         execute {
             val id = clientId!!
-            val redirectMethod = RedirectUriFingerprint.matchSingle().method
-            val redirectCheck = RedirectCheckFingerprint.matchSingle().method
-            val callback = LoginCallbackFingerprint.matchSingle().method
-            callback.callee("redirect URI check", Opcode.INVOKE_STATIC) { isCallTo(it, redirectCheck) }
-
             // The login's URLs, to a host that still takes them, with the client ID. The redirect URI is appended to the
-            // authorize URL from the method above.
-            val apiMethods = SslApiFingerprint.matchAllOrNull().orEmpty().map { it.method }
-            LoginUrls.check(apiMethods.flatMap { method -> method.instructions.mapNotNull { it.string }.filter { it.startsWith(LoginUrls.STOCK) } })
-            for (method in apiMethods) method.rewriteStrings { LoginUrls.onWww(it, id) }
+            // authorize URL from REDIRECT_URI.
+            for (method in SyncMembers.LOGIN_URLS) method.mutable().rewriteStrings(1, "login URL") { LoginUrls.onWww(it, id) }
 
             // The login WebView's callback takes Reddit's answer at the redirect URI's address only.
-            redirectCheck.replaceBody(
+            val redirect = SyncMembers.REDIRECT_URI.smali()
+            SyncMembers.IS_REDIRECT.mutable().replaceBody(
                 """
-                    invoke-static { }, ${redirectMethod.smali()}
+                    invoke-static { }, $redirect
                     move-result-object v0
                     invoke-static { p0, v0 }, $SPOOF->matchesEndpoint(Ljava/lang/String;Ljava/lang/String;)Z
                     move-result p0
@@ -72,68 +56,28 @@ val spoofClientPatch =
                 """,
                 locals = 1,
             )
-            callback.ignoreForgedAnswers(redirectMethod, redirectMethod.definingClass)
-            CodeExchangeFingerprint.matchSingle().method.encodeCode()
-            redirectMethod.alwaysReturn(redirectUri!!)
-            BasicAuthFingerprint.matchSingle().method.alwaysReturn(OAuthOptions.basicAuthorization(id))
-            UserAgentFingerprint.matchSingle().method.alwaysReturn(OAuthOptions.userAgent(userAgent!!))
+            // It stays on the page when a navigation can't be this login's answer.
+            fillStandIn("$SPOOF->isLoginState(Landroid/content/Context;Ljava/lang/String;)Z", SyncMembers.IS_LOGIN_STATE)
+            SyncMembers.LOGIN_CALLBACK.mutable().returnIf(
+                0,
+                locals = 1,
+                """
+                    invoke-static { }, $redirect
+                    move-result-object v0
+                    invoke-static { p1, p2, v0 }, $SPOOF->ignores(Landroid/webkit/WebView;Ljava/lang/String;Ljava/lang/String;)Z
+                """,
+            )
+            // The code is encoded between the token form's read of it and its append.
+            val exchange = SyncMembers.CODE_EXCHANGE.mutable()
+            val read = exchange.only(
+                "append of the login code",
+                fieldAccess(smali = "${SyncMembers.LOGIN_CODE}", opcode = Opcode.IGET_OBJECT),
+                methodCall(smali = "Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;"),
+            )
+            val code = "v${exchange.registers(read).first()}"
+            exchange.pass(read + 1, code, "$SPOOF->encodeCode(Ljava/lang/String;)Ljava/lang/String;", code)
+            SyncMembers.REDIRECT_URI.mutable().alwaysReturn(redirectUri!!)
+            SyncMembers.BASIC_AUTHORIZATION.mutable().alwaysReturn(OAuthOptions.basicAuthorization(id))
+            SyncMembers.USER_AGENT.mutable().alwaysReturn(OAuthOptions.userAgent(userAgent!!))
         }
     }
-
-/**
- * Makes the login WebView's callback stay on the page when [redirect], the redirect URI's method, and SpoofClient say a
- * navigation can't be this login's answer. [helper] is `OAuthLoginHelper`, which holds the login's state.
- */
-private fun MutableMethod.ignoreForgedAnswers(
-    redirect: MethodReference,
-    helper: String,
-) {
-    val stateCheck = callee("state check", Opcode.INVOKE_STATIC) { it.definingClass == helper && it.prototype == "(Landroid/content/Context;Ljava/lang/String;)Z" }
-    fillStandIn(
-        "$SPOOF->isLoginState(Landroid/content/Context;Ljava/lang/String;)Z",
-        locals = 0,
-        """
-            invoke-static { p0, p1 }, ${stateCheck.smali()}
-            move-result p0
-            return p0
-        """,
-    )
-    insert(
-        0,
-        """
-            invoke-static { }, ${redirect.smali()}
-            move-result-object v0
-            invoke-static { p1, p2, v0 }, $SPOOF->ignores(Landroid/webkit/WebView;Ljava/lang/String;Ljava/lang/String;)Z
-            move-result v0
-            if-eqz v0, :original
-            return v0
-        """,
-        locals = 1,
-    )
-}
-
-/** Encodes the login code between the token form's one read of it, from the request's field, and its append. */
-private fun MutableMethod.encodeCode() {
-    val reads =
-        instructions.withIndex().filter { (_, instruction) ->
-            instruction.opcode == Opcode.IGET_OBJECT &&
-                instruction.getReference<FieldReference>()?.let { it.definingClass == definingClass && it.type == "Ljava/lang/String;" } == true
-        }
-    val read = reads.one("read of the login code in $name").index
-    val code = getInstruction<OneRegisterInstruction>(read).registerA
-    val append = getInstruction<Instruction>(read + 1)
-    val appended = append.getReference<MethodReference>()
-    if (append.opcode != Opcode.INVOKE_VIRTUAL || appended?.definingClass != "Ljava/lang/StringBuilder;" || appended.name != "append" ||
-        appended.parameterList != "Ljava/lang/String;" ||
-        (append as FiveRegisterInstruction).registerD != code
-    ) {
-        throw PatchException("$name doesn't append the login code it reads")
-    }
-    insert(
-        read + 1,
-        """
-            invoke-static { v$code }, $SPOOF->encodeCode(Ljava/lang/String;)Ljava/lang/String;
-            move-result-object v$code
-        """,
-    )
-}

@@ -1,25 +1,19 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 package app.edbfi.patches.syncforreddit.layout.lemmysheet
 
+import app.edbfi.behaviour.syncforreddit.app.SyncMembers
 import app.edbfi.patches.shared.catalogPatch
-import app.edbfi.patches.shared.one
-import app.edbfi.patches.shared.prototype
+import app.edbfi.patches.shared.mutable
+import app.edbfi.patches.shared.only
 import app.edbfi.patches.syncforreddit.Catalog
 import app.edbfi.patches.syncforreddit.SYNC_FOR_REDDIT
-import app.morphe.patcher.extensions.InstructionExtensions.instructions
+import app.morphe.patcher.InstructionFilter
 import app.morphe.patcher.extensions.InstructionExtensions.removeInstruction
+import app.morphe.patcher.methodCall
+import app.morphe.patcher.opcode
 import app.morphe.patcher.util.getReference
-import app.morphe.patcher.util.matchSingle
 import com.android.tools.smali.dexlib2.Opcode
-import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
-import com.android.tools.smali.dexlib2.iface.instruction.Instruction
-import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
-import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
-import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
-
-// The helper that shows a bottom sheet given its class.
-private const val SHOW_SHEET = "(Ljava/lang/Class;Landroidx/fragment/app/FragmentManager;)V"
 
 @Suppress("unused")
 val disableLemmySheetPatch =
@@ -27,36 +21,16 @@ val disableLemmySheetPatch =
         compatibleWith(SYNC_FOR_REDDIT)
 
         execute {
-            val sheet = LemmySheetButtonFingerprint.matchSingle().originalMethod.definingClass
-            val onCreate = MainActivityOnCreateFingerprint(sheet).matchSingle().method
-            val code = onCreate.instructions.toList()
-
-            val sheetClass =
-                code.indices.filter { i -> code[i].opcode == Opcode.CONST_CLASS && code[i].getReference<TypeReference>()?.type == sheet }.one("const-class $sheet in MainActivity.onCreate")
-            val classRegister = (code[sheetClass] as OneRegisterInstruction).registerA
-
-            // The class goes to the show-sheet helper in the same straight-line code: no branch in or out, and no write
-            // to its register in between. Removing that call leaves nothing else to undo.
-            val shows =
-                (sheetClass + 1 until code.size)
-                    .takeWhile { i ->
-                        code[i].location.labels.isEmpty() &&
-                            code[i].opcode.canContinue() &&
-                            code[i] !is OffsetInstruction &&
-                            !code[i].writes(classRegister)
-                    }
-                    .filter { i ->
-                        val reference = code[i].getReference<MethodReference>()
-                        code[i].opcode == Opcode.INVOKE_STATIC &&
-                            (code[i] as FiveRegisterInstruction).registerC == classRegister &&
-                            reference?.prototype == SHOW_SHEET
-                    }
-            val show = shows.one("call that shows $sheet")
-            onCreate.removeInstruction(show)
+            // The sheet's class and the fragment manager go to the helper that shows it, and nowhere else: without that call
+            // there is nothing left to undo.
+            val start = SyncMembers.START.mutable()
+            val sheet = start.only(
+                "call that shows the Sync for Lemmy sheet",
+                InstructionFilter { _, instruction -> instruction.getReference<TypeReference>()?.type == SyncMembers.LEMMY_SHEET },
+                opcode(Opcode.INVOKE_STATIC),
+                opcode(Opcode.MOVE_RESULT_OBJECT),
+                methodCall(smali = "${SyncMembers.SHOW_SHEET}"),
+            )
+            start.removeInstruction(sheet + 3)
         }
     }
-
-private fun Instruction.writes(register: Int): Boolean {
-    val target = (this as? OneRegisterInstruction)?.registerA ?: return false
-    return (opcode.setsRegister() && target == register) || (opcode.setsWideRegister() && target + 1 == register)
-}

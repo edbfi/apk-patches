@@ -6,7 +6,6 @@ import app.edbfi.patches.syncforreddit.Catalog
 import app.edbfi.patches.syncforreddit.SYNC_FOR_REDDIT
 import app.edbfi.patches.syncforreddit.answerRequests
 import app.edbfi.patches.syncforreddit.volleyPatch
-import app.morphe.patcher.util.matchSingle
 
 @Suppress("unused")
 val fixMoreCommentsPatch =
@@ -14,8 +13,5 @@ val fixMoreCommentsPatch =
         compatibleWith(SYNC_FOR_REDDIT)
         dependsOn(volleyPatch)
 
-        execute {
-            MoreCommentsRequestFingerprint.matchSingle()
-            answerRequests("MoreComments")
-        }
+        execute { answerRequests("MoreComments") }
     }

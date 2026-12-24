@@ -2,18 +2,14 @@
 
 package app.edbfi.patches.syncforreddit
 
+import app.edbfi.behaviour.syncforreddit.app.SyncMembers
 import app.edbfi.extension.syncforreddit.bindings.ImageServer
+import app.edbfi.patches.shared.target
 import app.reseam.patch.ExtMethod
 import app.reseam.patch.RunList
 import app.reseam.patch.before
-import app.reseam.patch.dex.AccessFlags
-import app.reseam.patch.klass
-import app.reseam.patch.method
 import app.reseam.patch.patch
 import app.reseam.patch.points
-
-private const val CLIENT = "okhttp3.OkHttpClient"
-private const val BUILDER = "okhttp3.OkHttpClient\$Builder"
 
 /**
  * What patches add to Sync's image client, in the order its interceptors run: after Sync's own, which sets the
@@ -36,21 +32,8 @@ private val parts = RunList<Pair<ImageClientPart, ExtMethod>>()
 /** Adds [part] to Sync's image client: [addTo] is a static `(OkHttpClient$Builder)V` that adds it to the builder. */
 internal fun addToImageClient(part: ImageClientPart, addTo: ExtMethod) = parts.add(part to addTo)
 
-// Glide's client, which loads every preview: Sync builds it once, with DNS over HTTPS when that setting is on.
-private val imageClientMethod = method("Sync image client") {
-    // Its interceptors share the source file; only the helper itself sets up DNS over HTTPS.
-    inClass(klass("Sync OkHttp helper") {
-        sourceFile("OkHttpHelper.java")
-        strings("https://dns.google/dns-query")
-    })
-    flags(AccessFlags.PUBLIC or AccessFlags.STATIC)
-    params()
-    returns(CLIENT)
-    calls { owner(BUILDER); name("build"); params(); returns(CLIENT) }
-}
-
-private val imageClientBuild = imageClientMethod.points("Build the image client") {
-    invokeVirtual { owner(BUILDER); name("build"); params(); returns(CLIENT) }
+private val imageClientBuild = SyncMembers.IMAGE_CLIENT.target().points("Build the image client") {
+    invokeVirtual { owner("okhttp3.OkHttpClient\$Builder"); name("build") }
 }.single().captureArgumentAs("builder", 0)
 
 /**

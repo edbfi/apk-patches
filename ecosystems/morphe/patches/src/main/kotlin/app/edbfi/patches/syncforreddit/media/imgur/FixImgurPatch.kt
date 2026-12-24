@@ -2,19 +2,20 @@
 package app.edbfi.patches.syncforreddit.media.imgur
 
 import app.edbfi.behaviour.imgur.options.ImgurOptions
+import app.edbfi.behaviour.syncforreddit.app.SyncMembers
 import app.edbfi.patches.shared.catalogOption
 import app.edbfi.patches.shared.catalogPatch
 import app.edbfi.patches.shared.fillStandIn
-import app.edbfi.patches.shared.insert
+import app.edbfi.patches.shared.mutable
+import app.edbfi.patches.shared.pass
+import app.edbfi.patches.shared.returnIf
 import app.edbfi.patches.syncforreddit.Catalog
 import app.edbfi.patches.syncforreddit.EXTENSION
 import app.edbfi.patches.syncforreddit.SYNC_FOR_REDDIT
 import app.edbfi.patches.syncforreddit.addToImageClient
 import app.edbfi.patches.syncforreddit.answerRequests
 import app.edbfi.patches.syncforreddit.imageClientHookPatch
-import app.edbfi.patches.syncforreddit.media.thumbnails.ThumbnailFingerprint
 import app.edbfi.patches.syncforreddit.volleyPatch
-import app.morphe.patcher.util.matchSingle
 
 private const val IMGUR = "$EXTENSION/Imgur;"
 
@@ -27,27 +28,11 @@ val fixImgurPatch =
         val clientId by catalogOption(Catalog.IMGUR_IMGURCLIENTID, ImgurOptions.SYNC_DEFAULT_CLIENT_ID) { ImgurOptions.clientIdProblem(it) == null }
 
         execute {
-            imgurRequestFingerprints.forEach { it.matchSingle() }
             // Newer Imgur links put a title before the ID (/a/funny-cat-AbC1234), which the app would cut to "funny".
-            ImgurIdFingerprint.matchSingle().method.insert(
-                0,
-                """
-                    invoke-static { p0 }, $IMGUR->withoutTitle(Ljava/lang/String;)Ljava/lang/String;
-                    move-result-object p0
-                """,
-            )
+            SyncMembers.IMGUR_ID.mutable().pass(0, "p0", "$IMGUR->withoutTitle(Ljava/lang/String;)Ljava/lang/String;", "p0")
             // A post that links an album and got no thumbnail from Reddit takes the album's cover.
-            ThumbnailFingerprint.matchSingle().method.insert(
-                0,
-                """
-                    invoke-static/range { p0 .. p0 }, $IMGUR->postThumbnail(Lorg/json/JSONObject;)Ljava/lang/String;
-                    move-result-object v0
-                    if-eqz v0, :original
-                    return-object v0
-                """,
-                locals = 1,
-            )
-
+            SyncMembers.POST_THUMBNAIL.mutable()
+                .returnIf(0, locals = 1, "invoke-static/range { p0 .. p0 }, $IMGUR->postThumbnail(Lorg/json/JSONObject;)Ljava/lang/String;")
             fillStandIn("$IMGUR->clientId()Ljava/lang/String;", ImgurOptions.clientId(clientId!!))
             answerRequests("Imgur")
             addToImageClient("Imgur")
