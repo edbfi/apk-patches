@@ -7,8 +7,8 @@ import app.edbfi.behaviour.rifisfun.platinum.ProTexts
 import app.edbfi.extension.rifisfun.bindings.SettingsSearch
 import app.edbfi.patches.rifisfun.RifPatchStrings
 import app.edbfi.patches.rifisfun.rifIsFun
-import app.edbfi.patches.shared.xml.node
-import app.edbfi.patches.shared.xml.rootNode
+import app.edbfi.patches.shared.node
+import app.edbfi.patches.shared.rootNode
 import app.reseam.patch.MethodTarget
 import app.reseam.patch.PatchRuntime
 import app.reseam.patch.Type

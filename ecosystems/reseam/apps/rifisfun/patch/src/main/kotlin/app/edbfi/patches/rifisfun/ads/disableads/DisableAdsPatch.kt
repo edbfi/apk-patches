@@ -5,7 +5,7 @@ package app.edbfi.patches.rifisfun.ads.disableads
 import app.edbfi.behaviour.rifisfun.ads.AdSdks
 import app.edbfi.patches.rifisfun.RifPatchStrings
 import app.edbfi.patches.rifisfun.rifIsFun
-import app.edbfi.patches.shared.xml.rootNode
+import app.edbfi.patches.shared.rootNode
 import app.reseam.patch.Type
 import app.reseam.patch.alwaysReturn
 import app.reseam.patch.dex.AccessFlags

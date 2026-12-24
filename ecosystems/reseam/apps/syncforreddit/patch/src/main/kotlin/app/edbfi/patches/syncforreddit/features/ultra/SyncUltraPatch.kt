@@ -4,7 +4,7 @@ package app.edbfi.patches.syncforreddit.features.ultra
 
 import app.edbfi.behaviour.syncforreddit.ultra.UltraScreens
 import app.edbfi.extension.syncforreddit.bindings.WebsitePreviews
-import app.edbfi.patches.shared.xml.rootNode
+import app.edbfi.patches.shared.rootNode
 import app.edbfi.patches.syncforreddit.ImageClientPart
 import app.edbfi.patches.syncforreddit.SyncPatchStrings
 import app.edbfi.patches.syncforreddit.addToImageClient

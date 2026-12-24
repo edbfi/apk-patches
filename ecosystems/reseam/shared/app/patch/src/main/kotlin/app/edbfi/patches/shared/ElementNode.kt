@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package app.edbfi.patches.shared.xml
+package app.edbfi.patches.shared
 
 import app.edbfi.behaviour.xml.nodes.XmlNode
 import app.reseam.patch.XmlDocument

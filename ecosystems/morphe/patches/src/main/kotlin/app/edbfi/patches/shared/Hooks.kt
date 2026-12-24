@@ -55,6 +55,69 @@ internal fun MutableMethod.insertOnEveryPath(
     locals: Int = 0,
 ) = addInstructionsAtControlFlowLabel(index, code, *checkInsertion(index, code, locals, emptyMap()))
 
+/**
+ * Puts a value through our code before the instruction at [index]: [call] takes [arguments], as smali lists them, and its
+ * result goes in [register]. A range names any register, which a plain call can't above v15.
+ */
+internal fun MutableMethod.pass(
+    index: Int,
+    register: String,
+    call: String,
+    arguments: String = "$register .. $register",
+) = insert(index, invokeStatic(call, arguments) + "\n" + moveResult(call, register))
+
+/** [pass] at an instruction branches may land on: they run the code too. */
+internal fun MutableMethod.passOnEveryPath(
+    index: Int,
+    register: String,
+    call: String,
+    arguments: String = "$register .. $register",
+) = insertOnEveryPath(index, invokeStatic(call, arguments) + "\n" + moveResult(call, register))
+
+/**
+ * Returns from the method before the instruction at [index] if the last call in [code], which uses the method's first
+ * [locals] registers, answers true, or an object: a method that returns something returns that answer.
+ */
+internal fun MutableMethod.returnIf(
+    index: Int,
+    locals: Int,
+    code: String,
+) {
+    val call = code.trim().substringAfterLast(", ")
+    val leave = when {
+        returnType == "V" -> "return-void"
+        call.endsWith(";") -> "return-object v0"
+        else -> "return v0"
+    }
+    insert(index, "$code\n${moveResult(call, "v0")}\nif-eqz v0, :original\n$leave", locals)
+}
+
+/** Returns from the void method before the instruction at [index] unless the last call in [code] answers true, or an object. */
+internal fun MutableMethod.returnUnless(
+    index: Int,
+    locals: Int,
+    code: String,
+) {
+    if (returnType != "V") throw PatchException("$definingClass->$name returns $returnType, not void")
+    insert(index, "$code\n${moveResult(code.trim().substringAfterLast(", "), "v0")}\nif-nez v0, :original\nreturn-void", locals)
+}
+
+private fun invokeStatic(
+    call: String,
+    arguments: String,
+) = "invoke-static${if (".." in arguments) "/range" else ""} { $arguments }, $call"
+
+/** Reads the result of [call], which returns something, into [register]. */
+internal fun moveResult(
+    call: String,
+    register: String,
+): String = when (call.substringAfterLast(')').first()) {
+    'V' -> throw PatchException("$call returns nothing")
+    'L', '[' -> "move-result-object $register"
+    'J', 'D' -> "move-result-wide $register"
+    else -> "move-result $register"
+}
+
 /** Checks an insertion and returns the labels its code can jump to. */
 private fun MutableMethod.checkInsertion(
     index: Int,
