@@ -173,7 +173,7 @@ val spoofClient = patch(RifPatchStrings.spoofClient) {
             param(1).call(authHeaderSetter, string("Authorization"), string(OAuthOptions.basicAuthorization(oauthClientId)))
             returnVoid()
         }
-        // Logged out, every Reddit API request takes the app-only token; see behaviour/app/reddit/api.
+        // Logged out, every Reddit API request takes the app-only token; see AppToken in behaviour/.
         appTokenCheck.replace { returnValue(SpoofClient.usesAppToken(param(0))) }
         SpoofClient.clientId.implement { returnValue(string(oauthClientId)) }
         // A cached app-only token from another client would fail every logged-out request until it expired.

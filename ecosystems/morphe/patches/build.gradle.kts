@@ -35,20 +35,11 @@ ktlint {
 
 // Patch-time Java from behaviour/patch/, which Reseam's patch modules compile too (xml/dom only for their tests), with its
 // JUnit 4 tests.
-for (leaf in listOf(
-    "imgur/options",
-    "reddit/oauth",
-    "rifisfun/platinum",
-    "rifisfun/typedtext",
-    "syncforreddit/media",
-    "syncforreddit/ultra",
-    "xml/dom",
-    "xml/nodes",
-)) {
-    val behaviour = rootDir.resolve("../../behaviour/patch/$leaf")
+for (root in listOf("common", "rifisfun", "syncforreddit", "xml/dom", "xml/nodes")) {
+    val source = rootDir.resolve("../../behaviour/patch/$root/src")
     sourceSets {
-        main { java.srcDir(behaviour.resolve("src/main/java")) }
-        test { java.srcDir(behaviour.resolve("src/test/java")) }
+        main { java.srcDir(source.resolve("main/java")) }
+        test { java.srcDir(source.resolve("test/java")) }
     }
 }
 

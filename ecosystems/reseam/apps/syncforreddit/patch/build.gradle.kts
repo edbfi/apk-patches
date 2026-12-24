@@ -10,10 +10,11 @@ dependencies {
     testImplementation(libs.junit)
 }
 
-// Patch-time Java from behaviour/patch/, which Morphe's patches compile too. The rif module runs the shared option tests.
-for (leaf in listOf("imgur/options", "reddit/oauth", "syncforreddit/media", "syncforreddit/ultra")) {
-    the<SourceSetContainer>().named("main") { java.srcDir(rootDir.resolve("../../behaviour/patch/$leaf/src/main/java")) }
+// Patch-time Java from behaviour/patch/, which Morphe's patches compile too, with its JUnit 4 tests. The rif module runs
+// the shared ones.
+for (root in listOf("common", "syncforreddit")) {
+    the<SourceSetContainer>().named("main") { java.srcDir(rootDir.resolve("../../behaviour/patch/$root/src/main/java")) }
 }
-for (tests in listOf("syncforreddit/ultra/src/test", "xml/dom/src/main", "xml/dom/src/test")) {
-    the<SourceSetContainer>().named("test") { java.srcDir(rootDir.resolve("../../behaviour/patch/$tests/java")) }
-}
+the<SourceSetContainer>().named("test") { java.srcDir(rootDir.resolve("../../behaviour/patch/syncforreddit/src/test/java")) }
+// The XML the tests read.
+the<SourceSetContainer>().named("test") { for (set in listOf("main", "test")) java.srcDir(rootDir.resolve("../../behaviour/patch/xml/dom/src/$set/java")) }
