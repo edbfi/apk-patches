@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-package app.edbfi.runtime.syncforreddit.imageserver;
+package app.edbfi.runtime.previews;
 
 import android.os.SystemClock;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
 /**
- * The image server links whose previews failed with an answer lately. Glide asks again each time a failed preview
- * scrolls back into view: a part that remembers its failures fails those again without asking for a while.
+ * The links whose previews failed with an answer lately. Glide asks again each time a failed preview scrolls back into
+ * view: a lookup that remembers its failures fails those again without asking for a while.
  */
 public final class RecentFailures {
     /**

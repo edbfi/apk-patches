@@ -105,10 +105,11 @@ Test a fresh install. Also update from a build without the patch after saving a 
 Changes under `runtime/` or `facades/` run the checks of what uses them, in both editions. By package:
 
 - `reddit/api` (`RedditApi`, `CommentPages`): `PostPage` and `MoreComments`.
-- `reddit/media` (`ImageProbe`): `GalleryRepair`. **Proxy** — answer one gallery's `i.redd.it` HEADs with 429.
-  Its failed images stay missing, and appear when it is opened again without the 429 (in rif, from another post:
+- `reddit/media` (`ImageProbe`): `GalleryRepair`. **Proxy** — answer one gallery's `i.redd.it` HEADs with 403.
+  Its failed images stay missing, and appear when it is opened again without the 403 (in rif, from another post:
   the open post page keeps its gallery).
 - `redgifs/api` (`RedgifsClient`): the Redgifs check.
+- `previews` (`RecentFailures`): `ImgurAlbums` in both apps, and **Website previews** and the Tenor check in Sync.
 - `rifisfun/api`: `OAuthRedirect` for `AppTokenNote`, `MoreComments` for `CommentRequest` in rif.
 - `rifisfun/imgur` (`ImgurLoader`): `ImgurAlbums` in rif.
 - `rifisfun/links` (`ShareLinkOpener`): `ShareLinks` in rif.
@@ -171,7 +172,8 @@ In Sync, swipe to a later image, leave and reopen the gallery. It opens there, w
 Open a titled album, a single-image gallery link, `m.imgur.com`, `/t/<tag>/<id>` and a link ending in junk like `#0`.
 Check rif's album thumbnail in a listing and Sync's titled album preview in a comment. In Sync, swipe in an album and
 reopen it: it keeps its place without a request. A link post to an album without a Reddit thumbnail shows the cover, also
-one saved by an earlier Reseam bundle.
+one saved by an earlier Reseam bundle. **Proxy** — in rif, answer an album's API requests with 404. Its thumbnail scrolling
+back into view within 5 minutes sends no request. With the connection cut instead, it is asked for again.
 
 **Logged in**, **proxy** — in Sync, attach a generated image to a draft and check its link. Discard the draft, then
 delete the image from Imgur with the `deletehash` the proxy saw in the upload response.

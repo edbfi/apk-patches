@@ -37,8 +37,7 @@ internal class StringRewrite(
 
 /**
  * Rewrites the method's string literals: [transform] returns the new value, or null to keep a literal. The edit holds
- * the literals' indices, so apply it before edits that insert instructions into the same method. It reads each literal
- * again when applied, so a second rewrite of the same literal sees the first one's result, and must still change it.
+ * the literals' indices, so apply it before edits that insert instructions into the same method.
  */
 internal fun MutableMethod.rewriteStrings(transform: (String) -> String?): StringRewrite {
     val indices = instructions.withIndex().filter { (_, instruction) -> instruction.rewritten(transform) != null }.map { it.index }

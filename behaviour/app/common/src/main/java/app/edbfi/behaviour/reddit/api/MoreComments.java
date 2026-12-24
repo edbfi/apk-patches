@@ -111,6 +111,11 @@ public final class MoreComments {
         boolean canceled();
     }
 
+    /** Milliseconds by a clock that runs while the phone sleeps and that setting its time doesn't move. */
+    public interface Clock {
+        long now();
+    }
+
     /** Where comments come from: Reddit in the app, fixtures in tests. */
     interface Source {
         /**
@@ -169,9 +174,11 @@ public final class MoreComments {
      * {@link CancellationException} soon after the app gives up.
      */
     public static JSONObject answer(Wanted wanted, String origin, String flags, JSONArray firstPage,
-            Transport transport, int account, Canceled canceled, ExecutorService pool, long timeoutMs) throws Exception {
+            Transport transport, int account, Clock clock, Canceled canceled, ExecutorService pool, long timeoutMs)
+            throws Exception {
         JSONObject first = firstPage == null ? null : focus(firstPage, wanted.ids.get(0));
-        Source reddit = new Reddit(wanted, origin, flags, firstPage != null, first, transport, account, canceled);
+        Source reddit =
+                new Reddit(wanted, origin, flags, firstPage != null, first, transport, account, clock, canceled);
         return envelope(things(wanted.link, wanted.ids, reddit, firstPage != null, pool, timeoutMs));
     }
 
@@ -199,10 +206,10 @@ public final class MoreComments {
 
     /** Keeps the account's reading, and drops every one whose window has ended: each new token is a new account. */
     private static synchronized void note(int account, RateLimit reading, long now) {
-        RATE_LIMITS.put(account, current(RATE_LIMITS.get(account), reading));
         for (Iterator<RateLimit> kept = RATE_LIMITS.values().iterator(); kept.hasNext(); ) {
             if (now >= kept.next().windowEnd) kept.remove();
         }
+        RATE_LIMITS.put(account, current(RATE_LIMITS.get(account), reading));
     }
 
     /**
@@ -447,12 +454,13 @@ public final class MoreComments {
         private final String flags;
         private final Transport transport;
         private final int account;
+        private final Clock clock;
         private final Canceled canceled;
         private boolean firstInHand;
         private JSONObject first;
 
         Reddit(Wanted wanted, String origin, String flags, boolean firstInHand, JSONObject first, Transport transport,
-                int account, Canceled canceled) {
+                int account, Clock clock, Canceled canceled) {
             this.wanted = wanted;
             this.origin = origin;
             this.flags = flags;
@@ -460,6 +468,7 @@ public final class MoreComments {
             this.first = first;
             this.transport = transport;
             this.account = account;
+            this.clock = clock;
             this.canceled = canceled;
         }
 
@@ -480,7 +489,7 @@ public final class MoreComments {
             }
             String url = pageUrl(origin, flags, wanted.post, id, parent, wanted.sort);
             Http.Reply page = transport.get(url);
-            long now = System.currentTimeMillis();
+            long now = clock.now();
             RateLimit reading = rateLimit(page.header("X-Ratelimit-Remaining"), page.header("X-Ratelimit-Reset"), now);
             // Without one, the last reading stays.
             if (reading != null) note(account, reading, now);
@@ -490,7 +499,7 @@ public final class MoreComments {
 
         @Override
         public int budget() {
-            return MoreComments.budget(RATE_LIMITS.get(account), System.currentTimeMillis());
+            return MoreComments.budget(RATE_LIMITS.get(account), clock.now());
         }
     }
 }

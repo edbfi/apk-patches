@@ -14,6 +14,7 @@ import app.edbfi.patches.shared.replaceBody
 import app.edbfi.patches.shared.returnEarlyEdit
 import app.edbfi.patches.shared.rewriteStrings
 import app.edbfi.patches.shared.smali
+import app.edbfi.patches.shared.string
 import app.edbfi.patches.syncforreddit.SYNC_FOR_REDDIT
 import app.edbfi.patches.syncforreddit.misc.extension.EXTENSION
 import app.edbfi.patches.syncforreddit.misc.extension.extensionPatch
@@ -98,23 +99,26 @@ val spoofClientPatch =
                     UserAgentFingerprint.matchSingle().method.returnEarlyEdit(OAuthOptions.userAgent(userAgent!!)),
                 ) + ignoreForged
 
-            // The client ID is a literal in the authorize URL; the redirect URI is appended from the method above.
-            val withClientId = AuthorizeUrlFingerprint.matchSingle().method.rewriteStrings { it.withClientId(id) }.expect(1, "authorize URL")
+            // ssl.reddit.com answers 301 to www.reddit.com, which turns the token POSTs into GETs. The client ID is a literal
+            // in one of its URLs, the authorize URL; the redirect URI is appended from the method above.
+            val apiMethods = SslApiFingerprint.matchAllOrNull().orEmpty().map { it.method }
+            val urls = apiMethods.flatMap { method -> method.instructions.mapNotNull { it.string }.filter { it.startsWith(SSL_API) } }
+            val clientIdUrl = urls.singleOrNull { "client_id=" in it }
+            if (urls.size != 6 || clientIdUrl?.startsWith("${SSL_API}authorize.compact?") != true) {
+                throw PatchException("Expected 6 ssl.reddit.com API URLs, only the authorize URL with a client ID, found $urls")
+            }
+            val toWww = apiMethods.map { method -> method.rewriteStrings { it.onWwwApi(id) } }
 
-            // ssl.reddit.com answers 301 to www.reddit.com, which turns the token POSTs into GETs.
-            val toWww = SslApiFingerprint.matchAllOrNull().orEmpty().map { match -> match.method.rewriteStrings { it.onWwwApi() } }
-            val urls = toWww.sumOf { it.count }
-            if (urls != 6) throw PatchException("Expected 6 ssl.reddit.com API URLs, found $urls")
-
-            // The authorize URL is an ssl.reddit.com URL too: its host is rewritten after its client ID. The returns go in
-            // last, as they move the instructions the rewrites point at.
-            (listOf(withClientId) + toWww + edits).forEach { it.apply() }
+            // The returns go in last, as they move the instructions the rewrites point at.
+            (toWww + edits).forEach { it.apply() }
         }
     }
 
-private fun String.withClientId(id: String) = if (startsWith(AUTHORIZE_PREFIX)) replace(Regex("client_id=[^&]*"), "client_id=$id") else null
-
-private fun String.onWwwApi() = if (startsWith(SSL_API)) WWW_API + removePrefix(SSL_API) else null
+private fun String.onWwwApi(clientId: String) = if (startsWith(SSL_API)) {
+    WWW_API + removePrefix(SSL_API).replace(Regex("client_id=[^&]*"), "client_id=$clientId")
+} else {
+    null
+}
 
 /**
  * Makes the login WebView's callback stay on the page when [redirect], the redirect URI's method, and SpoofClient say a

@@ -5,7 +5,9 @@ import android.util.Log;
 import app.edbfi.behaviour.imgur.api.ImgurAlbums;
 import app.edbfi.behaviour.imgur.api.ImgurLinks;
 import app.edbfi.behaviour.net.http.Http;
+import app.edbfi.runtime.previews.RecentFailures;
 import java.io.ByteArrayInputStream;
+import java.io.IOException;
 import java.io.InputStream;
 import java.util.HashMap;
 import java.util.Map;
@@ -22,6 +24,7 @@ public final class ImgurLoader {
     private static final int ALBUM_TIMEOUT_MS = 20_000;
     // Covers are looked up on the threads that load every thumbnail, up to two requests each: they give up sooner.
     private static final int COVER_TIMEOUT_MS = 4_000;
+    private static final RecentFailures FAILED_COVERS = new RecentFailures();
 
     private ImgurLoader() {}
 
@@ -49,16 +52,19 @@ public final class ImgurLoader {
 
     /**
      * The thumbnail URL of the album's cover for an Imgur album link, or null for none, which rif's thumbnail loader
-     * reports as a failed load.
+     * reports as a failed load. One Imgur has no cover for, or refuses, isn't asked for again for a while.
      */
     public static String cover(String link, String clientId) {
-        return cover(link, api(clientId, COVER_TIMEOUT_MS));
+        return cover(link, api(clientId, COVER_TIMEOUT_MS), FAILED_COVERS);
     }
 
-    static String cover(String link, ImgurAlbums.Api api) {
+    static String cover(String link, ImgurAlbums.Api api, RecentFailures failed) {
+        if (failed.has(link)) return null;
         try {
             return ImgurAlbums.thumbnail(ImgurAlbums.cover(ImgurLinks.linkAlbumId(link), api), "l");
         } catch (Exception error) {
+            // Without an answer, such as a lost connection, it is asked for again when the thumbnail next shows.
+            if (!(error instanceof IOException)) failed.add(link);
             Log.w(TAG, "Imgur album cover failed: " + link, error);
             return null;
         }

@@ -629,7 +629,8 @@ public class MoreCommentsTest {
         Pages pages = new Pages();
         List<String> urls = Collections.synchronizedList(new ArrayList<>());
         JSONObject answer = MoreComments.answer(MoreComments.wanted(appForm("a")), "https://oauth.reddit.com", null,
-                page(comment("a", "t1_p", comment("a1", "t1_a"))), transport(pages, urls), ACCOUNT, () -> false, POOL, TIMEOUT);
+                page(comment("a", "t1_p", comment("a1", "t1_a"))), transport(pages, urls), ACCOUNT, () -> 0,
+                () -> false, POOL, TIMEOUT);
 
         assertEquals(Arrays.asList("a under t1_p", "a1 under t1_a"),
                 rows(answer.getJSONObject("json").getJSONObject("data").getJSONArray("things")));
@@ -643,7 +644,8 @@ public class MoreCommentsTest {
         Map<String, String> form = appForm("a,b");
         form.put("sort", "top");
         JSONObject answer = MoreComments.answer(MoreComments.wanted(form), "https://oauth.reddit.com",
-                "always_show_media=1&profile_img=true", null, transport(pages, urls), ACCOUNT, () -> false, POOL, TIMEOUT);
+                "always_show_media=1&profile_img=true", null, transport(pages, urls), ACCOUNT, () -> 0,
+                () -> false, POOL, TIMEOUT);
 
         assertEquals(Arrays.asList("a under t1_p", "b under t1_p"),
                 rows(answer.getJSONObject("json").getJSONObject("data").getJSONArray("things")));
@@ -656,22 +658,33 @@ public class MoreCommentsTest {
     public void anAccountsUsedUpRateLimitStopsOnlyThatAccount() throws Exception {
         List<String> urls = new ArrayList<>();
         byte[] body = page(comment("a", LINK)).toString().getBytes(StandardCharsets.UTF_8);
+        String[] limit = {"0", "600"};
         MoreComments.Transport usedUp = url -> {
             urls.add(url);
-            return reply("0", "600", body);
+            return reply(limit[0], limit[1], body);
         };
+        long[] now = {0};
         int low = ACCOUNT + 1;
         int other = ACCOUNT + 2;
         for (int account : new int[] {low, low, other, low}) {
             try {
                 MoreComments.answer(MoreComments.wanted(appForm("a")), "https://oauth.reddit.com", null, null, usedUp,
-                        account, () -> false, POOL, TIMEOUT);
+                        account, () -> now[0], () -> false, POOL, TIMEOUT);
             } catch (IOException refused) {
                 assertEquals(low, account);
             }
         }
         // The low account's later answers sent nothing, also once another account had a reading.
         assertEquals(2, urls.size());
+        // Once its window ended, the old reading doesn't count, not even for a new one that ends soon after it.
+        now[0] = 600_000;
+        limit[0] = "25";
+        limit[1] = "10";
+        for (int i = 0; i < 2; i++) {
+            MoreComments.answer(MoreComments.wanted(appForm("a")), "https://oauth.reddit.com", null, null, usedUp, low,
+                    () -> now[0], () -> false, POOL, TIMEOUT);
+        }
+        assertEquals(4, urls.size());
     }
 
     @Test(expected = IOException.class)
@@ -679,6 +692,6 @@ public class MoreCommentsTest {
         MoreComments.Transport refused =
                 url -> new Http.Reply(403, "<html>".getBytes(StandardCharsets.UTF_8), Collections.emptyMap());
         MoreComments.answer(MoreComments.wanted(appForm("a")), "https://oauth.reddit.com", null, null, refused,
-                ACCOUNT, () -> false, POOL, TIMEOUT);
+                ACCOUNT, () -> 0, () -> false, POOL, TIMEOUT);
     }
 }
