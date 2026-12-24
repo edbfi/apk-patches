@@ -26,7 +26,8 @@ public final class ImgurLoaderTest {
     @Test
     public void loadsAnAlbumAndACover() throws IOException {
         assertEquals(ALBUM, new String(Http.read(ImgurLoader.album(ALBUM_URL, IMGUR), 1024), StandardCharsets.UTF_8));
-        assertEquals("https://i.imgur.com/XyZ9876l.jpg", ImgurLoader.cover("https://imgur.com/a/AbC1234", IMGUR, new RecentFailures()));
+        assertEquals("https://i.imgur.com/XyZ9876l.jpg",
+                ImgurLoader.cover("https://imgur.com/a/AbC1234", IMGUR, new RecentFailures()));
     }
 
     @Test

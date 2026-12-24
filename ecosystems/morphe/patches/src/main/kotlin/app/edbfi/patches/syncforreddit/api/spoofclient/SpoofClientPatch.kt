@@ -103,7 +103,10 @@ val spoofClientPatch =
             // in one of its URLs, the authorize URL; the redirect URI is appended from the method above.
             val apiMethods = SslApiFingerprint.matchAllOrNull().orEmpty().map { it.method }
             val urls = apiMethods.flatMap { method -> method.instructions.mapNotNull { it.string }.filter { it.startsWith(SSL_API) } }
-            if (urls.size != 6 || urls.count { "client_id=" in it } != 1) throw PatchException("Expected 6 ssl.reddit.com API URLs, one with the client ID, found $urls")
+            val clientIdUrl = urls.singleOrNull { "client_id=" in it }
+            if (urls.size != 6 || clientIdUrl?.startsWith("${SSL_API}authorize.compact?") != true) {
+                throw PatchException("Expected 6 ssl.reddit.com API URLs, only the authorize URL with a client ID, found $urls")
+            }
             val toWww = apiMethods.map { method -> method.rewriteStrings { it.onWwwApi(id) } }
 
             // The returns go in last, as they move the instructions the rewrites point at.
@@ -111,7 +114,11 @@ val spoofClientPatch =
         }
     }
 
-private fun String.onWwwApi(clientId: String) = if (startsWith(SSL_API)) WWW_API + removePrefix(SSL_API).replace(Regex("client_id=[^&]*"), "client_id=$clientId") else null
+private fun String.onWwwApi(clientId: String) = if (startsWith(SSL_API)) {
+    WWW_API + removePrefix(SSL_API).replace(Regex("client_id=[^&]*"), "client_id=$clientId")
+} else {
+    null
+}
 
 /**
  * Makes the login WebView's callback stay on the page when [redirect], the redirect URI's method, and SpoofClient say a

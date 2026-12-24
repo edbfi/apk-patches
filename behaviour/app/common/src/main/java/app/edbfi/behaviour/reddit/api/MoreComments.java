@@ -177,7 +177,8 @@ public final class MoreComments {
             Transport transport, int account, Clock clock, Canceled canceled, ExecutorService pool, long timeoutMs)
             throws Exception {
         JSONObject first = firstPage == null ? null : focus(firstPage, wanted.ids.get(0));
-        Source reddit = new Reddit(wanted, origin, flags, firstPage != null, first, transport, account, clock, canceled);
+        Source reddit =
+                new Reddit(wanted, origin, flags, firstPage != null, first, transport, account, clock, canceled);
         return envelope(things(wanted.link, wanted.ids, reddit, firstPage != null, pool, timeoutMs));
     }
 
