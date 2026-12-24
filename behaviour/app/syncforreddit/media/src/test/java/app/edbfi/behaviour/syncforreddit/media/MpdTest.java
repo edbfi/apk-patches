@@ -18,7 +18,7 @@ public class MpdTest {
                 .parse(new ByteArrayInputStream(mpd.getBytes(StandardCharsets.UTF_8)))
                 .getElementsByTagName("AdaptationSet");
         List<Boolean> result = new ArrayList<>();
-        for (int i = 0; i < sets.getLength(); i++) result.add(Mpd.isAudio((Element) sets.item(i)));
+        for (int i = 0; i < sets.getLength(); i++) result.add(Mpd.text((Element) sets.item(i)).contains("DASH_audio"));
         return result;
     }
 

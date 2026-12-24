@@ -2,6 +2,7 @@
 package app.edbfi.patches.syncforreddit.layout.fixpostthumbnails
 
 import app.edbfi.patches.shared.insert
+import app.edbfi.patches.shared.one
 import app.edbfi.patches.shared.string
 import app.edbfi.patches.syncforreddit.SYNC_FOR_REDDIT
 import app.edbfi.patches.syncforreddit.misc.extension.EXTENSION
@@ -29,8 +30,7 @@ val fixPostThumbnailsPatch =
             val method = ThumbnailFingerprint.matchSingle().method
             val code = method.instructions
             // const-string "thumbnail"; invoke-virtual JSONObject.optString; move-result-object vX
-            val key = code.indices.singleOrNull { code[it].string == "thumbnail" }
-                ?: throw PatchException("Expected one \"thumbnail\" literal in ${method.name}")
+            val key = code.indices.filter { code[it].string == "thumbnail" }.one("\"thumbnail\" literal in ${method.name}")
             val read = code.getOrNull(key + 1)?.getReference<MethodReference>()
             val result = code.getOrNull(key + 2)
             if (read?.name != "optString" || read.definingClass != "Lorg/json/JSONObject;" || result?.opcode != Opcode.MOVE_RESULT_OBJECT) {

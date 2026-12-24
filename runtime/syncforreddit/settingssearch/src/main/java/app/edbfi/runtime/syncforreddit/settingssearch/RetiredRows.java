@@ -8,11 +8,21 @@ package app.edbfi.runtime.syncforreddit.settingssearch;
 public final class RetiredRows {
     private static final String[] RETIRED = {"ultra_cloud", "ultra_manage_preference", "ultra_signup_preference", "ultra_removed"};
     private static final String CLOUD_BACKUP = "ultra_backup_";
+    /** The key of the promotions Search always leaves out. */
+    static final String UNLISTED = "ultra_disabled";
 
     private RetiredRows() {}
 
-    /** Whether Search leaves out the row with this key whatever the app says. */
-    public static boolean isRetired(String key) {
+    /**
+     * The key Search checks a row by before it lists it: the row's own, or one Search never lists for a row that is
+     * retired or not {@code shown} on its screen. Search reads each screen's layout without the screen's own code.
+     */
+    public static String searchKey(String key, boolean shown) {
+        return shown && !isRetired(key) ? key : UNLISTED;
+    }
+
+    /** Whether the row with this key is gone or never shows. */
+    static boolean isRetired(String key) {
         if (key == null) return false;
         for (String retired : RETIRED) {
             if (retired.equals(key)) return true;

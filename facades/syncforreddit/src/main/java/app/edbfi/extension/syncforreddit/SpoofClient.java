@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 package app.edbfi.extension.syncforreddit;
 
-import android.net.Uri;
-import android.text.TextUtils;
+import android.content.Context;
+import android.webkit.WebView;
 import app.edbfi.behaviour.reddit.api.OAuthRedirect;
 import app.reseam.runtime.Export;
 import java.io.UnsupportedEncodingException;
@@ -24,23 +24,15 @@ public final class SpoofClient {
         return OAuthRedirect.matchesEndpoint(callback, redirect);
     }
 
-    /**
-     * Whether a navigation to the redirect URI is Reddit's answer to the login. The WebView ignores one that isn't,
-     * rather than loading it or showing an error.
-     */
+    /** Whether the login WebView stays where it is, asked first by its callback: {@link OAuthRedirect#ignores}. */
     @Export
-    public static boolean validResponse(String callback) {
-        return OAuthRedirect.validResponse(callback);
+    public static boolean ignores(WebView login, String callback, String redirect) {
+        return OAuthRedirect.ignores(callback, redirect, state -> isLoginState(login.getContext(), state));
     }
 
-    /**
-     * Whether a callback whose state isn't the login's carries an error, which the WebView ignores, so a forged
-     * redirect can't end the login. A code with another state still gets Sync's own error.
-     */
+    /** Sync's own check of a callback's state: the patch makes it call Sync's. */
     @Export
-    public static boolean hasError(Uri callback) {
-        return callback != null && !TextUtils.isEmpty(callback.getQueryParameter("error"));
-    }
+    private static native boolean isLoginState(Context context, String state);
 
     /** Encodes the login code, which Sync read decoded from the callback, for the token request's form. */
     @Export

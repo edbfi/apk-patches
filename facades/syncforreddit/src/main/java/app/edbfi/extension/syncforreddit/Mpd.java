@@ -12,12 +12,12 @@ public final class Mpd {
     private Mpd() {}
 
     /**
-     * Called with each {@code AdaptationSet} before both of the manifest parser's audio checks, whose result it
-     * replaces. Exceptions propagate to the parser's own {@code catch (Exception)}, which shows Sync's "Error grabbing
+     * Called by the manifest parser in place of an {@code AdaptationSet}'s getTextContent(), for each of its two audio
+     * checks. Exceptions propagate to the parser's own {@code catch (Exception)}, which shows Sync's "Error grabbing
      * the video playlist", as for any other malformed manifest.
      */
     @Export
-    public static boolean isAudio(Element set) {
-        return app.edbfi.behaviour.syncforreddit.media.Mpd.isAudio(set);
+    public static String text(Element set) {
+        return app.edbfi.behaviour.syncforreddit.media.Mpd.text(set);
     }
 }

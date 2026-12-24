@@ -9,8 +9,8 @@ import app.edbfi.patches.shared.Edit
 import app.edbfi.patches.shared.addToClass
 import app.edbfi.patches.shared.extensionMethod
 import app.edbfi.patches.shared.fillStandIn
-import app.edbfi.patches.shared.insert
 import app.edbfi.patches.shared.newMethod
+import app.edbfi.patches.shared.replaceBody
 import app.edbfi.patches.shared.smali
 import app.edbfi.patches.shared.string
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
@@ -63,14 +63,12 @@ val fixImgurPatch =
 
             // The thumbnail loader's cover lookups take the link in p1 and return the thumbnail URL.
             val covers = coverMethods().map { method ->
-                method.insert(
-                    0,
+                method.replaceBody(
                     """
-                        invoke-static/range { p1 .. p1 }, $IMGUR->cover(Landroid/net/Uri;)Ljava/lang/String;
-                        move-result-object v0
-                        return-object v0
+                        invoke-static { p1 }, $IMGUR->cover(Landroid/net/Uri;)Ljava/lang/String;
+                        move-result-object p1
+                        return-object p1
                     """,
-                    locals = 1,
                 )
             }
             val edits = covers + loadAlbum(task, background, requestUri, parser) +

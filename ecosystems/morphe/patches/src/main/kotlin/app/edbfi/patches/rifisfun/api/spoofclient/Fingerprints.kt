@@ -4,11 +4,8 @@ package app.edbfi.patches.rifisfun.api.spoofclient
 import app.edbfi.patches.rifisfun.APPLICATION
 import app.edbfi.patches.shared.hasFlags
 import app.morphe.patcher.Fingerprint
-import app.morphe.patcher.InstructionLocation.MatchAfterImmediately
 import app.morphe.patcher.methodCall
-import app.morphe.patcher.string
 import com.android.tools.smali.dexlib2.AccessFlags
-import com.android.tools.smali.dexlib2.Opcode
 
 internal const val APP_REDIRECT_URI = "redditisfun://auth"
 internal const val APP_AUTHORIZE_URL = "https://old.reddit.com/api/v1/authorize.compact"
@@ -43,22 +40,13 @@ internal object RedirectUriFingerprint : Fingerprint(
     strings = listOf(APP_REDIRECT_URI),
 )
 
-private fun appendString() = methodCall(
-    opcode = Opcode.INVOKE_VIRTUAL,
-    definingClass = "Ljava/lang/StringBuilder;",
-    name = "append",
-    parameters = listOf("Ljava/lang/String;"),
-    location = MatchAfterImmediately(),
-)
-
 /**
- * Every token request (code exchange, refresh, app-only) adds a Basic authorization of the scrambled client ID and
- * secret: `"Basic " + base64(id:secret)`, appended right after the prefix.
+ * Every token request (code exchange, refresh, app-only) sets its Basic authorization, of the scrambled client ID and
+ * secret, here: apart from OkHttp, nothing else in the app makes one.
  */
-internal object BasicAuthFingerprint : Fingerprint(
-    returnType = "V",
-    filters = listOf(string("Basic "), appendString(), appendString()),
-    strings = listOf("Authorization"),
+internal object TokenHeaderFingerprint : Fingerprint(
+    strings = listOf("Basic "),
+    custom = { _, owner -> !owner.type.startsWith("Lokhttp3/") },
 )
 
 /**

@@ -9,6 +9,8 @@ public final class ProTexts {
     public static final String ADS_TITLE = "Show ads";
     public static final String ADS_SUMMARY = "Pro features stay on either way";
 
+    /** How many settings say they need ads on. */
+    public static final int REQUIRE_ADS = 7;
     private static final String REQUIRES_ADS = "Requires ads enabled";
 
     /** A pro setting's summary without its "Requires ads enabled", or null for one that doesn't start so. */

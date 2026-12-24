@@ -3,6 +3,7 @@ package app.edbfi.patches.syncforreddit.misc.imageclient
 
 import app.edbfi.patches.shared.Edit
 import app.edbfi.patches.shared.insertOnEveryPath
+import app.edbfi.patches.shared.one
 import app.edbfi.patches.syncforreddit.misc.extension.EXTENSION
 import app.edbfi.patches.syncforreddit.misc.extension.extensionPatch
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
@@ -28,7 +29,7 @@ internal val imageClientHookPatch =
         execute {
             val method = ImageClientFingerprint.matchSingle().method
             val builds = method.instructions.withIndex().filter { it.value.isClientBuild() }
-            val build = builds.singleOrNull()?.index ?: throw PatchException("Expected one client build in ${method.name}, found ${builds.size}")
+            val build = builds.one("client build in ${method.name}").index
             method.addPart("ImageServer", build, method.getInstruction<FiveRegisterInstruction>(build).registerC).apply()
         }
     }

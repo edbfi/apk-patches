@@ -10,6 +10,7 @@ import app.edbfi.patches.shared.addToClass
 import app.edbfi.patches.shared.fillStandIn
 import app.edbfi.patches.shared.insert
 import app.edbfi.patches.shared.newMethod
+import app.edbfi.patches.shared.one
 import app.edbfi.patches.shared.parameterList
 import app.edbfi.patches.shared.smali
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
@@ -57,7 +58,7 @@ val fixMoreCommentsPatch =
                     it.definingClass == requestLoader.type && it.name == "<init>" && it.parameterList == "Landroid/content/Context;${URI}Ljava/util/List;"
                 } == true
             }
-            val send = calls.singleOrNull()?.index ?: throw PatchException("Expected one request in $loader's constructor, found ${calls.size}")
+            val send = calls.one("request in $loader's constructor").index
             val call = constructor.getInstruction<FiveRegisterInstruction>(send)
             val (self, endpoint, form) = Triple(call.registerC, call.registerE, call.registerF)
 

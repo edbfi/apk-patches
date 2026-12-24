@@ -38,14 +38,15 @@ public final class SpoofClient {
         return OAuthRedirect.matchesEndpoint(callback, redirect);
     }
 
-    /**
-     * Whether a navigation to the redirect URI is Reddit's answer to the login. The WebView ignores one that isn't,
-     * rather than showing an error or closing the login.
-     */
+    /** Whether the login WebView stays where it is, asked first by its callback: {@link OAuthRedirect#ignores}. */
     @Export
-    public static boolean validResponse(String callback) {
-        return OAuthRedirect.validResponse(callback);
+    public static boolean ignores(String callback, String redirect) {
+        return OAuthRedirect.ignores(callback, redirect, SpoofClient::isLoginState);
     }
+
+    /** rif's own check of a callback's state: the patch makes it call rif's. */
+    @Export
+    private static native boolean isLoginState(String state);
 
     /** Replaces the app's check of whether a request takes the app-only token when no account is logged in. */
     @Export

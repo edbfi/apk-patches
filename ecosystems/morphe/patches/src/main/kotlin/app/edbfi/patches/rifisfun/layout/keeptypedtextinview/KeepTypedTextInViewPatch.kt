@@ -4,9 +4,8 @@ package app.edbfi.patches.rifisfun.layout.keeptypedtextinview
 import app.edbfi.behaviour.rifisfun.typedtext.TypedText
 import app.edbfi.behaviour.xml.dom.DomNode
 import app.edbfi.patches.rifisfun.RIF_IS_FUN
-import app.morphe.patcher.patch.document
+import app.edbfi.patches.shared.withDocuments
 import app.morphe.patcher.patch.patch
-import app.morphe.patcher.util.Document
 
 @Suppress("unused")
 val keepTypedTextInViewPatch =
@@ -18,12 +17,8 @@ val keepTypedTextInViewPatch =
         compatibleWith(RIF_IS_FUN)
 
         execute {
-            val documents = mutableMapOf<String, Document>()
-            try {
-                TypedText.LAYOUTS.associateWithTo(documents) { document("res/layout/$it.xml") }
-                TypedText.edit(documents.mapValues { DomNode(it.value.documentElement) }).run()
-            } finally {
-                documents.values.forEach { it.close() }
+            withDocuments(TypedText.LAYOUTS.map { "res/layout/$it.xml" }) { layouts ->
+                TypedText.edit(TypedText.LAYOUTS.zip(layouts.map { DomNode(it.documentElement) }).toMap()).run()
             }
         }
     }

@@ -9,8 +9,16 @@ import org.w3c.dom.NodeList;
 public final class Mpd {
     private Mpd() {}
 
+    /**
+     * What Sync's parser, which tells an {@code AdaptationSet} of audio by a {@code DASH_audio} in its text, reads as
+     * that text. v.redd.it now names its audio files {@code CMAF_AUDIO_*.mp4}.
+     */
+    public static String text(Element set) {
+        return isAudio(set) ? "DASH_audio" : "";
+    }
+
     /** Whether an {@code AdaptationSet} holds audio. */
-    public static boolean isAudio(Element set) {
+    private static boolean isAudio(Element set) {
         String contentType = set.getAttribute("contentType");
         if (!contentType.isEmpty()) return contentType.equalsIgnoreCase("audio");
         String mimeType = set.getAttribute("mimeType");

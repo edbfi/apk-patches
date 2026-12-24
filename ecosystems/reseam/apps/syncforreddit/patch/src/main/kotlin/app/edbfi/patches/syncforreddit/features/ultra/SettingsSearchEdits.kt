@@ -12,6 +12,7 @@ import app.reseam.patch.field
 import app.reseam.patch.klass
 import app.reseam.patch.methods
 import app.reseam.patch.points
+import app.reseam.patch.redirectTo
 
 private const val PREFERENCE_GROUP = "androidx.preference.PreferenceGroup"
 
@@ -22,7 +23,7 @@ private val settingsSearch = klass("Settings search") {
 }
 
 /** Whether Search lists the row with this key: with Ultra, every key but the `ultra_disabled` promotions. */
-internal val indexablePreference = methods("Check whether a preference belongs in Settings Search") {
+private val indexablePreference = methods("Check whether a preference belongs in Settings Search") {
     inClass(settingsSearch)
     strings("ultra_", "ultra_disabled")
     flags(AccessFlags.PRIVATE)
@@ -68,37 +69,24 @@ internal fun resolveSettingsSearchEdits(): () -> Unit {
     // `if (indexable(row.getKey()))`, once for each row of the screen and once for each row of a category.
     val checks = indexPreferences.points("Check a row before indexing it") { calls(indexablePreference) }.all
     check(checks.size == 2) { "Expected two Settings Search filter calls, found ${checks.size}" }
-    val rows = checks.map { site ->
-        site.previous {
-            invokeVirtual {
-                owner(PREFERENCE)
-                params()
-                returns(Type.String)
-            }
-        }.captureArgumentAs("row", 0).next {
-            calls(indexablePreference)
-            then { opcode(Opcode.MOVE_RESULT) }
-        }.captureAs("indexable", Type.Boolean)
+    val keys = checks.map { site ->
+        val key = site.previous { invokeVirtual { owner(PREFERENCE); params(); returns(Type.String) } }
+        check(key.index == site.index - 2) { "Expected Settings Search to check a row's key right after reading it" }
+        key
     }
-    rows.forEach { it.index }
+    val getKey = keys.first().callee("Get a preference's key")
+    check(keys.all { it.callee().descriptor == getKey.descriptor }) { "Expected Settings Search to read each row's key alike" }
 
     return {
-        indexablePreference.before {
-            whenTrue(SettingsSearch.isRetired(param(0))) { returnFalse() }
-        }
         // Search reads each screen's layout without the screen's own code, so only the layout's visibility counts.
-        rows.forEach { row ->
-            row.after {
-                val indexable = capture("indexable")
-                whenTrue(indexable) {
-                    val shown = capture("row")
-                    whenFalse(shown.call(isVisible)) { indexable.assign(bool(false)) }
-                    val group = shown.call(parentGroup)
-                    whenNotNull(group) {
-                        whenFalse(group.call(isVisible)) { indexable.assign(bool(false)) }
-                    }
-                }
-            }
+        keys.forEach { it.redirectTo(SettingsSearch.key) }
+        SettingsSearch.rowKey.implement { returnValue(param(0).cast(PREFERENCE).call(getKey)) }
+        SettingsSearch.isShown.implement {
+            val row = param(0).cast(PREFERENCE)
+            whenFalse(row.call(isVisible)) { returnFalse() }
+            val group = row.call(parentGroup)
+            whenNotNull(group) { returnValue(group.call(isVisible)) }
+            returnTrue()
         }
     }
 }

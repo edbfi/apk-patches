@@ -2,6 +2,8 @@
 package app.edbfi.behaviour.reddit.api;
 
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
@@ -70,8 +72,8 @@ public class OAuthRedirectTest {
             String success = redirect + "?state=sample&code=code%2B%26%20%3D";
             String denial = redirect + "?error=access_denied&state=sample";
             assertTrue(OAuthRedirect.matchesEndpoint(success, redirect));
-            assertTrue(OAuthRedirect.validResponse(success));
-            assertTrue(OAuthRedirect.validResponse(denial));
+            assertNotNull(OAuthRedirect.answer(success));
+            assertNotNull(OAuthRedirect.answer(denial));
         }
     }
 
@@ -87,15 +89,29 @@ public class OAuthRedirectTest {
         }) {
             String callback = endpoint + suffix;
             assertTrue(suffix, OAuthRedirect.matchesEndpoint(callback, registered));
-            assertFalse(suffix, OAuthRedirect.validResponse(callback));
+            assertNull(suffix, OAuthRedirect.answer(callback));
         }
+    }
+
+    @Test
+    public void ignoresWhatCantBeThisLoginsAnswer() {
+        OAuthRedirect.LoginState login = "s +1"::equals;
+        for (String ignored : new String[] {"", "?code=c", "?state=s%20%2B1&error=", "?error=access_denied&state=other"}) {
+            assertTrue(ignored, OAuthRedirect.ignores(REDIRECT + ignored, REDIRECT, login));
+        }
+        // The login's own error, a code whatever its state, and any other page are the app's to handle.
+        for (String kept : new String[] {"?error=access_denied&state=s%20%2B1", "?state=s+%2B1&error=x#_", "?state=other&code=c"}) {
+            assertFalse(kept, OAuthRedirect.ignores(REDIRECT + kept, REDIRECT, login));
+        }
+        assertFalse(OAuthRedirect.ignores(REDIRECT + "x?error=e&state=other", REDIRECT, login));
+        assertFalse(OAuthRedirect.ignores(null, REDIRECT, login));
     }
 
     @Test
     public void acceptsTheFragmentRedditEndsItsRedirectWith() {
         String registered = "redreader://rr_oauth_redir";
-        assertTrue(OAuthRedirect.validResponse(registered + "?state=s&code=c#_"));
-        assertFalse(OAuthRedirect.validResponse(registered + "?state=s&code=c#x"));
-        assertFalse(OAuthRedirect.validResponse(registered + "?state=s&code=c#"));
+        assertNotNull(OAuthRedirect.answer(registered + "?state=s&code=c#_"));
+        assertNull(OAuthRedirect.answer(registered + "?state=s&code=c#x"));
+        assertNull(OAuthRedirect.answer(registered + "?state=s&code=c#"));
     }
 }

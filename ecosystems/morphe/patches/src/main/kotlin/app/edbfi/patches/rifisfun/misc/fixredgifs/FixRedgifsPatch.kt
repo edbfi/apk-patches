@@ -7,8 +7,10 @@ import app.edbfi.patches.rifisfun.misc.extension.EXTENSION
 import app.edbfi.patches.rifisfun.misc.extension.extensionPatch
 import app.edbfi.patches.shared.Edit
 import app.edbfi.patches.shared.insert
+import app.edbfi.patches.shared.one
 import app.edbfi.patches.shared.prototype
 import app.edbfi.patches.shared.replace
+import app.edbfi.patches.shared.replaceBody
 import app.edbfi.patches.shared.smali
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.patch.PatchException
@@ -77,8 +79,7 @@ private fun useTemporaryTokens(
     val setsFlag = tokenRequest.accesses(Opcode.IPUT_BOOLEAN, renewed.name)
     if (!keepsStatus || !readsFlag || !setsFlag) throw PatchException("The Redgifs lookup no longer keeps the status and new-token flag the token getter uses")
 
-    return getter.insert(
-        0,
+    return getter.replaceBody(
         """
             iget v0, p0, ${status.smali()}
             if-eqz v0, :first_try
@@ -106,7 +107,7 @@ private fun sendTheTokensUserAgent(
             instruction.opcode == Opcode.INVOKE_STATIC && reference != null && reference.definingClass == factory &&
                 reference.prototype == "()Ljava/lang/String;"
         }
-    val index = calls.singleOrNull()?.index ?: throw PatchException("Expected one User-Agent call in ${setter.name}, found ${calls.size}")
+    val index = calls.one("User-Agent call in ${setter.name}").index
     return setter.replace(index, "invoke-static { }, $REDGIFS->userAgent()Ljava/lang/String;")
 }
 
