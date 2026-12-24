@@ -127,7 +127,6 @@ val spoofClient = patch(SyncPatchStrings.spoofClient) {
             check(holder.method.replaceAllStrings(url, ours) == 1)
         }
         exchangeCode.before { capture("code").assign(SpoofClient.encodeCode(capture("code"))) }
-        redirect.alwaysReturn(oauthRedirect)
         // The login WebView takes Reddit's answer at the redirect URI's address only, and stays on the page when a
         // navigation can't be this login's answer.
         callback.replace { returnValue(SpoofClient.matchesEndpoint(param(0), string(oauthRedirect))) }
@@ -135,6 +134,8 @@ val spoofClient = patch(SyncPatchStrings.spoofClient) {
         webCallback.before {
             whenTrue(SpoofClient.ignores(param(0), param(1), string(oauthRedirect))) { returnTrue() }
         }
+        // After the methods found by their calls of it.
+        redirect.alwaysReturn(oauthRedirect)
         authHeader.alwaysReturn(OAuthOptions.basicAuthorization(oauthClientId))
         // Sync's Reddit requests. The login WebView keeps the browser's own, as in Sync.
         userAgent.alwaysReturn(oauthUserAgent)
