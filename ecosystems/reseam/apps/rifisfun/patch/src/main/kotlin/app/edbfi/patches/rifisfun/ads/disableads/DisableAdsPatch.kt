@@ -20,6 +20,7 @@ private const val THEME_MANIFEST = "com.andrewshu.android.reddit.theme.manifest.
 private const val MOBILE_ADS_PROVIDER = "com.google.android.gms.ads.MobileAdsInitProvider"
 private const val APPLOVIN_PROVIDER = "com.applovin.sdk.AppLovinInitProvider"
 private const val IO_EXCEPTION = "Ljava/io/IOException;"
+private const val SECURITY_PRIVACY = "security_privacy_preferences"
 private const val REVOKE_CONSENT = "REVOKE_ADS_GDPR_CONSENT"
 
 private val adHelpers = klass(MAIN_ACTIVITY).method("<clinit>") {
@@ -70,21 +71,21 @@ val disableAds = patch(RifPatchStrings.disableAds) {
     compatibleWith(rifIsFun)
 
     execute {
-        // The activity initializer only installs optional ad helpers. Leaving those fields null
-        // takes the existing no-helper path without changing the stored ads/feature preference.
-        resources.xml("xml", "security_privacy_preferences").use { privacy ->
+        // Revoking consent would start the SDK, then do nothing. Settings Search reads the same screen.
+        check(resources.paths("xml", SECURITY_PRIVACY).distinct().size == 1) { "Expected one $SECURITY_PRIVACY screen" }
+        resources.xml("xml", SECURITY_PRIVACY).use { privacy ->
             val revokeConsent = privacy.findByAttribute("android:key", REVOKE_CONSENT).single()
             check(revokeConsent.tag == "Preference") { "$REVOKE_CONSENT is a ${revokeConsent.tag}, not a Preference" }
-            manifest.edit {
-                val providers = findByTag("provider")
-                val mobileAds = providers.single { it["android:name"] == MOBILE_ADS_PROVIDER }
-                val appLovin = providers.single { it["android:name"] == APPLOVIN_PROVIDER }
-                mobileAds.setBool("android:enabled", false)
-                appLovin.setBool("android:enabled", false)
-            }
-            // Revoking consent would start the SDK, then do nothing. Settings Search reads the same screen.
             revokeConsent.remove()
         }
+        manifest.edit {
+            val providers = findByTag("provider")
+            listOf(MOBILE_ADS_PROVIDER, APPLOVIN_PROVIDER).forEach { name ->
+                providers.single { it["android:name"] == name }.setBool("android:enabled", false)
+            }
+        }
+        // The activity initializer only installs optional ad helpers. Leaving those fields null
+        // takes the existing no-helper path without changing the stored ads/feature preference.
         adHelpers.alwaysReturn()
         allowBanner.alwaysReturn(false)
         // The listing loader inserts native ad rows independently of the activity's helper.

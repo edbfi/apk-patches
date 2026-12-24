@@ -20,7 +20,7 @@ private const val RESOURCE_MAP = 0x0180
  * resource map.
  */
 internal fun PatchRuntime.moveNamespacesAfterPools(name: String) {
-    val path = resources.paths("xml", name).single()
+    val path = resources.paths("xml", name).distinct().single()
     val file = checkNotNull(files.read(path))
     val xml = ByteBuffer.wrap(file).order(ByteOrder.LITTLE_ENDIAN)
     fun type(chunk: Int) = xml.getShort(chunk).toInt()

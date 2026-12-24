@@ -11,7 +11,6 @@ import app.edbfi.patches.syncforreddit.answerRequests
 import app.edbfi.patches.syncforreddit.imageClient
 import app.edbfi.patches.syncforreddit.media.mediaMethods
 import app.edbfi.patches.syncforreddit.media.thumbnails.postThumbnail
-import app.edbfi.patches.syncforreddit.performRequest
 import app.edbfi.patches.syncforreddit.syncForReddit
 import app.edbfi.patches.syncforreddit.volley
 import app.reseam.patch.Type

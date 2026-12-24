@@ -6,7 +6,6 @@ import app.edbfi.extension.syncforreddit.bindings.Redgifs
 import app.edbfi.patches.syncforreddit.SyncPatchStrings
 import app.edbfi.patches.syncforreddit.answerRequests
 import app.edbfi.patches.syncforreddit.media.mediaMethods
-import app.edbfi.patches.syncforreddit.performRequest
 import app.edbfi.patches.syncforreddit.syncForReddit
 import app.edbfi.patches.syncforreddit.volley
 import app.reseam.patch.before

@@ -109,7 +109,6 @@ val fixRedgifs = patch(RifPatchStrings.fixRedgifs) {
             clientToken.method.instructions.any { it.opcode == Opcode.IPUT_BOOLEAN && it.fieldRef == newToken.ref } &&
             issuedToken.ref == newToken.ref
         ) { "The Redgifs lookup no longer keeps the status and new-token flag the token getter uses." }
-        // The lookup's User-Agent is rif's own, from its OkHttp client factory.
         check(gifPath.method.classDef.superclass == lookup.descriptor) { "Expected rif's Redgifs gif path in a subclass of its lookup." }
         // rif pins api.redgifs.com to keys Redgifs no longer uses. Its host names are scrambled and decoded at run
         // time, so the builder's add filters every host's pins; nothing else in rif calls it.
