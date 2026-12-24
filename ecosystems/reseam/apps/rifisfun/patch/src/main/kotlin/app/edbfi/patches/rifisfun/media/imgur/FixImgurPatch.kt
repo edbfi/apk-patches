@@ -41,6 +41,7 @@ val fixImgur = patch(RifPatchStrings.imgur) {
         Imgur.clientId.implement { returnValue(string(id)) }
         // The task skips the engine's request: the album comes from Imgur's API and goes to the task's own parser.
         task.classDef.addInterface(AlbumParser.descriptor)
+        check(bytecode.findClass(AlbumParser.descriptor)?.method(PARSE_METHOD, PARSE_PROTO) != null) { "AlbumParser no longer declares $PARSE_METHOD" }
         task.addMethod(PARSE_METHOD, PARSE_PROTO) {
             returnValue(thisObject.call(RifMembers.PARSE_ALBUM.target(), param(0)))
         }

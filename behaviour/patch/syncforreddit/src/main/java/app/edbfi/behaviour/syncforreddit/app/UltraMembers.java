@@ -80,13 +80,6 @@ public final class UltraMembers {
             "Lcom/laurencedawson/reddit_sync/singleton/SettingsSingleton;->p(Landroid/content/Context;)Lcom/laurencedawson/reddit_sync/singleton/SettingsSingleton$Settings;",
             "ultra_website_previews");
 
-    /**
-     * Sync's preview of a link: YouTube's own thumbnail for a video, and otherwise the image server's, which website
-     * previews answer from the linked page.
-     */
-    public static final AppMethod PREVIEW_URL = AppMethod.from("WebsitePreviewHelper.java",
-            "Lwc/q;->b(Ljava/lang/String;)Ljava/lang/String;", "https://ap.syncforreddit.com/image?url=");
-
     // Translate and Extract text
 
     /**

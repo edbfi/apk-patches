@@ -73,7 +73,6 @@ val enableUltraPatch =
 
             skipRowsInSearch()
             // Website previews: the app shows them for Ultra, from this URL, which the image client answers from the linked page.
-            UltraMembers.PREVIEW_URL.mutable()
             addToImageClient("WebsitePreviews")
             askForWebsitePreviews(UltraMembers.LOAD_SETTINGS.mutable())
 
