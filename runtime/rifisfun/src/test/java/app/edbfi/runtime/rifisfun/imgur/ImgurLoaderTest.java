@@ -6,6 +6,7 @@ import static org.junit.Assert.assertNull;
 
 import app.edbfi.behaviour.imgur.api.ImgurAlbums;
 import app.edbfi.behaviour.net.http.Http;
+import app.edbfi.runtime.previews.RecentFailures;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.Collections;
@@ -25,7 +26,7 @@ public final class ImgurLoaderTest {
     @Test
     public void loadsAnAlbumAndACover() throws IOException {
         assertEquals(ALBUM, new String(Http.read(ImgurLoader.album(ALBUM_URL, IMGUR), 1024), StandardCharsets.UTF_8));
-        assertEquals("https://i.imgur.com/XyZ9876l.jpg", ImgurLoader.cover("https://imgur.com/a/AbC1234", IMGUR));
+        assertEquals("https://i.imgur.com/XyZ9876l.jpg", ImgurLoader.cover("https://imgur.com/a/AbC1234", IMGUR, new RecentFailures()));
     }
 
     @Test
@@ -33,9 +34,19 @@ public final class ImgurLoaderTest {
         // Each is a failed load, never a crash on rif's thread.
         for (ImgurAlbums.Api api : new ImgurAlbums.Api[] {REFUSING, OFFLINE}) {
             assertNull(ImgurLoader.album(ALBUM_URL, api));
-            assertNull(ImgurLoader.cover("https://imgur.com/a/AbC1234", api));
+            assertNull(ImgurLoader.cover("https://imgur.com/a/AbC1234", api, new RecentFailures()));
         }
         assertNull(ImgurLoader.album("null", IMGUR));
-        assertNull(ImgurLoader.cover("https://imgur.com/AbC1234", IMGUR));
+        assertNull(ImgurLoader.cover("https://imgur.com/AbC1234", IMGUR, new RecentFailures()));
+    }
+
+    @Test
+    public void asksAgainForACoverOnlyWithoutAnAnswer() {
+        String link = "https://imgur.com/a/AbC1234";
+        RecentFailures failed = new RecentFailures();
+        assertNull(ImgurLoader.cover(link, OFFLINE, failed));
+        assertEquals("https://i.imgur.com/XyZ9876l.jpg", ImgurLoader.cover(link, IMGUR, failed));
+        assertNull(ImgurLoader.cover(link, REFUSING, failed));
+        assertNull(ImgurLoader.cover(link, IMGUR, failed));
     }
 }

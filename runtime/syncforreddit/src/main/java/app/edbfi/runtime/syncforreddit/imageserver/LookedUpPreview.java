@@ -2,6 +2,7 @@
 package app.edbfi.runtime.syncforreddit.imageserver;
 
 import app.edbfi.behaviour.net.http.Http;
+import app.edbfi.runtime.previews.RecentFailures;
 import java.io.IOException;
 import okhttp3.Interceptor;
 import okhttp3.Request;

@@ -10,7 +10,7 @@ import java.util.Map;
 
 /**
  * Asks i.redd.it whether a gallery image exists: 200 for one that does, 404 and a placeholder for one that doesn't. A
- * rate limit or server error says nothing about the image, so it fails the lookup and {@link GalleryRepair} leaves the
+ * refusal or server error says nothing about the image, so it fails the lookup and {@link GalleryRepair} leaves the
  * gallery for a later repair to try again.
  *
  * <p>A remembering probe keeps the images found, the most recently used {@link #REMEMBERED} of them, for an app that
@@ -125,7 +125,8 @@ public final class ImageProbe implements GalleryRepair.Probe {
         headers.put("Accept", "image/*");
         try {
             int status = transport.send("HEAD", url, headers, null, false, timeoutMs, MAX_BYTES).status;
-            if (status == 429 || status >= 500) throw new IOException("HTTP " + status);
+            // Only 404 says the image is gone. Anything else is a refusal, such as a rate limit or a block (403).
+            if (status != 200 && status != 404) throw new IOException("HTTP " + status);
             return status == 200;
         } catch (IOException error) {
             Log.w(TAG, "Gallery image lookup failed: " + url, error);

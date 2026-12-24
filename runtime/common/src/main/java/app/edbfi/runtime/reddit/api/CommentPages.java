@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 package app.edbfi.runtime.reddit.api;
 
+import android.os.SystemClock;
 import android.util.Log;
 import app.edbfi.behaviour.net.http.Http;
 import app.edbfi.behaviour.reddit.api.MoreComments;
@@ -37,7 +38,8 @@ public final class CommentPages {
         // Tells accounts apart without keeping their tokens.
         int account = Objects.hashCode(headers.get("Authorization"));
         return MoreComments.answer(wanted, origin, flags, first, url -> page(transport, url, host, headers), account,
-                canceled, POOL, MoreComments.ANSWER_DEADLINE_MS).toString().getBytes(StandardCharsets.UTF_8);
+                SystemClock::elapsedRealtime, canceled, POOL, MoreComments.ANSWER_DEADLINE_MS)
+                .toString().getBytes(StandardCharsets.UTF_8);
     }
 
     /** One comment page, following redirects only on {@code host} ({@link RedditApi}). */

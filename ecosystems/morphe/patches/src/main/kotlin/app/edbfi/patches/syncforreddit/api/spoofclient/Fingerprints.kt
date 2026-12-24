@@ -15,7 +15,6 @@ import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.iface.Method
 
 internal const val SSL_API = "https://ssl.reddit.com/api/v1/"
-internal const val AUTHORIZE_PREFIX = "${SSL_API}authorize.compact?"
 
 /** Whether the method loads a string literal that [predicate] accepts. */
 private fun Method.holdsString(predicate: (String) -> Boolean) = implementation?.instructions?.any { it.string?.let(predicate) == true } == true
@@ -61,16 +60,6 @@ internal object CodeExchangeFingerprint : Fingerprint(
 internal object BasicAuthFingerprint : Fingerprint(
     strings = listOf("Basic "),
     custom = { _, owner -> !owner.type.startsWith("Lokhttp3/") },
-)
-
-/** `OAuthLoginHelper` builds the authorize URL that carries the client ID. */
-internal object AuthorizeUrlFingerprint : Fingerprint(
-    returnType = "Ljava/lang/String;",
-    parameters = listOf("Landroid/content/Context;"),
-    custom =
-    declaredIn("OAuthLoginHelper.java") { method ->
-        method.hasFlags(AccessFlags.STATIC) && method.holdsString { it.startsWith(AUTHORIZE_PREFIX) && "client_id=" in it }
-    },
 )
 
 /** `AccountSingleton` returns the User-Agent every Reddit request sends. */

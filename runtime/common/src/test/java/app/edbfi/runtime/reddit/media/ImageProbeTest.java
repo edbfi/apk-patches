@@ -55,14 +55,14 @@ public final class ImageProbeTest {
     }
 
     @Test
-    public void failsForARateLimitOrServerError() throws IOException {
+    public void failsForARefusalOrServerError() throws IOException {
         int[] status = {429};
         Http.Transport network = (method, url, headers, body, followRedirects, timeoutMs, maxBytes) -> {
             assertEquals("HEAD", method);
             return new Http.Reply(status[0], new byte[0], Collections.emptyMap());
         };
         ImageProbe probe = new ImageProbe(network, 1, true);
-        for (int failure : new int[] {429, 500, 503}) {
+        for (int failure : new int[] {302, 403, 429, 500, 503}) {
             status[0] = failure;
             try {
                 probe.exists("https://i.redd.it/a.png");
