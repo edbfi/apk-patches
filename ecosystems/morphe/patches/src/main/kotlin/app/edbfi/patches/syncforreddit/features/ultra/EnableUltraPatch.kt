@@ -69,7 +69,9 @@ val enableUltraPatch =
             // Cloud backup keeps settings on Sync's servers. Its rows go from the backup screen, so its setup stops before
             // it looks them up, and the check whether a backup exists, also run on a backup status event, does nothing.
             val backupSettings = UltraMembers.SET_UP_BACKUP.mutable()
-            backupSettings.insert(backupSettings.only("cloud backup setup", string(UltraScreens.CLOUD_BACKUP.first())), "return-void")
+            val cloud = backupSettings.only("cloud backup setup", string(UltraScreens.CLOUD_BACKUP.first()))
+            if (UltraScreens.LOCAL_BACKUP.any { backupSettings.only("setup of $it", string(it)) > cloud }) throw PatchException("The cloud backup is set up before the local one")
+            backupSettings.insert(cloud, "return-void")
             UltraMembers.CHECK_CLOUD_BACKUP.mutable().alwaysReturn()
 
             skipRowsInSearch()

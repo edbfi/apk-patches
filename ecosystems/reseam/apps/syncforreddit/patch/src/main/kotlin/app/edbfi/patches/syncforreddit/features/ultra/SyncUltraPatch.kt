@@ -43,8 +43,12 @@ val syncUltra = patch(SyncPatchStrings.ultra) {
         }
         removeCloudBackupShortcut()
         // The cloud rows are gone: the setup, which looks them up after the local backup's, stops before.
-        UltraMembers.SET_UP_BACKUP.target().points("Start configuring cloud backup") { string(UltraScreens.CLOUD_BACKUP.first()) }
-            .single().before { returnVoid() }
+        val backupSetup = UltraMembers.SET_UP_BACKUP.target()
+        val cloudSetup = backupSetup.points("Start configuring cloud backup") { string(UltraScreens.CLOUD_BACKUP.first()) }.single()
+        check(UltraScreens.LOCAL_BACKUP.all { key -> backupSetup.points("Set up $key") { string(key) }.single().index < cloudSetup.index }) {
+            "The cloud backup is set up before the local one"
+        }
+        cloudSetup.before { returnVoid() }
         // The backup status event also calls this method after the screen has been created.
         UltraMembers.CHECK_CLOUD_BACKUP.target().alwaysReturn()
         unlockUltra()

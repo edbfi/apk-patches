@@ -50,10 +50,13 @@ val goldenPlatinum = patch(RifPatchStrings.goldenplatinum) {
             }.single().captureAs("builtWithAds", Type.Boolean)
         }
         // `parser.getName().endsWith("Preference")`: the extension reads Search the tag of those alone that show.
-        val tag = RifMembers.SEARCH_SCREEN.target().points("Check that the element is a preference") {
+        val isPreference = RifMembers.SEARCH_SCREEN.target().points("Check that the element is a preference") {
             invokeVirtual { owner("java.lang.String"); name("endsWith") }
             argument(1) { string("Preference") }
-        }.single().previous { invokeInterface { owner("org.xmlpull.v1.XmlPullParser"); name("getName") } }
+        }.single()
+        val tag = isPreference.previous { invokeInterface { owner("org.xmlpull.v1.XmlPullParser"); name("getName") } }
+        // getName, its result, the literal, endsWith.
+        check(tag.index == isPreference.index - 3) { "Settings Search no longer checks the tag it reads" }
 
         paid.forEach { it.after { capture("paid").assign(bool(true)) } }
         // As in the paid build, the settings screens don't grey out the pro settings while ads are off.
