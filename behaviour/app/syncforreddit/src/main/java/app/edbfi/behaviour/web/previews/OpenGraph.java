@@ -52,7 +52,7 @@ public final class OpenGraph {
         }
     }
 
-    /** Fetches the head of a page, refusing hosts previews must not reach: Sync's image client, a fake in tests. */
+    /** Fetches the head of a page: Sync's image client, a fake in tests. */
     public interface Pages {
         Page fetch(String link) throws IOException;
     }
@@ -63,16 +63,6 @@ public final class OpenGraph {
     public static boolean handles(String link) {
         URI uri = uri(link);
         return uri != null && "https".equalsIgnoreCase(uri.getScheme()) && hasPlainHost(uri);
-    }
-
-    /** The host in the link, without user info or port, or null. */
-    public static String host(String link) {
-        URI uri = uri(link);
-        if (uri == null || uri.getRawAuthority() == null) return null;
-        String host = uri.getRawAuthority();
-        host = host.substring(host.lastIndexOf('@') + 1);
-        int port = host.lastIndexOf(':');
-        return port > host.lastIndexOf(']') ? host.substring(0, port) : host;
     }
 
     /**

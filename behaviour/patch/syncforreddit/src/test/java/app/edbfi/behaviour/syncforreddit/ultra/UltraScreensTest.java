@@ -20,12 +20,14 @@ public class UltraScreensTest {
             + "<PreferenceCategory android:key='ultra_backup'><" + HEADER + "/><" + INFO + "/>" + row("ultra_backup_all", "")
             + row("ultra_backup_restore", "") + row("ultra_backup_delete", "") + "</PreferenceCategory>");
 
+    private static final String PREVIEWS = "<PreferenceCategory android:key='ultra_enhancements'><" + P
+            + "defaults.SyncCheckBoxPreference android:key='ultra_website_previews' android:defaultValue='true'/></PreferenceCategory>";
     private static final String ULTRA = screen("<PreferenceCategory android:key='ultra_cloud_section'>"
             + "<" + HEADER + " app:categoryTitle='Cloud services'/>"
             + row("ultra_cloud", "Backup and restore settings per-account to the cloud")
             + row("ultra_paint", "Highlight users with custom colors and built-in automatic cloud-sync")
             + row("ultra_tag", "Tag users with custom text and built-in automatic cloud-sync")
-            + "</PreferenceCategory><PreferenceCategory android:key='ultra_perks'>"
+            + "</PreferenceCategory>" + PREVIEWS + "<PreferenceCategory android:key='ultra_perks'>"
             + row("ultra_disabled_cloud", "Backup setting to the cloud and share across devices")
             + row("ultra_disabled_paint", "Tag users with custom colors and automatically sync across devices")
             + row("ultra_disabled_tag", "Tag users with custom tags and automatically sync across devices")
@@ -52,7 +54,8 @@ public class UltraScreensTest {
         String tags = "Add custom tags saved on this device";
         assertEquals(new TestXml(screen("<PreferenceCategory android:key='ultra_cloud_section'>"
                 + "<" + HEADER + " app:categoryTitle='On this device'/>" + row("ultra_paint", colors) + row("ultra_tag", tags)
-                + "</PreferenceCategory><PreferenceCategory android:key='ultra_perks'>" + row("ultra_disabled_paint", colors)
+                + "</PreferenceCategory>" + PREVIEWS.replace("'true'", "'false'") + "<PreferenceCategory android:key='ultra_perks'>"
+                + row("ultra_disabled_paint", colors)
                 + row("ultra_disabled_tag", tags) + "</PreferenceCategory>")).toString(), ultra.toString());
         assertEquals(new TestXml(SETTINGS.replace("Website previews, cloud backup, translation", "Website previews, translation")).toString(),
                 settings.toString());

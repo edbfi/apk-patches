@@ -47,6 +47,7 @@ public final class ImageClientTest {
                         ("{\"thumbnail_url\":\"" + STILL + "\"}").getBytes(StandardCharsets.UTF_8), Collections.emptyMap());
             }));
         }
+        WebsitePreviews.keep(websites);
         if (websites) WebsitePreviews.addTo(builder);
         ImageServer.addTo(builder);
         return builder.addInterceptor(chain -> {
