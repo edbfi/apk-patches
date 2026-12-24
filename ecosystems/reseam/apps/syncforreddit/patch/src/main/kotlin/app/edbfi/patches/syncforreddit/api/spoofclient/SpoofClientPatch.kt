@@ -20,7 +20,7 @@ import app.reseam.patch.replace
 
 private val exchangeCode = SyncMembers.CODE_EXCHANGE.target().points("code appended to the OAuth form") {
     invokeVirtual { owner("java.lang.StringBuilder"); name("append"); params(Type.String) }
-    argument(1) { field { owner(SyncMembers.LOGIN_CODE.owner); name(SyncMembers.LOGIN_CODE.name) } }
+    argument(1) { field { owner(SyncMembers.LOGIN_CODE.owner); name(SyncMembers.LOGIN_CODE.name); type(SyncMembers.LOGIN_CODE.type) } }
 }.single().captureArgumentAs("code", 1)
 
 val spoofClient = patch(SyncPatchStrings.spoofclient) {

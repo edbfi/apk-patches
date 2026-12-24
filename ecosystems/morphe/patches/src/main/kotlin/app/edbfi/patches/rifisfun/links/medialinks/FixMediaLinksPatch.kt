@@ -16,7 +16,9 @@ import app.edbfi.patches.shared.registers
 import app.edbfi.patches.shared.replaceBody
 import app.edbfi.patches.shared.returnIf
 import app.edbfi.patches.shared.smali
+import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.opcode
+import app.morphe.patcher.patch.PatchException
 import com.android.tools.smali.dexlib2.Opcode
 
 private const val MEDIA_LINKS = "$EXTENSION/MediaLinks;"
@@ -36,11 +38,13 @@ val fixMediaLinksPatch =
         execute {
             // Each player keeps the cache's video, or else starts the app's lookup, and goes on once it has one. A made-up
             // video goes to the extension before the player keeps it: the extension reads its playlist, then calls the
-            // player back as the app's lookup does. v0 held only the link's text, for the lookup.
+            // player back as the app's lookup does.
             for (member in RifMembers.SET_UP_VIDEO) {
                 val setup = member.mutable()
                 val result = setup.only("cached video", callOf(RifMembers.CACHED_VIDEO), opcode(Opcode.MOVE_RESULT_OBJECT)) + 1
                 val video = setup.registers(result).first()
+                // The answer goes in v0, which held only the link's text, for the lookup.
+                if (video == 0 || (result + 1 until setup.instructions.size).any { 0 in setup.registers(it) }) throw PatchException("$member still uses v0")
                 val describe = "$MEDIA_LINKS->describe(${RifMembers.REDDIT_VIDEO}Ljava/lang/Object;)Z"
                 setup.returnIf(result + 1, locals = 1, "invoke-static { v$video, p4 }, $describe")
             }

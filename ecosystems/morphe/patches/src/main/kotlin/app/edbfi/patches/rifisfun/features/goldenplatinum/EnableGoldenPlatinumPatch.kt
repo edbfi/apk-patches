@@ -78,8 +78,8 @@ private fun unlockFeatures() {
         val literal = method.only("comparison to the paid package", string(RifMembers.PAID_PACKAGE))
         val receiver = method.registers(literal).first()
         // R8 loads the literal right before the comparison, or before the getPackageName() call and its result.
-        val comparison = method.each(equals).firstOrNull { it in literal + 1..literal + 3 && method.registers(it).first() == receiver }
-            ?: throw PatchException("$member doesn't compare the package name to the paid build's")
+        val comparison = method.each(equals).filter { it in literal + 1..literal + 3 && method.registers(it).first() == receiver }
+            .one("comparison to the paid package in $member")
         method.replace(comparison, "invoke-virtual { v$receiver, v$receiver }, Ljava/lang/String;->equals(Ljava/lang/Object;)Z")
     }
     // As in the paid build, the settings screens don't grey out the pro settings while ads are off.
