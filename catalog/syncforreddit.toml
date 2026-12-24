@@ -67,6 +67,7 @@ reseam_id = "app.edbfi.patches.syncforreddit.media.imgur.fixImgur"
 [[patch.option]]
 id = "imgurclientid"
 title = "Imgur client ID"
+description = "The Imgur API client ID to load albums and upload images with. The default is RedReader's."
 type = "string"
 default = "c3713d9e7674477"
 required = true
@@ -162,6 +163,7 @@ reseam_id = "app.edbfi.patches.syncforreddit.api.spoofclient.spoofClient"
 [[patch.option]]
 id = "clientid"
 title = "OAuth client ID"
+description = "The Reddit OAuth client ID of an installed app. The default is RedReader's. Change the redirect URI and User-Agent with it."
 type = "string"
 default = "yH0aTnJEt6qUgGn835B4vg"
 required = true
@@ -170,6 +172,7 @@ keys = { morphe = "OAuth client ID", reseam = "clientId" }
 [[patch.option]]
 id = "redirecturi"
 title = "Redirect URI"
+description = "The redirect URI registered for the client ID, without characters that need URL encoding."
 type = "string"
 default = "redreader://rr_oauth_redir"
 required = true
@@ -178,6 +181,7 @@ keys = { morphe = "Redirect URI", reseam = "redirectUri" }
 [[patch.option]]
 id = "useragent"
 title = "User-Agent"
+description = "The User-Agent sent to Reddit: that of the app the client ID belongs to."
 type = "string"
 default = "org.quantumbadger.redreader/1.27"
 required = true

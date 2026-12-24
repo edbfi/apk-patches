@@ -13,6 +13,7 @@ class CatalogTests(unittest.TestCase):
     def setUp(self):
         editions = ["morphe", "reseam"]
         self.option = {"id": "style", "type": "string", "default": "wide", "required": True, "title": "Style",
+                       "description": "The style.",
                        "keys": {"morphe": "Style", "reseam": "style"}}
         self.patch = {"id": "layout", "name": "Set layout", "description": "Sets the layout.", "area": "layout",
                       "default": True, "ecosystems": editions, "reseam_id": "app.edbfi.patches.test.layout.layout.setLayout",
@@ -30,6 +31,7 @@ class CatalogTests(unittest.TestCase):
         with self.assertRaisesRegex(CatalogError, "default must have type int"):
             check(self.app)
         differences.insert(0, dict(change, field="default", value=7))
+        differences.append(dict(change, field="description", value="Another style."))
         check(self.app)
         differences[0]["absent"] = False
         with self.assertRaisesRegex(CatalogError, "absent must be true"):
