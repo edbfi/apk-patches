@@ -1,15 +1,15 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 package app.edbfi.patches.rifisfun.ads.disableads
 
+import app.edbfi.behaviour.rifisfun.ads.AdSdks
+import app.edbfi.behaviour.xml.dom.DomNode
 import app.edbfi.patches.rifisfun.Catalog
 import app.edbfi.patches.rifisfun.RIF_IS_FUN
 import app.edbfi.patches.shared.alwaysReturn
 import app.edbfi.patches.shared.catalogPatch
 import app.edbfi.patches.shared.disableProvider
 import app.edbfi.patches.shared.insert
-import app.edbfi.patches.shared.preference
 import app.edbfi.patches.shared.provider
-import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.document
 import app.morphe.patcher.util.matchSingle
 
@@ -28,15 +28,11 @@ val disableAdsPatch =
             val savedAdRow = SavedAdRowFingerprint.matchSingle().method
 
             // The SDKs' manifest providers start them at process start, before the app runs any code of its own.
-            document("AndroidManifest.xml").use { manifest -> SDK_INIT_PROVIDERS.forEach { manifest.provider(it).disableProvider() } }
+            document("AndroidManifest.xml").use { manifest -> AdSdks.INIT_PROVIDERS.forEach { manifest.provider(it).disableProvider() } }
             // Revoking consent would start the SDK too, and then do nothing: the setting goes, and with it the result in
             // Settings Search, which reads the same screen.
             initAdsSdk.alwaysReturn()
-            document("res/xml/$SECURITY_PRIVACY.xml").use { privacy ->
-                val revokeConsent = privacy.preference(REVOKE_CONSENT)
-                if (revokeConsent.tagName != "Preference") throw PatchException("$REVOKE_CONSENT is a ${revokeConsent.tagName}, not a Preference")
-                revokeConsent.parentNode.removeChild(revokeConsent)
-            }
+            document("res/xml/${AdSdks.PRIVACY_SCREEN}.xml").use { AdSdks.removeConsentRow(DomNode(it.documentElement)) }
             // No feed or album ad helper, and so no consent form, ad loader or SDK, and albums keep their own adapter. The
             // app goes on without a helper it couldn't make.
             adHelpers.alwaysReturn()
@@ -55,7 +51,3 @@ val disableAdsPatch =
             bannerCheck.alwaysReturn(false)
         }
     }
-
-private const val SECURITY_PRIVACY = "security_privacy_preferences"
-private const val REVOKE_CONSENT = "REVOKE_ADS_GDPR_CONSENT"
-private val SDK_INIT_PROVIDERS = listOf("com.applovin.sdk.AppLovinInitProvider", "com.google.android.gms.ads.MobileAdsInitProvider")

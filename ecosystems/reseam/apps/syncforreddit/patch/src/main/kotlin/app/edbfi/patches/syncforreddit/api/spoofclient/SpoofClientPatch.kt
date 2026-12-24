@@ -3,6 +3,7 @@
 package app.edbfi.patches.syncforreddit.api.spoofclient
 
 import app.edbfi.behaviour.reddit.oauth.OAuthOptions
+import app.edbfi.behaviour.syncforreddit.login.LoginUrls
 import app.edbfi.extension.syncforreddit.bindings.SpoofClient
 import app.edbfi.patches.syncforreddit.SyncPatchStrings
 import app.edbfi.patches.syncforreddit.syncForReddit
@@ -18,15 +19,12 @@ import app.reseam.patch.patch
 import app.reseam.patch.points
 import app.reseam.patch.replace
 
-// The stock host answers 301 to www.reddit.com, which turns the token POSTs into GETs.
-private const val STOCK_API = "https://ssl.reddit.com/api/v1/"
-private const val REDDIT_API = "https://www.reddit.com/api/v1/"
 private const val STOCK_REDIRECT = "http://redditsync/auth"
 
 private val loginHelper = klass("Sync OAuth login helper") { sourceFile("OAuthLoginHelper.java") }
 
-/** The login's methods holding a URL on that host: four token requests, the authorize URL and the login page's check for it. */
-private val apiUrls = methods("Sync login URLs") { stringsStartingWith(STOCK_API) }
+/** The login's methods holding an ssl.reddit.com URL: four token requests, the authorize URL and the login page's check for it. */
+private val apiUrls = methods("Sync login URLs") { stringsStartingWith(LoginUrls.STOCK) }
 
 private val redirect = method("Sync Reddit redirect URI") {
     inClass(loginHelper)
@@ -116,16 +114,10 @@ val spoofClient = patch(SyncPatchStrings.spoofclient) {
 
         check(authHeader.parameterTypes.isEmpty() && authHeader.returnType == Type.String) { "Expected ${authHeader.descriptor} to only make the header" }
         val urls = apiUrls.all.flatMap { holder ->
-            holder.method.instructions.mapNotNull { it.stringValue }.filter { it.startsWith(STOCK_API) }.map { holder to it }
+            holder.method.instructions.mapNotNull { it.stringValue }.filter { it.startsWith(LoginUrls.STOCK) }.map { holder to it }
         }
-        check(urls.size == 6 && urls.distinctBy { it.first.descriptor to it.second }.size == 6 && urls.count { "client_id=" in it.second } == 1) {
-            "Expected 6 ssl.reddit.com API URLs, one with the client ID, found ${urls.map { it.second }}"
-        }
-
-        urls.forEach { (holder, url) ->
-            val ours = REDDIT_API + url.removePrefix(STOCK_API).replace(Regex("client_id=[^&]*"), "client_id=$oauthClientId")
-            check(holder.method.replaceAllStrings(url, ours) == 1)
-        }
+        LoginUrls.check(urls.map { it.second })
+        urls.forEach { (holder, url) -> check(holder.method.replaceAllStrings(url, LoginUrls.onWww(url, oauthClientId)) == 1) }
         exchangeCode.before { capture("code").assign(SpoofClient.encodeCode(capture("code"))) }
         // The login WebView takes Reddit's answer at the redirect URI's address only, and stays on the page when a
         // navigation can't be this login's answer.
