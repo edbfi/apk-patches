@@ -98,13 +98,6 @@ val fixGalleries = patch(RifPatchStrings.fixGalleries) {
     compatibleWith(rifIsFun)
 
     execute {
-        galleryUrl.method
-        videoUrl.method
-        galleryParser.method
-        videoParser.method
-        thingsUrl.method
-        thingsParser.method
-        thingsRequestUri.ref
         check(videoParser.owner == videoUrl.owner) { "Expected rif's inline video URL and parser in one request class" }
         check(galleryRequestUri.descriptor == videoRequestUri.descriptor) {
             "Expected rif's gallery and inline video requests to share one URI getter"

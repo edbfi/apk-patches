@@ -49,12 +49,6 @@ val fixShareLinks = patch(RifPatchStrings.fixShareLinks) {
     description(RifPatchStrings.fixShareLinksDescription)
     compatibleWith(rifIsFun)
     execute {
-        openLink.method
-        dispatchIncoming.method
-        userPathCreated.instruction
-        routerCreated.instruction
-        userAgent.method
-
         // The link is the opener's first parameter, and its context the ninth.
         openLink.before {
             whenTrue(ShareLinks.open(param(0), param(8))) { returnVoid() }

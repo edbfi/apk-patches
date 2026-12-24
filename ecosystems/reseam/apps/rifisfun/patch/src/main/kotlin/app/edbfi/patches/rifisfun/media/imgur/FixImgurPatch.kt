@@ -78,10 +78,6 @@ val fixImgur = patch(RifPatchStrings.fixImgur) {
         val id = ImgurOptions.clientId(options[clientId])
         val task = albumLoader.classDef
         val background = requestBackground.method
-        requestUri.method
-        albumResponse.method
-        albumCover.method
-        galleryCover.method
         check(background.classDef.descriptor != task.descriptor && task.method(background.name, BACKGROUND_PROTO) == null) {
             "The Imgur album task already has its own background method"
         }

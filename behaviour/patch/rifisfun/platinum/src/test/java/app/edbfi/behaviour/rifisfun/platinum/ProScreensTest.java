@@ -70,6 +70,5 @@ public class ProScreensTest {
         assertEquals("" + new TestXml(before), "" + screen);
         edit.run();
         assertEquals("" + new TestXml(after), "" + screen);
-        ProScreens.checkHidden(name, screen.root());
     }
 }

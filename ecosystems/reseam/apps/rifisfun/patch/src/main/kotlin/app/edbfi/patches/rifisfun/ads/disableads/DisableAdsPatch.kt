@@ -3,9 +3,7 @@
 package app.edbfi.patches.rifisfun.ads.disableads
 
 import app.edbfi.patches.rifisfun.RifPatchStrings
-import app.edbfi.patches.rifisfun.requirePreference
 import app.edbfi.patches.rifisfun.rifIsFun
-import app.edbfi.patches.rifisfun.stockPreferenceScreen
 import app.reseam.patch.Type
 import app.reseam.patch.alwaysReturn
 import app.reseam.patch.dex.AccessFlags
@@ -74,13 +72,9 @@ val disableAds = patch(RifPatchStrings.disableAds) {
     execute {
         // The activity initializer only installs optional ad helpers. Leaving those fields null
         // takes the existing no-helper path without changing the stored ads/feature preference.
-        adHelpers.method
-        allowBanner.method
-        allowNativeThreadAds.method
-        startConsentSdk.method
-        savedAdRow.method
-        stockPreferenceScreen("security_privacy_preferences").use { privacy ->
-            val revokeConsent = privacy.requirePreference(REVOKE_CONSENT, "Preference")
+        resources.xml("xml", "security_privacy_preferences").use { privacy ->
+            val revokeConsent = privacy.findByAttribute("android:key", REVOKE_CONSENT).single()
+            check(revokeConsent.tag == "Preference") { "$REVOKE_CONSENT is a ${revokeConsent.tag}, not a Preference" }
             manifest.edit {
                 val providers = findByTag("provider")
                 val mobileAds = providers.single { it["android:name"] == MOBILE_ADS_PROVIDER }

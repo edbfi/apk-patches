@@ -29,7 +29,6 @@ val volley = patch {
     compatibleWith(syncForReddit)
 
     execute {
-        clientGetter.method
         Volley.client.implement { returnValue(call(clientGetter)) }
     }
 }

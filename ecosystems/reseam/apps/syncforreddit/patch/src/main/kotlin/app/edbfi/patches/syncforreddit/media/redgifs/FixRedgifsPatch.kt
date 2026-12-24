@@ -43,9 +43,6 @@ val fixRedgifs = patch(SyncPatchStrings.fixRedgifs) {
 
     execute {
         redgifsRequests.forEach { it.method }
-        performRequest.method
-        cachedUpstream.instruction
-        plainSource.instruction
 
         // Sync's Redgifs requests are answered before Volley sends them, failures included, so its client
         // credentials, its address lookup and the User-Agent it sends to Reddit never reach Redgifs.

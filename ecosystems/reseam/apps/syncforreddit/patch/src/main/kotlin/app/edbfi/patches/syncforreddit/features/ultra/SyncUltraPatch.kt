@@ -3,8 +3,11 @@
 package app.edbfi.patches.syncforreddit.features.ultra
 
 import app.edbfi.behaviour.syncforreddit.ultra.UltraScreens
+import app.edbfi.extension.syncforreddit.bindings.WebsitePreviews
 import app.edbfi.patches.shared.xml.rootNode
+import app.edbfi.patches.syncforreddit.ImageClientPart
 import app.edbfi.patches.syncforreddit.SyncPatchStrings
+import app.edbfi.patches.syncforreddit.addToImageClient
 import app.edbfi.patches.syncforreddit.imageClient
 import app.edbfi.patches.syncforreddit.syncForReddit
 import app.reseam.patch.Type
@@ -12,6 +15,7 @@ import app.reseam.patch.alwaysReturn
 import app.reseam.patch.before
 import app.reseam.patch.dex.AccessFlags
 import app.reseam.patch.dex.Opcode
+import app.reseam.patch.klass
 import app.reseam.patch.methods
 import app.reseam.patch.patch
 import app.reseam.patch.points
@@ -37,6 +41,17 @@ private val refreshCloudBackup = methods("Refresh cloud backup availability") {
         params("java.lang.Object")
         returns("com.google.android.gms.tasks.Task")
     }
+}.single()
+
+/**
+ * Sync's preview of a link: YouTube's own thumbnail for a video, and otherwise the image server's, which website
+ * previews answer from the linked page.
+ */
+private val stockImageUrl = methods("Build the stock website preview URL") {
+    inClass(klass("Website preview helper") { sourceFile("WebsitePreviewHelper.java") })
+    params(Type.String)
+    returns(Type.String)
+    strings("https://ap.syncforreddit.com/image?url=", "https://i.ytimg.com/vi/", "/amp/s/")
 }.single()
 
 val syncUltra = patch(SyncPatchStrings.enableSyncUltra) {
@@ -94,12 +109,6 @@ val syncUltra = patch(SyncPatchStrings.enableSyncUltra) {
             "Unexpected backup preference setup order"
         }
 
-        val unlock = resolveUnlockEdits()
-        val filterSettingsSearch = resolveSettingsSearchEdits()
-        val applyWebsitePreviews = resolveWebsitePreviewEdits()
-        val removeCloudBackupShortcut = resolveCloudBackupShortcutEdit()
-        val fixMlKit = resolveMlKitEdits()
-
         listOf(UltraScreens.ULTRA, UltraScreens.SETTINGS).forEach { layout ->
             check(resources.paths("xml", layout).size == 1) { "Expected one $layout layout" }
         }
@@ -115,9 +124,11 @@ val syncUltra = patch(SyncPatchStrings.enableSyncUltra) {
         cloudSetup.before { returnVoid() }
         // The backup status event also calls this method after the screen has been created.
         refreshCloudBackup.alwaysReturn()
-        unlock()
+        unlockUltra()
         filterSettingsSearch()
-        applyWebsitePreviews()
+        // Website previews: Sync shows them with Ultra, under its **Website previews** switch, from this URL.
+        stockImageUrl.method
+        addToImageClient(ImageClientPart.WEBSITE_PREVIEWS, WebsitePreviews.addTo)
         fixMlKit()
     }
 }

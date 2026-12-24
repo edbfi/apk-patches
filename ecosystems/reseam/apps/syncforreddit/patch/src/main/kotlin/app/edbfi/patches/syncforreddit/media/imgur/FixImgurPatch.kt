@@ -47,9 +47,6 @@ val fixImgur = patch(SyncPatchStrings.fixImgur) {
     execute {
         val id = ImgurOptions.clientId(options[clientId])
         imgurRequests.forEach { it.method }
-        imgurId.method
-        postThumbnail.method
-        performRequest.method
 
         Imgur.clientId.implement { returnValue(string(id)) }
         // Answered before Volley sends them, failures included, so Sync's old Imgur keys never leave the phone.

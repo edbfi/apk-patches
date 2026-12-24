@@ -110,17 +110,11 @@ val spoofClient = patch(SyncPatchStrings.spoofClient) {
 
     execute {
         OAuthOptions.check(options[clientId], options[redirectUri], options[agent])
-        val oauthClientId = options[clientId]!!
-        val oauthRedirect = options[redirectUri]!!
-        val oauthUserAgent = OAuthOptions.userAgent(options[agent]!!)
+        val oauthClientId = options[clientId]
+        val oauthRedirect = options[redirectUri]
+        val oauthUserAgent = OAuthOptions.userAgent(options[agent])
 
         check(authHeader.parameterTypes.isEmpty() && authHeader.returnType == Type.String) { "Expected ${authHeader.descriptor} to only make the header" }
-        redirect.method
-        callback.method
-        webCallback.method
-        stateCheck.method
-        exchangeCode.instruction
-        userAgent.method
         val urls = apiUrls.all.flatMap { holder ->
             holder.method.instructions.mapNotNull { it.stringValue }.filter { it.startsWith(STOCK_API) }.map { holder to it }
         }

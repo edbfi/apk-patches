@@ -94,11 +94,6 @@ val fixLoadMoreComments = patch(RifPatchStrings.fixLoadMoreComments) {
                 "Expected public Object $name on rif's form pair"
             }
         }
-        sendRequest.instruction
-        parseReply.method
-        requestHeaders.method
-        loadCanceled.method
-        userAgent.method
         val loader = moreCommentsLoader.classDef
         check(loader.method(requestHeaders.name, requestHeaders.proto) == null) {
             "rif's more comments loader already overrides its request headers"

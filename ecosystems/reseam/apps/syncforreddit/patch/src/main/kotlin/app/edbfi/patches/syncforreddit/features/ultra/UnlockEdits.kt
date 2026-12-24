@@ -103,9 +103,9 @@ internal val setPreferenceVisible = cloudSectionVisibility.callee("Set a prefere
 /**
  * Makes every Ultra feature run, as in Morphe: `isUltra()` passes, and the sites that need Sync's servers ask the
  * purchase check instead, so they keep meaning "bought". The Ultra page shows the Manage card and the debug Reset
- * button only after a purchase. [ultraSettings]' own lookups are resolved by the settings edits.
+ * button only after a purchase.
  */
-internal fun resolveUnlockEdits(): () -> Unit {
+internal fun unlockUltra() {
     val helper = ultraHelper.descriptor
     check(isUltra.owner == helper && hasPurchase.owner == helper) { "Expected the Ultra check beside the purchase check" }
     check(isUltra.method.instructions.map { it.opcode } == listOf(Opcode.INVOKE_STATIC, Opcode.MOVE_RESULT, Opcode.RETURN)) {
@@ -113,14 +113,12 @@ internal fun resolveUnlockEdits(): () -> Unit {
     }
     check(isUltra.parameterTypes.isEmpty() && isUltra.returnType == Type.Boolean) { "Unexpected Ultra check" }
     val flags = RemoteFlag.ALL.map { remoteFlag(it.key) to it.value }
-    flags.forEach { (flag, _) -> flag.method }
 
     val checks = purchaseSites.flatMap { (site, count) ->
         site.points("Ask for Sync Ultra") { calls(isUltra) }.all.also {
             check(it.size == count) { "Expected $count Ultra checks in ${site.descriptor}, found ${it.size}" }
         }
     }
-    checks.forEach { it.index }
 
     check(
         subscriptionRequest.parameterTypes.isEmpty() && subscriptionRequest.returnType == Type.Void &&
@@ -140,25 +138,18 @@ internal fun resolveUnlockEdits(): () -> Unit {
     ultraSettings.points("Find the Manage card") { string(MANAGE_CARD) }.all.also {
         check(it.isNotEmpty()) { "The Ultra page no longer looks up its Manage card" }
     }
-    TranslationCredit.BADGES.forEach { url ->
-        translateBadge.points("Load the $url badge") { string(url) }.single().index
-    }
-    listOf(setPreferenceVisible, findPreference).forEach { it.method }
-    resetKey.ref
 
-    return {
-        isUltra.alwaysReturn(true)
-        flags.forEach { (flag, value) -> flag.alwaysReturn(value) }
-        checks.forEach { it.callInstead(hasPurchase) }
-        // An empty image fails in Glide without a request; translations here end in plain text instead.
-        TranslationCredit.BADGES.forEach { url -> check(translateBadge.method.replaceAllStrings(url, "") == 1) }
-        subscriptionRequest.before { whenFalse(call(hasPurchase)) { returnVoid() } }
-        // The card names a subscription and the button revokes a purchase.
-        ultraSettings.after {
-            val bought = call(hasPurchase)
-            thisObject.call(findPreference, string(MANAGE_CARD)).call(setPreferenceVisible, bought)
-            thisObject.call(findPreference, staticField(resetKey)).call(setPreferenceVisible, bought)
-        }
+    isUltra.alwaysReturn(true)
+    flags.forEach { (flag, value) -> flag.alwaysReturn(value) }
+    checks.forEach { it.callInstead(hasPurchase) }
+    // An empty image fails in Glide without a request; translations here end in plain text instead.
+    TranslationCredit.BADGES.forEach { url -> check(translateBadge.method.replaceAllStrings(url, "") == 1) }
+    subscriptionRequest.before { whenFalse(call(hasPurchase)) { returnVoid() } }
+    // The card names a subscription and the button revokes a purchase.
+    ultraSettings.after {
+        val bought = call(hasPurchase)
+        thisObject.call(findPreference, string(MANAGE_CARD)).call(setPreferenceVisible, bought)
+        thisObject.call(findPreference, staticField(resetKey)).call(setPreferenceVisible, bought)
     }
 }
 
