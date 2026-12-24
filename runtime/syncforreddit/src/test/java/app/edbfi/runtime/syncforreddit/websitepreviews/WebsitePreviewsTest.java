@@ -7,6 +7,7 @@ import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
+import android.content.SharedPreferences;
 import app.edbfi.behaviour.net.http.Http;
 import app.edbfi.runtime.syncforreddit.imageserver.ImageServer;
 import java.io.IOException;
@@ -66,19 +67,30 @@ public final class WebsitePreviewsTest {
         }
     }
 
+    /** Sync's settings with the Website previews switch as the user left it: null when untouched. */
+    public static SharedPreferences settings(Boolean previews) {
+        return (SharedPreferences) Proxy.newProxyInstance(WebsitePreviewsTest.class.getClassLoader(), new Class<?>[] {SharedPreferences.class},
+                (self, method, arguments) -> {
+                    assertEquals("getBoolean", method.getName());
+                    return previews == null ? arguments[1] : previews;
+                });
+    }
+
     @Before
     public void turnOn() {
-        WebsitePreviews.keep(true);
+        assertTrue(WebsitePreviews.on(settings(true), "previews"));
     }
 
     @Test
     public void asksNoWebsiteWhileOff() throws IOException {
         Client sync = new Client(site("<meta property=og:image content=/card.png>"));
-        WebsitePreviews.keep(false);
-        assertFalse(WebsitePreviews.worthRemembering(sync.fails(WebsitePreviews.PREFIX + LINK)));
+        for (Boolean off : new Boolean[] {null, false}) {
+            assertFalse(WebsitePreviews.on(settings(off), "previews"));
+            assertFalse(WebsitePreviews.worthRemembering(sync.fails(WebsitePreviews.PREFIX + LINK)));
+        }
         assertTrue(sync.sent.toString(), sync.sent.isEmpty());
         // Turned on, the same link loads.
-        WebsitePreviews.keep(true);
+        turnOn();
         assertEquals(200, sync.get(WebsitePreviews.PREFIX + LINK));
     }
 

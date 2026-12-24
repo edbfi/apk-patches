@@ -78,10 +78,11 @@ Test a fresh install. Also update from a build without the patch after saving a 
 
 - Fresh install, transparent proxy. Inject comment links to pages with public `og:image` or only `twitter:image`.
   Add one as `https://tenor.com/amp/s/<page>`.
-  With **Website previews** untouched, no linked page is asked and none shows a preview. Tenor previews, Imgur album
-  thumbnails and YouTube previews: as without this patch.
+  With **Website previews** untouched, no linked page is asked and none shows a preview. Tenor GIFs, Imgur album
+  covers and YouTube thumbnails still appear.
 - Turn **Website previews** on in Sync Ultra, opened from Settings Search. Expect previews inline and in Link options.
   Retry after an image failure. Restart: still on. Turn it off: no page is asked. Test DNS over HTTPS both ways.
+- Turn it on for one account and switch to another that has it off, without a restart: no page is asked.
 - Inject links to pages whose image redirects to `http://`, or is on `ap.syncforreddit.com`. Neither is asked, and
   scrolling back doesn't ask the page again.
 - Previews also load with a proxy set in Android. No requests to `*.syncforreddit.com`.

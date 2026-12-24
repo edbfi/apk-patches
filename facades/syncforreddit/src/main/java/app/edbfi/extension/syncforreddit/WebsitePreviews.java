@@ -21,6 +21,6 @@ public final class WebsitePreviews {
      */
     @Export
     public static boolean on(SharedPreferences settings, String key, boolean stock) {
-        return app.edbfi.runtime.syncforreddit.websitepreviews.WebsitePreviews.keep(settings.getBoolean(key, false));
+        return app.edbfi.runtime.syncforreddit.websitepreviews.WebsitePreviews.on(settings, key);
     }
 }

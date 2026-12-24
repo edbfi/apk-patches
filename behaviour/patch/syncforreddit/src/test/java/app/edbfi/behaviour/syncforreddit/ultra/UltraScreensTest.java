@@ -91,6 +91,8 @@ public class UltraScreensTest {
         refuses(ULTRA, "app:categoryInfoTitle='Monthly", "app:categoryTitle='Monthly");
         refuses(ULTRA, "<PreferenceCategory><", "<PreferenceCategory android:key='terms'><");
         refuses(ULTRA, "<" + INFO + " app:categoryInfoTitle=''/>", "");
+        refuses(ULTRA, " android:defaultValue='true'", "");
+        refuses(ULTRA, "SyncCheckBoxPreference", "OtherPreference");
     }
 
     @Test

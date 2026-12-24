@@ -69,9 +69,9 @@ A link post to an Imgur album that Reddit gave no thumbnail shows the album's co
 
 **Settings → Sync Ultra → Website previews** shows the image a linked page names for previews (`og:image`, or
 `twitter:image`) under links in comments and in **Link options** when you long-press a link. It is off until you turn
-it on, per account, and in Settings Search. The phone reads the page's head and the image from the site itself, over
-HTTPS and through Sync's DNS (DNS over HTTPS when that is on), and never asks Sync's server. A page without an image
-isn't asked again for 5 minutes. YouTube links show the video's thumbnail from YouTube.
+it on, for each account. The phone reads the page's head and the image from the site itself, over HTTPS and through
+Sync's DNS (DNS over HTTPS when that is on), and never asks Sync's server. A page without an image isn't asked again
+for 5 minutes. YouTube links show the video's thumbnail from YouTube.
 
 ## Translation
 

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 package app.edbfi.runtime.syncforreddit.websitepreviews;
 
+import android.content.SharedPreferences;
 import app.edbfi.behaviour.net.http.Http;
 import app.edbfi.behaviour.tenor.api.TenorLinks;
 import app.edbfi.behaviour.web.previews.OpenGraph;
@@ -66,10 +67,11 @@ public final class WebsitePreviews implements Interceptor {
         builder.addInterceptor(new WebsitePreviews()).addNetworkInterceptor(Redirects.ON);
     }
 
-    /** Keeps whether the user turned website previews on, and returns it. */
-    public static boolean keep(boolean on) {
-        WebsitePreviews.on = on;
-        return on;
+    /** Reads whether the user turned website previews on, false until they do, and keeps it for the requests to come. */
+    public static boolean on(SharedPreferences settings, String key) {
+        boolean stored = settings.getBoolean(key, false);
+        on = stored;
+        return stored;
     }
 
     /**
