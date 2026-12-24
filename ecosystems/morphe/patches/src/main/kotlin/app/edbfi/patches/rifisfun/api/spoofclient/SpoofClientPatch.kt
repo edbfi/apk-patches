@@ -2,10 +2,10 @@
 package app.edbfi.patches.rifisfun.api.spoofclient
 
 import app.edbfi.behaviour.reddit.oauth.OAuthOptions
+import app.edbfi.patches.rifisfun.EXTENSION
 import app.edbfi.patches.rifisfun.RIF_IS_FUN
+import app.edbfi.patches.rifisfun.extensionPatch
 import app.edbfi.patches.rifisfun.matchUserAgent
-import app.edbfi.patches.rifisfun.misc.extension.EXTENSION
-import app.edbfi.patches.rifisfun.misc.extension.extensionPatch
 import app.edbfi.patches.shared.Edit
 import app.edbfi.patches.shared.callee
 import app.edbfi.patches.shared.fillStandIn

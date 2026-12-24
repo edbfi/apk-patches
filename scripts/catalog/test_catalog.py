@@ -13,6 +13,7 @@ class CatalogTests(unittest.TestCase):
     def setUp(self):
         editions = ["morphe", "reseam"]
         self.option = {"id": "style", "type": "string", "default": "wide", "required": True, "title": "Style",
+                       "description": "The style.",
                        "keys": {"morphe": "Style", "reseam": "style"}}
         self.patch = {"id": "layout", "name": "Set layout", "description": "Sets the layout.", "area": "layout",
                       "default": True, "ecosystems": editions, "reseam_id": "app.edbfi.patches.test.layout.layout.setLayout",

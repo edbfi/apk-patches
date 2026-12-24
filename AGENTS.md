@@ -95,8 +95,9 @@ the tests.
 
 ## Patches
 
-Give each named patch a unique imperative name within its app and a third-person description. Declare the app,
-package and supported versions. Expose patches, keep helpers internal and let each patch add its own part to a shared
+Give each named patch a unique imperative name within its app and a third-person description. In both editions, put it
+in the folder `<area>/<id>/` of its catalog entry, so a change to one finds the other. Declare the app, package and
+supported versions. Expose patches, keep helpers internal and let each patch add its own part to a shared
 hook: no switches at runtime.
 
 Match stable strings, types, flags and opcodes. Explain unavoidable obfuscated names in comments.
@@ -126,8 +127,7 @@ Paths in the Morphe and Reseam sections are relative to each edition unless stat
   Morphe alone quietly rewrites code whose registers don't fit. Compare references with `prototype` or `isCallTo`.
 - Bundles share a class loader. Use `patches/src/main/resources/edbfi/<app>/<feature>/` and name the extension
   `extensions/edbfi/<app>.mpe`.
-- `extensions/<app>/` builds the shared facades and what they call, and holds the Java only Morphe injects, where Reseam
-  writes the same few instructions in place. Call only these classes from smali so R8 follows their
+- `extensions/<app>/` builds the shared facades and what they call. Call only facades from smali so R8 follows their
   references, and fill in their `native` methods with `fillStandIn`.
   Keep stubs compile-only, share ProGuard rules and exclude kotlin-stdlib at runtime.
   Stub modules compile `runtime/stubs/<app>/` and `facades/export/`.
