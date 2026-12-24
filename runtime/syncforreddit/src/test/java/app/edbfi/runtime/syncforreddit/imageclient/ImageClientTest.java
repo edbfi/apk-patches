@@ -9,6 +9,7 @@ import app.edbfi.behaviour.net.http.Http;
 import app.edbfi.runtime.syncforreddit.imageserver.ImageServer;
 import app.edbfi.runtime.syncforreddit.tenor.TenorImages;
 import app.edbfi.runtime.syncforreddit.websitepreviews.WebsitePreviews;
+import app.edbfi.runtime.syncforreddit.websitepreviews.WebsitePreviewsTest;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
@@ -47,6 +48,7 @@ public final class ImageClientTest {
                         ("{\"thumbnail_url\":\"" + STILL + "\"}").getBytes(StandardCharsets.UTF_8), Collections.emptyMap());
             }));
         }
+        WebsitePreviews.on(WebsitePreviewsTest.settings(websites), "previews");
         if (websites) WebsitePreviews.addTo(builder);
         ImageServer.addTo(builder);
         return builder.addInterceptor(chain -> {

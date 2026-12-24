@@ -23,6 +23,7 @@ public final class UltraScreens {
     public static final String CLOUD_BACKUP_DIVIDER = "ultra_backup_divider";
     public static final String SUBSCRIBER_SECTION = "ultra_cloud_section";
     public static final String CLOUD_SHORTCUT = "ultra_cloud";
+    public static final String WEBSITE_PREVIEWS = "ultra_website_previews";
 
     private static final String GUEST_SECTION = "ultra_perks";
 
@@ -33,9 +34,11 @@ public final class UltraScreens {
     private static final String INFO = PREFERENCES + "CategoryInfoHeaderPreference";
     private static final String DIVIDER = PREFERENCES + "custom.DividerPreference";
     private static final String ENTRY = PREFERENCES + "custom.RootPreference";
+    private static final String SWITCH = PREFERENCES + "defaults.SyncCheckBoxPreference";
 
     private static final String KEY = "android:key";
     private static final String SUMMARY = "android:summary";
+    private static final String DEFAULT = "android:defaultValue";
     private static final String CATEGORY_TITLE = "app:categoryTitle";
     private static final String INFO_TITLE = "app:categoryInfoTitle";
 
@@ -78,8 +81,8 @@ public final class UltraScreens {
     }
 
     /**
-     * Rewords tags and paints, and removes the cloud backup shortcut, its perk and the terms, which are the
-     * subscription's and the cloud backup's.
+     * Rewords tags and paints, removes the cloud backup shortcut, its perk and the terms, which are the subscription's and
+     * the cloud backup's, and shows website previews off until the user turns them on.
      */
     private static Runnable ultraEdit(Screen screen) {
         for (String key : Arrays.asList(SUBSCRIBER_SECTION, GUEST_SECTION)) {
@@ -98,7 +101,10 @@ public final class UltraScreens {
         XmlNode terms = screen.only(CATEGORY_TITLE, TERMS_TITLE, HEADER).parent();
         screen.check(isTopLevel(terms) && terms.tag().equals(CATEGORY) && terms.get(KEY) == null
                 && describe(terms.children(), CATEGORY_TITLE, INFO_TITLE).equals(TERMS), "terms");
+        XmlNode previews = screen.only(KEY, WEBSITE_PREVIEWS, SWITCH);
+        screen.check(previews.get(DEFAULT) != null, "website previews switch without a default");
         return () -> {
+            previews.setBoolean(DEFAULT, false);
             shortcut.remove();
             perk.remove();
             terms.remove();

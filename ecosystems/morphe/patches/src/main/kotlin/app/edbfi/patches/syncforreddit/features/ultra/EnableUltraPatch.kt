@@ -21,6 +21,7 @@ import app.edbfi.patches.shared.smali
 import app.edbfi.patches.shared.string
 import app.edbfi.patches.shared.withDocuments
 import app.edbfi.patches.syncforreddit.Catalog
+import app.edbfi.patches.syncforreddit.EXTENSION
 import app.edbfi.patches.syncforreddit.SYNC_FOR_REDDIT
 import app.edbfi.patches.syncforreddit.SourceStringsFingerprint
 import app.edbfi.patches.syncforreddit.addToImageClient
@@ -44,6 +45,7 @@ import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 private const val IMAGE_SERVER = "https://ap.syncforreddit.com/image?url="
 
 internal const val PREFERENCE = "Landroidx/preference/Preference;"
+private const val SETTINGS = "Landroid/content/SharedPreferences;"
 
 // Sync's build obfuscates the AndroidX preference click listener interface.
 private const val CLICK_LISTENER = "Landroidx/preference/Preference\$d;"
@@ -62,7 +64,7 @@ val enableUltraPatch =
             val hasPurchase = purchaseCheckCalledBy(isUltra)!!
             val readsToken = PurchaseCheckFingerprint(hasPurchase).matchSingle().originalMethod.implementation?.instructions?.any {
                 val reference = it.getReference<MethodReference>()
-                reference?.definingClass == "Landroid/content/SharedPreferences;" && reference.name == "contains"
+                reference?.definingClass == SETTINGS && reference.name == "contains"
             } == true
             if (!readsToken) throw PatchException("UltraHelper's purchase check no longer reads the stored purchase")
 
@@ -96,6 +98,7 @@ val enableUltraPatch =
             // Website previews: the app shows them for Ultra, from this URL, which the image client answers from the linked page.
             methodIn("WebsitePreviewHelper.java", IMAGE_SERVER)
             addToImageClient("WebsitePreviews")
+            askForWebsitePreviews(methodIn("SettingsSingleton.java", UltraScreens.WEBSITE_PREVIEWS))
 
             withDocuments(listOf(UltraScreens.BACKUP, UltraScreens.ULTRA, UltraScreens.SETTINGS).map { "res/xml/$it.xml" }) { screens ->
                 val (backup, ultra, settings) = screens.map { DomNode(it.documentElement) }
@@ -103,6 +106,20 @@ val enableUltraPatch =
             }
         }
     }
+
+/** Reads the Website previews setting, `settings.getBoolean(key, true)`, through the extension: off until turned on. */
+private fun askForWebsitePreviews(method: MutableMethod) {
+    val code = method.instructions
+    val key = code.indices.filter { code[it].string == UltraScreens.WEBSITE_PREVIEWS }.one("\"${UltraScreens.WEBSITE_PREVIEWS}\" in ${method.name}")
+    val read = code.getOrNull(key + 1)
+    if (read?.opcode != Opcode.INVOKE_INTERFACE || read.getReference<MethodReference>()?.smali() != "$SETTINGS->getBoolean(Ljava/lang/String;Z)Z" ||
+        (read as FiveRegisterInstruction).registerD != (code[key] as OneRegisterInstruction).registerA
+    ) {
+        throw PatchException("${method.name} doesn't read \"${UltraScreens.WEBSITE_PREVIEWS}\" as expected")
+    }
+    val arguments = "v${read.registerC}, v${read.registerD}, v${read.registerE}"
+    method.replace(key + 1, "invoke-static { $arguments }, $EXTENSION/WebsitePreviews;->on(${SETTINGS}Ljava/lang/String;Z)Z")
+}
 
 /** The one method of the class named [sourceFile] that holds every one of [strings]. */
 private fun methodIn(

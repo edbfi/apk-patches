@@ -19,6 +19,7 @@ import app.reseam.patch.klass
 import app.reseam.patch.methods
 import app.reseam.patch.patch
 import app.reseam.patch.points
+import app.reseam.patch.redirectTo
 
 internal const val PREFERENCE = "Landroidx/preference/Preference;"
 // Sync's build obfuscates the AndroidX preference click listener interface.
@@ -52,6 +53,18 @@ private val stockImageUrl = methods("Build the stock website preview URL") {
     params(Type.String)
     returns(Type.String)
     strings("https://ap.syncforreddit.com/image?url=", "https://i.ytimg.com/vi/", "/amp/s/")
+}.single()
+
+/** Sync's read of the Website previews setting into its copy of the settings. */
+private val previewsSetting = methods("Load the website previews setting") {
+    inClass(klass("Sync settings") {
+        sourceFile("SettingsSingleton.java")
+        strings(UltraScreens.WEBSITE_PREVIEWS)
+    })
+    strings(UltraScreens.WEBSITE_PREVIEWS)
+}.single().points("Read the website previews setting") {
+    invokeInterface { owner("android.content.SharedPreferences"); name("getBoolean"); params(Type.String, Type.Boolean) }
+    argument(1) { string(UltraScreens.WEBSITE_PREVIEWS) }
 }.single()
 
 val syncUltra = patch(SyncPatchStrings.ultra) {
@@ -129,6 +142,8 @@ val syncUltra = patch(SyncPatchStrings.ultra) {
         // Website previews: Sync shows them with Ultra, under its **Website previews** switch, from this URL.
         stockImageUrl.method
         addToImageClient(ImageClientPart.WEBSITE_PREVIEWS, WebsitePreviews.addTo)
+        // `settings.getBoolean(key, true)`: off until turned on.
+        previewsSetting.redirectTo(WebsitePreviews.on)
         fixMlKit()
     }
 }
