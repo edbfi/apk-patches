@@ -2,7 +2,7 @@
 package app.edbfi.patches.syncforreddit.api.spoofclient
 
 import app.edbfi.behaviour.reddit.oauth.OAuthOptions
-import app.edbfi.patches.shared.Edit
+import app.edbfi.patches.shared.alwaysReturn
 import app.edbfi.patches.shared.callee
 import app.edbfi.patches.shared.fillStandIn
 import app.edbfi.patches.shared.insert
@@ -11,7 +11,6 @@ import app.edbfi.patches.shared.one
 import app.edbfi.patches.shared.parameterList
 import app.edbfi.patches.shared.prototype
 import app.edbfi.patches.shared.replaceBody
-import app.edbfi.patches.shared.returnEarlyEdit
 import app.edbfi.patches.shared.rewriteStrings
 import app.edbfi.patches.shared.smali
 import app.edbfi.patches.shared.string
@@ -71,33 +70,10 @@ val spoofClientPatch =
 
         execute {
             val id = clientId!!
-            val basic = OAuthOptions.basicAuthorization(id)
-
             val redirectMethod = RedirectUriFingerprint.matchSingle().method
-            // The login WebView's callback takes Reddit's answer at the redirect URI's address only.
             val redirectCheck = RedirectCheckFingerprint.matchSingle().method
-            val checkRedirect = redirectCheck.replaceBody(
-                """
-                    invoke-static { }, ${redirectMethod.smali()}
-                    move-result-object v0
-                    invoke-static { p0, v0 }, $SPOOF->matchesEndpoint(Ljava/lang/String;Ljava/lang/String;)Z
-                    move-result p0
-                    return p0
-                """,
-                locals = 1,
-            )
             val callback = LoginCallbackFingerprint.matchSingle().method
             callback.callee("redirect URI check", Opcode.INVOKE_STATIC) { isCallTo(it, redirectCheck) }
-            val ignoreForged = callback.ignoreForgedAnswers(redirectMethod, redirectMethod.definingClass)
-
-            val edits =
-                listOf(
-                    checkRedirect,
-                    CodeExchangeFingerprint.matchSingle().method.encodeCode(),
-                    redirectMethod.returnEarlyEdit(redirectUri!!),
-                    BasicAuthFingerprint.matchSingle().method.returnEarlyEdit(basic),
-                    UserAgentFingerprint.matchSingle().method.returnEarlyEdit(OAuthOptions.userAgent(userAgent!!)),
-                ) + ignoreForged
 
             // ssl.reddit.com answers 301 to www.reddit.com, which turns the token POSTs into GETs. The client ID is a literal
             // in one of its URLs, the authorize URL; the redirect URI is appended from the method above.
@@ -107,10 +83,24 @@ val spoofClientPatch =
             if (urls.size != 6 || clientIdUrl?.startsWith("${SSL_API}authorize.compact?") != true) {
                 throw PatchException("Expected 6 ssl.reddit.com API URLs, only the authorize URL with a client ID, found $urls")
             }
-            val toWww = apiMethods.map { method -> method.rewriteStrings { it.onWwwApi(id) } }
+            for (method in apiMethods) method.rewriteStrings { it.onWwwApi(id) }
 
-            // The returns go in last, as they move the instructions the rewrites point at.
-            (toWww + edits).forEach { it.apply() }
+            // The login WebView's callback takes Reddit's answer at the redirect URI's address only.
+            redirectCheck.replaceBody(
+                """
+                    invoke-static { }, ${redirectMethod.smali()}
+                    move-result-object v0
+                    invoke-static { p0, v0 }, $SPOOF->matchesEndpoint(Ljava/lang/String;Ljava/lang/String;)Z
+                    move-result p0
+                    return p0
+                """,
+                locals = 1,
+            )
+            callback.ignoreForgedAnswers(redirectMethod, redirectMethod.definingClass)
+            CodeExchangeFingerprint.matchSingle().method.encodeCode()
+            redirectMethod.alwaysReturn(redirectUri!!)
+            BasicAuthFingerprint.matchSingle().method.alwaysReturn(OAuthOptions.basicAuthorization(id))
+            UserAgentFingerprint.matchSingle().method.alwaysReturn(OAuthOptions.userAgent(userAgent!!))
         }
     }
 
@@ -127,35 +117,33 @@ private fun String.onWwwApi(clientId: String) = if (startsWith(SSL_API)) {
 private fun MutableMethod.ignoreForgedAnswers(
     redirect: MethodReference,
     helper: String,
-): List<Edit> {
+) {
     val stateCheck = callee("state check", Opcode.INVOKE_STATIC) { it.definingClass == helper && it.prototype == "(Landroid/content/Context;Ljava/lang/String;)Z" }
-    return listOf(
-        fillStandIn(
-            "$SPOOF->isLoginState(Landroid/content/Context;Ljava/lang/String;)Z",
-            locals = 0,
-            """
-                invoke-static { p0, p1 }, ${stateCheck.smali()}
-                move-result p0
-                return p0
-            """,
-        ),
-        insert(
-            0,
-            """
-                invoke-static { }, ${redirect.smali()}
-                move-result-object v0
-                invoke-static { p1, p2, v0 }, $SPOOF->ignores(Landroid/webkit/WebView;Ljava/lang/String;Ljava/lang/String;)Z
-                move-result v0
-                if-eqz v0, :original
-                return v0
-            """,
-            locals = 1,
-        ),
+    fillStandIn(
+        "$SPOOF->isLoginState(Landroid/content/Context;Ljava/lang/String;)Z",
+        locals = 0,
+        """
+            invoke-static { p0, p1 }, ${stateCheck.smali()}
+            move-result p0
+            return p0
+        """,
+    )
+    insert(
+        0,
+        """
+            invoke-static { }, ${redirect.smali()}
+            move-result-object v0
+            invoke-static { p1, p2, v0 }, $SPOOF->ignores(Landroid/webkit/WebView;Ljava/lang/String;Ljava/lang/String;)Z
+            move-result v0
+            if-eqz v0, :original
+            return v0
+        """,
+        locals = 1,
     )
 }
 
 /** Encodes the login code between the token form's one read of it, from the request's field, and its append. */
-private fun MutableMethod.encodeCode(): Edit {
+private fun MutableMethod.encodeCode() {
     val reads =
         instructions.withIndex().filter { (_, instruction) ->
             instruction.opcode == Opcode.IGET_OBJECT &&
@@ -171,7 +159,7 @@ private fun MutableMethod.encodeCode(): Edit {
     ) {
         throw PatchException("$name doesn't append the login code it reads")
     }
-    return insert(
+    insert(
         read + 1,
         """
             invoke-static { v$code }, $SPOOF->encodeCode(Ljava/lang/String;)Ljava/lang/String;

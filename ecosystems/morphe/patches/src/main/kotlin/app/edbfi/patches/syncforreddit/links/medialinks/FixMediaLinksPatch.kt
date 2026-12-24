@@ -35,6 +35,6 @@ val fixMediaLinksPatch =
                     move-object/from16 p3, v0
                 """,
                 locals = 1,
-            ).apply()
+            )
         }
     }

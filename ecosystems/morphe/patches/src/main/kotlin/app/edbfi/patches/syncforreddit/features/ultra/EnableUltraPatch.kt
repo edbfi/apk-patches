@@ -6,7 +6,7 @@ import app.edbfi.behaviour.syncforreddit.ultra.RemoteFlag
 import app.edbfi.behaviour.syncforreddit.ultra.TranslationCredit
 import app.edbfi.behaviour.syncforreddit.ultra.UltraScreens
 import app.edbfi.behaviour.xml.dom.DomNode
-import app.edbfi.patches.shared.Edit
+import app.edbfi.patches.shared.alwaysReturn
 import app.edbfi.patches.shared.checkNoBranchTo
 import app.edbfi.patches.shared.insert
 import app.edbfi.patches.shared.insertOnEveryPath
@@ -14,9 +14,7 @@ import app.edbfi.patches.shared.isCallTo
 import app.edbfi.patches.shared.one
 import app.edbfi.patches.shared.parameterList
 import app.edbfi.patches.shared.prototype
-import app.edbfi.patches.shared.remove
 import app.edbfi.patches.shared.replace
-import app.edbfi.patches.shared.returnEarlyEdit
 import app.edbfi.patches.shared.rewriteStrings
 import app.edbfi.patches.shared.smali
 import app.edbfi.patches.shared.string
@@ -27,6 +25,7 @@ import app.edbfi.patches.syncforreddit.addToImageClient
 import app.edbfi.patches.syncforreddit.extensionPatch
 import app.edbfi.patches.syncforreddit.imageClientHookPatch
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
+import app.morphe.patcher.extensions.InstructionExtensions.removeInstructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.getReference
@@ -69,47 +68,41 @@ val enableUltraPatch =
                 reference?.definingClass == "Landroid/content/SharedPreferences;" && reference.name == "contains"
             } == true
             if (!readsToken) throw PatchException("UltraHelper's purchase check no longer reads the stored purchase")
-            val edits = mutableListOf<Edit>()
 
             // Every Ultra feature asks isUltra(); the purchase check keeps meaning "bought", for what needs Sync's servers.
-            edits += isUltra.returnEarlyEdit(true)
-            RemoteFlag.ALL.forEach { edits += RemoteFlagFingerprint(it.key).matchSingle().method.returnEarlyEdit(it.value) }
-            PurchaseSite.ALL.forEach {
-                edits += methodIn(it.sourceFile, *it.literals.toTypedArray()).callInstead(isUltra, hasPurchase, it.checks)
-            }
+            isUltra.alwaysReturn(true)
+            RemoteFlag.ALL.forEach { RemoteFlagFingerprint(it.key).matchSingle().method.alwaysReturn(it.value) }
+            PurchaseSite.ALL.forEach { methodIn(it.sourceFile, *it.literals.toTypedArray()).callInstead(isUltra, hasPurchase, it.checks) }
 
             // An empty image fails in Glide without a request; new translations end in plain text.
-            edits += methodIn("SyncHtmlToSpannedConverter.java", *TranslationCredit.BADGES.toTypedArray())
-                .rewriteStrings { if (it.startsWith(TranslationCredit.BADGE_SERVER)) "" else null }
-                .expect(TranslationCredit.BADGES.size, "Translate badges")
-            // Translate and Extract text.
-            edits += mlKitEdits()
+            methodIn("SyncHtmlToSpannedConverter.java", *TranslationCredit.BADGES.toTypedArray())
+                .rewriteStrings(TranslationCredit.BADGES.size, "Translate badges") { if (it.startsWith(TranslationCredit.BADGE_SERVER)) "" else null }
+            fixMlKit()
 
-            edits += returnUnlessBought(methodIn("UltraManagePreference.java", "getSubscriptionInformationCallable"), hasPurchase)
+            returnUnlessBought(methodIn("UltraManagePreference.java", "getSubscriptionInformationCallable"), hasPurchase)
             val ultraSettings = methodIn("PreferencesUltraFragment.java", "ultra_manage_preference", UltraScreens.CLOUD_SHORTCUT)
             val (findPreference, setVisible) = cloudSectionVisibility(ultraSettings)
-            edits += showOnlyIfBought(ultraSettings, hasPurchase, findPreference, setVisible)
-            edits += removeCloudShortcut(ultraSettings, findPreference)
+            showOnlyIfBought(ultraSettings, hasPurchase, findPreference, setVisible)
+            removeCloudShortcut(ultraSettings, findPreference)
 
             // Cloud backup keeps settings on Sync's servers. Its rows go from the backup screen, so its setup stops before
             // it looks them up, and the check whether a backup exists, also run on a backup status event, does nothing.
             val backupKeys = UltraScreens.LOCAL_BACKUP + UltraScreens.CLOUD_BACKUP + UltraScreens.CLOUD_BACKUP_DIVIDER
             val backupSetup = methodIn("PreferencesBackupFragment.java", *backupKeys.toTypedArray())
             val backupExists = methodIn("PreferencesBackupFragment.java", "backupExistsCallable")
-            edits += stopBeforeCloudBackup(backupSetup, backupExists)
-            edits += backupExists.returnEarlyEdit()
+            stopBeforeCloudBackup(backupSetup, backupExists)
+            backupExists.alwaysReturn()
 
             val searchable = SearchableKeyFingerprint.matchSingle().originalMethod
-            edits += skipRowsInSearch(SearchIndexFingerprint(searchable).matchSingle().method, searchable, setVisible)
+            skipRowsInSearch(SearchIndexFingerprint(searchable).matchSingle().method, searchable, setVisible)
 
             // Website previews: the app shows them for Ultra, from this URL, which the image client answers from the linked page.
             methodIn("WebsitePreviewHelper.java", IMAGE_SERVER)
-            edits += addToImageClient("WebsitePreviews")
+            addToImageClient("WebsitePreviews")
 
             withDocuments(listOf(UltraScreens.BACKUP, UltraScreens.ULTRA, UltraScreens.SETTINGS).map { "res/xml/$it.xml" }) { screens ->
                 val (backup, ultra, settings) = screens.map { DomNode(it.documentElement) }
                 UltraScreens.edit(backup, ultra, settings).run()
-                edits.forEach { it.apply() }
             }
         }
     }
@@ -125,20 +118,20 @@ private fun MutableMethod.callInstead(
     from: MethodReference,
     instead: MethodReference,
     count: Int,
-): List<Edit> {
+) {
     val calls = instructions.indices.filter { instructions[it].opcode == Opcode.INVOKE_STATIC && isCallTo(instructions[it].getReference<MethodReference>(), from) }
     if (calls.size != count) throw PatchException("Expected $count Ultra checks in $definingClass->$name, found ${calls.size}")
     // Replacing the call keeps any label on it, and the move-result after it reads the new call's result.
-    return calls.map { replace(it, "invoke-static {}, ${instead.smali()}") }
+    calls.forEach { replace(it, "invoke-static {}, ${instead.smali()}") }
 }
 
 /** Makes the method return at once unless the purchase check passes. It returns void. */
 private fun returnUnlessBought(
     method: MutableMethod,
     hasPurchase: MethodReference,
-): Edit {
+) {
     requirePlain(method)
-    return method.insert(
+    method.insert(
         0,
         """
             invoke-static {}, ${hasPurchase.smali()}
@@ -184,7 +177,7 @@ private fun showOnlyIfBought(
     hasPurchase: MethodReference,
     find: MethodReference,
     setVisible: MethodReference,
-): Edit {
+) {
     requirePlain(method)
     val code = method.instructions
     val resetKey = code.mapNotNull { it.getReference<FieldReference>() }
@@ -202,7 +195,7 @@ private fun showOnlyIfBought(
             invoke-virtual { v1, v0 }, ${setVisible.smali()}
         """
     }
-    return method.insertOnEveryPath(code.lastIndex, "invoke-static {}, ${hasPurchase.smali()}\nmove-result v0\n$show", locals = 2)
+    method.insertOnEveryPath(code.lastIndex, "invoke-static {}, ${hasPurchase.smali()}\nmove-result v0\n$show", locals = 2)
 }
 
 /**
@@ -212,7 +205,7 @@ private fun showOnlyIfBought(
 private fun removeCloudShortcut(
     method: MutableMethod,
     find: MethodReference,
-): Edit {
+) {
     val code = method.instructions
     val start = code.indices.filter { code[it].string == UltraScreens.CLOUD_SHORTCUT }.one("\"${UltraScreens.CLOUD_SHORTCUT}\" in ${method.name}")
     val registration = (start until start + SHORTCUT_REGISTRATION).map { code.getOrNull(it) }
@@ -229,7 +222,7 @@ private fun removeCloudShortcut(
         (register as FiveRegisterInstruction).registerC == (result as OneRegisterInstruction).registerA
     if (!shaped) throw PatchException("${method.name} doesn't register a listener on \"${UltraScreens.CLOUD_SHORTCUT}\" as expected")
     for (index in start until start + SHORTCUT_REGISTRATION) method.checkNoBranchTo(index)
-    return method.remove(start, SHORTCUT_REGISTRATION)
+    method.removeInstructions(start, SHORTCUT_REGISTRATION)
 }
 
 /**
@@ -239,7 +232,7 @@ private fun removeCloudShortcut(
 private fun stopBeforeCloudBackup(
     setup: MutableMethod,
     backupExists: MutableMethod,
-): Edit {
+) {
     val code = setup.instructions
     fun only(key: String) = code.indices.filter { code[it].string == key }.one("\"$key\" in ${setup.name}")
     val local = UltraScreens.LOCAL_BACKUP.map(::only)
@@ -253,5 +246,5 @@ private fun stopBeforeCloudBackup(
     ) {
         throw PatchException("Unexpected backup preference setup order in ${setup.name}")
     }
-    return setup.insert(cloud, "return-void")
+    setup.insert(cloud, "return-void")
 }

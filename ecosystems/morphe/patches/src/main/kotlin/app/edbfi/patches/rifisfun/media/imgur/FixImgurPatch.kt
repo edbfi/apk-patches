@@ -5,7 +5,6 @@ import app.edbfi.behaviour.imgur.options.ImgurOptions
 import app.edbfi.patches.rifisfun.EXTENSION
 import app.edbfi.patches.rifisfun.RIF_IS_FUN
 import app.edbfi.patches.rifisfun.extensionPatch
-import app.edbfi.patches.shared.Edit
 import app.edbfi.patches.shared.addToClass
 import app.edbfi.patches.shared.extensionMethod
 import app.edbfi.patches.shared.fillStandIn
@@ -62,8 +61,8 @@ val fixImgurPatch =
             val requestUri = RequestUriFingerprint(engine).matchSingle().originalMethod
 
             // The thumbnail loader's cover lookups take the link in p1 and return the thumbnail URL.
-            val covers = coverMethods().map { method ->
-                method.replaceBody(
+            for (cover in coverMethods()) {
+                cover.replaceBody(
                     """
                         invoke-static { p1 }, $IMGUR->cover(Landroid/net/Uri;)Ljava/lang/String;
                         move-result-object p1
@@ -71,10 +70,8 @@ val fixImgurPatch =
                     """,
                 )
             }
-            val edits = covers + loadAlbum(task, background, requestUri, parser) +
-                fillStandIn("$IMGUR->clientId()Ljava/lang/String;", ImgurOptions.clientId(clientId!!))
-
-            edits.forEach { it.apply() }
+            loadAlbum(task, background, requestUri, parser)
+            fillStandIn("$IMGUR->clientId()Ljava/lang/String;", ImgurOptions.clientId(clientId!!))
         }
     }
 
@@ -113,9 +110,9 @@ private fun loadAlbum(
     background: MethodReference,
     requestUri: MethodReference,
     parser: MethodReference,
-): List<Edit> {
+) {
     val parse = extensionMethod("$ALBUM_PARSER->parseImgurAlbum(Ljava/io/InputStream;)Ljava/lang/Object;", AccessFlags.PUBLIC, AccessFlags.ABSTRACT)
-    val method = newMethod(
+    newMethod(
         task,
         background.name,
         listOf("[Ljava/lang/Void;"),
@@ -129,8 +126,8 @@ private fun loadAlbum(
             move-result-object v0
             return-object v0
         """,
-    )
-    val bridge = newMethod(
+    ).addToClass()
+    newMethod(
         task,
         parse.name,
         parse.parameterTypes.map { it.toString() },
@@ -142,6 +139,6 @@ private fun loadAlbum(
             move-result-object p0
             return-object p0
         """,
-    )
-    return listOf(method.addToClass(), bridge.addToClass(), Edit { mutableClassDefBy(task).interfaces.add(ALBUM_PARSER) })
+    ).addToClass()
+    mutableClassDefBy(task).interfaces.add(ALBUM_PARSER)
 }

@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 package app.edbfi.patches.syncforreddit.layout.gfycat
 
-import app.edbfi.patches.shared.Edit
 import app.edbfi.patches.shared.fillStandIn
 import app.edbfi.patches.shared.insert
 import app.edbfi.patches.shared.insertOnEveryPath
@@ -38,26 +37,22 @@ val hideGfycatPreviewsPatch =
         execute {
             // The app's own rule for a Gfycat link is what sends one to Gfycat's dead hosts, so it is the patch's rule.
             val isGfycat = IsGfycatFingerprint.matchSingle().originalMethod
-            val edits =
-                listOf(
-                    fillStandIn(
-                        "$GFYCAT->isGfycat($STRING)Z",
-                        locals = 0,
-                        """
-                            invoke-static { p0 }, ${isGfycat.smali()}
-                            move-result p0
-                            return p0
-                        """,
-                    ),
-                    commentPreviewEdit(isGfycat),
-                    postMediaEdit(isGfycat),
-                )
-            edits.forEach { it.apply() }
+            fillStandIn(
+                "$GFYCAT->isGfycat($STRING)Z",
+                locals = 0,
+                """
+                    invoke-static { p0 }, ${isGfycat.smali()}
+                    move-result p0
+                    return p0
+                """,
+            )
+            hideCommentPreview(isGfycat)
+            parseAsLink(isGfycat)
         }
     }
 
 /** Skips the preview the app adds after a Gfycat link in comments and posts, loaded from its dead image server. */
-private fun commentPreviewEdit(isGfycat: MethodReference): Edit {
+private fun hideCommentPreview(isGfycat: MethodReference) {
     val method = LinkPreviewFingerprint(isGfycat).matchSingle().method
     val code = method.instructions
     // The last test before the preview: link.contains("tenor.com") turns it on. Then `if-eqz preview, :skip`.
@@ -83,7 +78,7 @@ private fun commentPreviewEdit(isGfycat: MethodReference): Edit {
     if (!builds) throw PatchException("The preview decision in ${method.name} doesn't build a preview")
 
     // Every branch to the decision has to ask too.
-    return method.insertOnEveryPath(
+    method.insertOnEveryPath(
         decision,
         """
             invoke-static { v$link, v$preview }, $GFYCAT->showsPreview(${STRING}Z)Z
@@ -97,7 +92,7 @@ private fun commentPreviewEdit(isGfycat: MethodReference): Edit {
  * type 9 and shows that, without one it shows the link. As a video (4) it would show a dead poster or the link as its
  * image, and Enhanced autoplay would ask the image server for it.
  */
-private fun postMediaEdit(isGfycat: MethodReference): Edit = PostMediaFingerprint(isGfycat).matchSingle().method.insert(
+private fun parseAsLink(isGfycat: MethodReference) = PostMediaFingerprint(isGfycat).matchSingle().method.insert(
     0,
     // The JSON, then its type.
     """

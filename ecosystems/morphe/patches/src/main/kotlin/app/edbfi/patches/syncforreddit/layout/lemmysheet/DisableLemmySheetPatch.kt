@@ -3,9 +3,9 @@ package app.edbfi.patches.syncforreddit.layout.lemmysheet
 
 import app.edbfi.patches.shared.one
 import app.edbfi.patches.shared.prototype
-import app.edbfi.patches.shared.remove
 import app.edbfi.patches.syncforreddit.SYNC_FOR_REDDIT
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
+import app.morphe.patcher.extensions.InstructionExtensions.removeInstruction
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.getReference
 import app.morphe.patcher.util.matchSingle
@@ -55,7 +55,7 @@ val disableLemmySheetPatch =
                             reference?.prototype == SHOW_SHEET
                     }
             val show = shows.one("call that shows $sheet")
-            onCreate.remove(show).apply()
+            onCreate.removeInstruction(show)
         }
     }
 

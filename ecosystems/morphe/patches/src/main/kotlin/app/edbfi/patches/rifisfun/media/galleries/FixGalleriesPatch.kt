@@ -4,7 +4,6 @@ package app.edbfi.patches.rifisfun.media.galleries
 import app.edbfi.patches.rifisfun.EXTENSION
 import app.edbfi.patches.rifisfun.RIF_IS_FUN
 import app.edbfi.patches.rifisfun.extensionPatch
-import app.edbfi.patches.shared.Edit
 import app.edbfi.patches.shared.hasFlags
 import app.edbfi.patches.shared.insert
 import app.edbfi.patches.shared.one
@@ -44,28 +43,24 @@ val fixGalleriesPatch =
             val thingsUrl = ThingsUrlFingerprint.matchSingle().method
             val thingsParser = ThingsParserFingerprint(thingsUrl.definingClass).matchSingle().method
 
-            val edits = listOf(
-                galleryUrl.requestPage(),
-                videoUrl.requestPage(),
-                thingsUrl.requestPage(),
-                galleryParser.readPage("galleryListing", readRequestUri(galleryParser.definingClass)),
-                videoParser.readPage("listing", readRequestUri(videoParser.definingClass)),
-                thingsParser.readPage("listing", readLoaderUri(thingsParser.definingClass)),
-            )
-
-            edits.forEach { it.apply() }
+            galleryUrl.requestPage()
+            videoUrl.requestPage()
+            thingsUrl.requestPage()
+            galleryParser.readPage("galleryListing", readRequestUri(galleryParser.definingClass))
+            videoParser.readPage("listing", readRequestUri(videoParser.definingClass))
+            thingsParser.readPage("listing", readLoaderUri(thingsParser.definingClass))
         }
     }
 
 /** Makes the method that builds a request's URI build the one of the post's page. */
-private fun MutableMethod.requestPage(): Edit {
+private fun MutableMethod.requestPage() {
     val builds = instructions.withIndex().filter { (_, instruction) ->
         instruction.getReference<MethodReference>()?.let { it.definingClass == "Landroid/net/Uri\$Builder;" && it.name == "build" } == true
     }
     val result = (builds.one("URI built in $definingClass->$name")).index + 1
     if (getInstruction<Instruction>(result).opcode != Opcode.MOVE_RESULT_OBJECT) throw PatchException("$definingClass->$name keeps no URI")
     val uri = getInstruction<OneRegisterInstruction>(result).registerA
-    return insert(
+    insert(
         result + 1,
         """
             invoke-static/range { v$uri .. v$uri }, $GALLERIES->pageUri($URI)$URI
@@ -78,7 +73,7 @@ private fun MutableMethod.requestPage(): Edit {
 private fun MutableMethod.readPage(
     listing: String,
     readUri: String,
-): Edit = insert(
+) = insert(
     0,
     """
         $readUri

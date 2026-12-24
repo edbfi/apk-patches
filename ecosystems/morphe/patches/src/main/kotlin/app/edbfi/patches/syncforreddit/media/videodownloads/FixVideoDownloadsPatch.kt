@@ -36,7 +36,7 @@ val fixVideoDownloadsPatch =
             // Each check is set.getTextContent().contains(<literal>). v.redd.it now names its audio files
             // CMAF_AUDIO_*.mp4, so neither matches and the audio set is read as the video. The extension reads the
             // manifest's own contentType or mimeType instead, and answers with the text both checks look for.
-            val edits = listOf("DASH_audio", "audio").map { literal ->
+            for (literal in listOf("DASH_audio", "audio")) {
                 val at = code.indices.filter { code[it].string == literal }.one("\"$literal\" in ${method.name}")
                 val text = code.getOrNull(at - 2) as? FiveRegisterInstruction
                 val result = code.getOrNull(at - 1)
@@ -50,6 +50,5 @@ val fixVideoDownloadsPatch =
                 }
                 method.replace(at - 2, "invoke-static { v${text.registerC} }, $EXTENSION/Mpd;->text($ELEMENT)Ljava/lang/String;")
             }
-            edits.forEach { it.apply() }
         }
     }

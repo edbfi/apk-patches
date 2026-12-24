@@ -26,6 +26,6 @@ val fixYouTubePatch =
             val options = builder.definingClass.substringBefore('$') + ";"
             val getter = OriginGetterFingerprint(options).matchSingle().originalMethod
             LoadPlayerFingerprint("${getter.definingClass}->${getter.name}").matchSingle()
-            builder.rewriteStrings { if (it == APP_ORIGIN) ORIGIN else null }.expect(1, "origin in ${builder.definingClass}").apply()
+            builder.rewriteStrings(1, "origin") { if (it == APP_ORIGIN) ORIGIN else null }
         }
     }

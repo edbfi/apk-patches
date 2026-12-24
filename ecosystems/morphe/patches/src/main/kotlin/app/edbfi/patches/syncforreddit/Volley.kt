@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 package app.edbfi.patches.syncforreddit
 
-import app.edbfi.patches.shared.Edit
 import app.edbfi.patches.shared.callee
 import app.edbfi.patches.shared.fillStandIn
 import app.edbfi.patches.shared.insert
@@ -38,7 +37,7 @@ internal val volleyPatch =
                     move-result-object v0
                     return-object v0
                 """,
-            ).apply()
+            )
         }
     }
 
@@ -46,9 +45,9 @@ internal val volleyPatch =
  * Lets the static `answer(Request)` of the extension class [className] answer the Volley requests it owns before the
  * app sends them, failures included. It returns null for every other request, which goes on as before.
  */
-internal fun answerRequests(className: String): Edit {
+internal fun answerRequests(className: String) {
     val answer = "$EXTENSION/$className;->answer(Lcom/android/volley/Request;)Lcom/android/volley/NetworkResponse;"
-    return PerformRequestFingerprint.matchSingle().method.insert(
+    PerformRequestFingerprint.matchSingle().method.insert(
         0,
         """
             invoke-static/range { p1 .. p1 }, $answer

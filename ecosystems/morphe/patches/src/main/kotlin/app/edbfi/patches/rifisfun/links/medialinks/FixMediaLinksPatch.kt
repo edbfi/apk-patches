@@ -78,7 +78,8 @@ val fixMediaLinksPatch =
             val reloads = hosts.map { host -> videoHostReload(host, key.definingClass) }.distinct()
             val reload = reloads.singleOrNull() ?: throw PatchException("The Reddit video players call back $reloads")
 
-            val edits = hosts.map { host ->
+            val opener = LinkOpenerFingerprint.matchSingle().method
+            for (host in hosts) {
                 // The video, in the register the player keeps it from; the player is the last parameter.
                 val video = host.getInstruction<TwoRegisterInstruction>(HOST_KEEP).registerA
                 val player = host.implementation!!.registerCount - 1
@@ -92,39 +93,37 @@ val fixMediaLinksPatch =
                     """,
                     locals = 1,
                 )
-            } + listOf(
-                // The URL is p0, which may be above v15.
-                LinkOpenerFingerprint.matchSingle().method.insert(
-                    0,
-                    """
-                        invoke-static/range { p0 .. p0 }, $MEDIA_LINKS->unwrap(Ljava/lang/String;)Ljava/lang/String;
-                        move-result-object v0
-                        move-object/from16 p0, v0
-                    """,
-                    locals = 1,
-                ),
-                fillStandIn(
-                    "$MEDIA_LINKS->reload(Ljava/lang/Object;)V",
-                    locals = 0,
-                    """
-                        check-cast p0, ${reload.definingClass}
-                        invoke-interface { p0 }, ${reload.smali()}
-                        return-void
-                    """,
-                ),
-                lookup.replaceBody(
-                    """
-                        invoke-direct { p0, p1 }, ${key.smali()}
-                        move-result-object v0
-                        iget-object v1, p0, ${mapRead.smali()}
-                        invoke-static { v1, v0, p1 }, $MEDIA_LINKS->cachedVideo(Ljava/util/HashMap;Ljava/lang/String;Ljava/lang/String;)$REDDIT_VIDEO
-                        move-result-object v0
-                        return-object v0
-                    """,
-                    locals = 2,
-                ),
+            }
+            // The URL is p0, which may be above v15.
+            opener.insert(
+                0,
+                """
+                    invoke-static/range { p0 .. p0 }, $MEDIA_LINKS->unwrap(Ljava/lang/String;)Ljava/lang/String;
+                    move-result-object v0
+                    move-object/from16 p0, v0
+                """,
+                locals = 1,
             )
-            edits.forEach { it.apply() }
+            fillStandIn(
+                "$MEDIA_LINKS->reload(Ljava/lang/Object;)V",
+                locals = 0,
+                """
+                    check-cast p0, ${reload.definingClass}
+                    invoke-interface { p0 }, ${reload.smali()}
+                    return-void
+                """,
+            )
+            lookup.replaceBody(
+                """
+                    invoke-direct { p0, p1 }, ${key.smali()}
+                    move-result-object v0
+                    iget-object v1, p0, ${mapRead.smali()}
+                    invoke-static { v1, v0, p1 }, $MEDIA_LINKS->cachedVideo(Ljava/util/HashMap;Ljava/lang/String;Ljava/lang/String;)$REDDIT_VIDEO
+                    move-result-object v0
+                    return-object v0
+                """,
+                locals = 2,
+            )
         }
     }
 

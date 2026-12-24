@@ -26,6 +26,6 @@ val fixMarkdownLinksPatch =
                     invoke-static/range { p0 .. p0 }, $EXTENSION/MarkdownLinks;->fix(Ljava/lang/String;)Ljava/lang/String;
                     move-result-object p0
                 """,
-            ).apply()
+            )
         }
     }
