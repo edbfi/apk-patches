@@ -56,6 +56,11 @@ public final class AppMethod {
         return new AppMethod(smali, sourceFile, false, literals);
     }
 
+    /** A renamed method with no literal near it: what else the same patch looks up proves the build. */
+    public static AppMethod unproven(String smali) {
+        return new AppMethod(smali, null, false);
+    }
+
     private static String[] join(String literal, String... more) {
         String[] all = Arrays.copyOf(more, more.length + 1);
         all[more.length] = literal;
