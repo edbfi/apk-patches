@@ -38,13 +38,13 @@ import org.json.JSONObject;
  * parent and with empty {@code replies}. The apps take each row's level from its parent's in the list, and insert the
  * list in place of the tapped row, so the list must not nest and every thing in it must become exactly one row.
  *
- * <p>Each edition supplies the transport, with the app's token and User-Agent, and logs its own failures; this class
- * logs nothing.
+ * <p>{@code CommentPages} in {@code runtime/} supplies the transport, with the app's token and User-Agent, and the
+ * threads, and logs failed pages; this class logs nothing.
  */
 public final class MoreComments {
     /** Most comment pages fetched for one tap; the comments left over come back as a new "more" row. */
     public static final int BATCH = 20;
-    /** Threads of each edition's pool for the pages. */
+    /** Threads of the pool for the pages. */
     public static final int THREADS = 4;
     /**
      * Each page's connection and reads: a page that hangs frees its pool thread soon after the answer gave up, as an
@@ -474,7 +474,7 @@ public final class MoreComments {
         return sort == null || !sort.matches("[a-z]+") || "suggested".equals(sort) ? null : sort;
     }
 
-    /** Comment pages from Reddit through the edition's transport; the first wanted one may already be in hand. */
+    /** Comment pages from Reddit through the transport; the first wanted one may already be in hand. */
     private static final class Reddit implements Source {
         private final Wanted wanted;
         private final String origin;

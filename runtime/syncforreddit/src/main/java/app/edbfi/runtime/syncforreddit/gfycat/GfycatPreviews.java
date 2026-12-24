@@ -9,7 +9,7 @@ import org.json.JSONObject;
  * the patch stay so until it deletes them, two days after their listing last loaded.
  */
 public final class GfycatPreviews {
-    /** Sync's own check for a Gfycat link, through the call the patches give each edition's extension. */
+    /** Sync's own check for a Gfycat link, through the facade's call that the patches fill in. */
     public interface Links {
         /** Whether the link's host ends in gfycat.com and it isn't one of the site's four homepage forms. */
         boolean isGfycat(String link);

@@ -24,7 +24,7 @@ import okhttp3.ResponseBody;
 import org.junit.Test;
 
 /**
- * Sync's image client as both editions' image client hooks build it: Sync's own interceptor, the parts patches add,
+ * Sync's image client as the image client hook builds it: Sync's own interceptor, the parts patches add,
  * then {@link ImageServer}, then the network. Checks routing, not the parts' order: Tenor's links and websites' never
  * overlap. Each image server link reaches its handler, and the rest fail with nothing sent.
  */
