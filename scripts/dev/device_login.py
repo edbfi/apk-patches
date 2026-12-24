@@ -250,7 +250,7 @@ def open_login(app, package):
         shell(f"{start} {package}/.MainActivity")
         pass_first_start("More options", "DONE")
         tap_when_shown("More options", "rif's menu")
-        tap_when_shown("Login", "Login in rif's menu (is it signed in already?)")
+        tap_when_shown("Login", "Login in rif's menu, which a signed-in rif lacks,")
         texts = wait("AGREE|Add account", "rif's login warning")
         # Android offers the accounts rif has, also after its data is cleared.
         if another := find(texts, "Add account"):
@@ -260,8 +260,9 @@ def open_login(app, package):
     else:
         shell(f"{start} {package}/.ui.activities.HomeActivity.Default")
         pass_first_start("Posts", "Next|Accept|Finish")
+        # Opens the drawer, on the 1080x2400 screen that device.sh sets.
         shell("input tap 70 146")
-        tap_when_shown("Add account", "Add account in Sync's drawer (is it signed in already?)")
+        tap_when_shown("Add account", "Add account in Sync's drawer")
 
 
 def allow_access():
@@ -279,6 +280,7 @@ def allow_access():
         elif find(texts, "Log In"):
             raise LoginError(f"Reddit asks for the password: the saved session has ended. {BY_HAND}")
         elif not accept and any("would like to connect" in text for text, _ in texts):
+            # Scrolls down to the button, on the same screen.
             shell("input swipe 540 1700 540 900 250")
         before = accept
         time.sleep(0.4)
