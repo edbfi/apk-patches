@@ -55,7 +55,7 @@ public class HttpTest {
     }
 
     @Test
-    public void neverReadsTheBodyOfARedirectItDoesntFollow() throws Exception {
+    public void givesARedirectBackUnfollowedAndUnread() throws Exception {
         try (ServerSocket server = answering("302 Found", "Location: /next\r\n", 1024 * 1024)) {
             Http.Reply reply = send(server, 16);
             assertEquals(302, reply.status);
@@ -95,7 +95,7 @@ public class HttpTest {
     @Test
     public void answersALargerFinalAnswerAsTheServers() throws Exception {
         try (ServerSocket server = answering("200 OK", "", 17)) {
-            Http.answer(Http.NETWORK, "GET", url(server), Collections.emptyMap(), false, 5_000, 16);
+            Http.answer(Http.NETWORK, "GET", url(server), Collections.emptyMap(), 5_000, 16);
             fail("Read a body past the limit");
         } catch (IllegalStateException expected) {
             // Not an IOException, which callers such as Imgur's and Tenor's take for a lost connection.
@@ -104,7 +104,7 @@ public class HttpTest {
     }
 
     private static Http.Reply send(ServerSocket server, int maxBytes) throws IOException {
-        return Http.NETWORK.send("GET", url(server), Collections.emptyMap(), null, false, 5_000, maxBytes);
+        return Http.NETWORK.send("GET", url(server), Collections.emptyMap(), null, 5_000, maxBytes);
     }
 
     /** A server that answers one request with this status, extra header lines and a body of that many bytes. */

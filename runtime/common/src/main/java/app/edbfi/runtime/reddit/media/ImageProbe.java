@@ -55,7 +55,7 @@ public final class ImageProbe implements GalleryRepair.Probe {
             headers.put("User-Agent", Http.systemUserAgent());
             headers.put("Accept", "image/*");
             // The answer to a HEAD has no body.
-            int status = transport.send("HEAD", url, headers, null, false, (int) Math.min(timeoutMs, leftMs), 0).status;
+            int status = transport.send("HEAD", url, headers, null, (int) Math.min(timeoutMs, leftMs), 0).status;
             // Only 404 says the image is gone. Anything else is a refusal, such as a rate limit or a block (403).
             if (status != 200 && status != 404) throw new IOException("HTTP " + status);
             return status == 200;

@@ -177,12 +177,13 @@ public class MoreCommentsTest {
 
     @Test
     public void goneCommentsAreLeftOutAndFailedOnesComeBackAsMore() throws Exception {
-        Pages pages = new Pages().with(comment("c1", LINK), comment("c3", LINK));
+        JSONObject nested = MoreComments.more(Arrays.asList("c0", "z"), "t1_c1");
+        Pages pages = new Pages().with(comment("c1", LINK, nested), comment("c3", LINK));
         pages.failing.add("c2");
 
         List<String> rows = rows(MoreComments.things(LINK, ids(4), pages, POOL, TIMEOUT));
 
-        assertEquals(Arrays.asList("c1 under t3_post", "c3 under t3_post", "more c2 under t3_post"), rows);
+        assertEquals(Arrays.asList("c1 under t3_post", "more z under t1_c1", "c3 under t3_post", "more c2 under t3_post"), rows);
         assertEquals(1, Collections.frequency(pages.requested, "c2"));
     }
 

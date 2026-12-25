@@ -42,8 +42,8 @@ public final class RedditVideoLookup {
 
     private static boolean isSilent(String playlist) {
         try {
-            Http.Reply reply = Http.NETWORK.send("GET", playlist, Collections.<String, String>emptyMap(), null, true,
-                    TIMEOUT_MS, MAX_PLAYLIST_BYTES);
+            Http.Reply reply = Http.NETWORK.send("GET", playlist, Collections.<String, String>emptyMap(), null, TIMEOUT_MS,
+                    MAX_PLAYLIST_BYTES);
             String text = new String(reply.body, StandardCharsets.UTF_8);
             if (!RedditVideos.isPlaylist(text)) throw new IOException("No playlist: HTTP " + reply.status);
             return !RedditVideos.hasAudio(text);

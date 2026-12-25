@@ -16,7 +16,7 @@ import org.junit.Test;
 public final class ImageProbeTest {
     private final List<Integer> waits = new ArrayList<>();
     private int status = 200;
-    private final Http.Transport network = (method, url, headers, body, followRedirects, timeoutMs, maxBytes) -> {
+    private final Http.Transport network = (method, url, headers, body, timeoutMs, maxBytes) -> {
         assertEquals("HEAD", method);
         waits.add(timeoutMs);
         return new Http.Reply(status, new byte[0], Collections.emptyMap());

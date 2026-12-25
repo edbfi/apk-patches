@@ -39,12 +39,11 @@ public final class SyncHttp implements Http.Transport {
     }
 
     @Override
-    public Http.Reply send(String method, String url, Map<String, String> headers, byte[] body, boolean followRedirects,
-            int timeoutMs, int maxBytes) throws IOException {
+    public Http.Reply send(String method, String url, Map<String, String> headers, byte[] body, int timeoutMs,
+            int maxBytes) throws IOException {
         OkHttpClient sync = client.get();
-        // As HttpURLConnection, never follows a redirect between http and https. An upload's long timeout is for sending
-        // it, not for reaching the server.
-        OkHttpClient http = sync.newBuilder().followRedirects(followRedirects).followSslRedirects(false)
+        // An upload's long timeout is for sending it, not for reaching the server.
+        OkHttpClient http = sync.newBuilder().followRedirects(false)
                 .connectTimeout(Math.min(timeoutMs, sync.connectTimeoutMillis()), TimeUnit.MILLISECONDS)
                 .readTimeout(timeoutMs, TimeUnit.MILLISECONDS).writeTimeout(timeoutMs, TimeUnit.MILLISECONDS).build();
         Request.Builder request = new Request.Builder();

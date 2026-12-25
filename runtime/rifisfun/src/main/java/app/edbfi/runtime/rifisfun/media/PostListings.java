@@ -6,7 +6,6 @@ import android.util.Log;
 import app.edbfi.behaviour.net.http.Http;
 import app.edbfi.behaviour.reddit.api.PostPage;
 import app.edbfi.behaviour.reddit.media.GalleryListing;
-import app.edbfi.runtime.reddit.api.RedditApi;
 import app.edbfi.runtime.reddit.media.ImageProbe;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
@@ -39,7 +38,7 @@ public final class PostListings {
         String post = PostPage.pagePostId(request);
         if (post == null) return body;
         try {
-            byte[] page = Http.read(body, RedditApi.MAX_BYTES);
+            byte[] page = Http.read(body, PostPage.MAX_BYTES);
             return new ByteArrayInputStream(GalleryListing.read(page, post, viewer ? new ImageProbe(Http.NETWORK, TIMEOUT_MS) : null));
         } catch (IOException error) {
             Log.w("edbfi", "Failed to read post " + post, error);

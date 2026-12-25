@@ -32,7 +32,7 @@ public final class ImgurAlbums {
      * {@code maxBytes}. Too large an answer is Imgur's, so no IOException.
      */
     public static Api over(Http.Transport transport, String clientId, int timeoutMs, int maxBytes) {
-        return path -> Http.answer(transport, "GET", API + path, headers(clientId), false, timeoutMs, maxBytes);
+        return path -> Http.answer(transport, "GET", API + path, headers(clientId), timeoutMs, maxBytes);
     }
 
     /** What Imgur's API is sent: the client ID and the system's own User-Agent, never the one the apps send Reddit. */

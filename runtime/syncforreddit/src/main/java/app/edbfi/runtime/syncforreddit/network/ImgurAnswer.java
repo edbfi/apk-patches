@@ -77,8 +77,7 @@ public final class ImgurAnswer {
         if (form == null) throw new IllegalArgumentException("Upload without a body");
         Map<String, String> headers = ImgurAlbums.headers(clientId);
         headers.put("Content-Type", request.getBodyContentType());
-        Http.Reply reply = transport.send("POST", ImgurAlbums.API + "image", headers, form, false, UPLOAD_TIMEOUT_MS,
-                MAX_REPLY_BYTES);
+        Http.Reply reply = transport.send("POST", ImgurAlbums.API + "image", headers, form, UPLOAD_TIMEOUT_MS, MAX_REPLY_BYTES);
         if (reply.status != 200) throw new IllegalStateException("Imgur answered " + reply.status + " for an upload");
         return reply.body;
     }

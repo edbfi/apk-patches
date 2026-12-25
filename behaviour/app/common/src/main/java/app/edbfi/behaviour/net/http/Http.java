@@ -63,13 +63,14 @@ public final class Http {
     /** Sends one request: {@link #NETWORK} or an app's own client on the phone, a fake in tests. */
     public interface Transport {
         /**
-         * The reply, whatever its status. A null {@code body} sends none. Each read waits {@code timeoutMs}, and connecting
-         * no longer than that. Only a 200's body is read, up to {@code maxBytes} and not at all for 0: any other reply comes
-         * back without its own, so a slow or large error page can't hold the caller. Throws IOException when there is no
-         * reply, such as for a lost connection, and {@link TooLarge} for a body over {@code maxBytes}.
+         * The reply, whatever its status: a redirect is one too, and never followed. A null {@code body} sends none. Each
+         * read waits {@code timeoutMs}, and connecting no longer than that. Only a 200's body is read, up to
+         * {@code maxBytes} and not at all for 0: any other reply comes back without its own, so a slow or large error page
+         * can't hold the caller. Throws IOException when there is no reply, such as for a lost connection, and
+         * {@link TooLarge} for a body over {@code maxBytes}.
          */
-        Reply send(String method, String url, Map<String, String> headers, byte[] body, boolean followRedirects,
-                int timeoutMs, int maxBytes) throws IOException;
+        Reply send(String method, String url, Map<String, String> headers, byte[] body, int timeoutMs, int maxBytes)
+                throws IOException;
     }
 
     /** The network, through {@link HttpURLConnection} and the system's proxy. */
@@ -77,12 +78,12 @@ public final class Http {
 
     private Http() {}
 
-    private static Reply send(String method, String url, Map<String, String> headers, byte[] body,
-            boolean followRedirects, int timeoutMs, int maxBytes) throws IOException {
+    private static Reply send(String method, String url, Map<String, String> headers, byte[] body, int timeoutMs,
+            int maxBytes) throws IOException {
         HttpURLConnection connection = (HttpURLConnection) new URL(url).openConnection();
         try {
             connection.setRequestMethod(method);
-            connection.setInstanceFollowRedirects(followRedirects);
+            connection.setInstanceFollowRedirects(false);
             connection.setConnectTimeout(timeoutMs);
             connection.setReadTimeout(timeoutMs);
             connection.setUseCaches(false);
@@ -117,9 +118,9 @@ public final class Http {
      * an IllegalStateException caused by {@link TooLarge}.
      */
     public static Reply answer(Transport transport, String method, String url, Map<String, String> headers,
-            boolean followRedirects, int timeoutMs, int maxBytes) throws IOException {
+            int timeoutMs, int maxBytes) throws IOException {
         try {
-            return transport.send(method, url, headers, null, followRedirects, timeoutMs, maxBytes);
+            return transport.send(method, url, headers, null, timeoutMs, maxBytes);
         } catch (TooLarge tooLarge) {
             throw new IllegalStateException(tooLarge.getMessage(), tooLarge);
         }

@@ -22,7 +22,7 @@ import java.util.Map;
 import okhttp3.OkHttpClient;
 import org.junit.Test;
 
-/** Against a real server: {@code Redirects} counts on a redirect coming back, so the token never follows it. */
+/** Against a real server: a redirect must come back as the reply, so that no token follows it. */
 public final class SyncHttpTest {
     private final SyncHttp http = new SyncHttp(OkHttpClient::new);
     private final List<String> asked = Collections.synchronizedList(new ArrayList<>());
@@ -52,7 +52,7 @@ public final class SyncHttpTest {
     }
 
     private Http.Reply get(ServerSocket server, Map<String, String> headers, int maxBytes) throws IOException {
-        return http.send("GET", "http://127.0.0.1:" + server.getLocalPort() + "/", headers, null, false, 5_000, maxBytes);
+        return http.send("GET", "http://127.0.0.1:" + server.getLocalPort() + "/", headers, null, 5_000, maxBytes);
     }
 
     @Test
@@ -75,14 +75,6 @@ public final class SyncHttpTest {
         }
         try (ServerSocket server = answering("404 Not Found", "", "missing")) {
             assertEquals(0, get(server, Collections.emptyMap(), 4).body.length);
-        }
-    }
-
-    @Test
-    public void followsNoRedirectBetweenHttpAndHttps() throws IOException {
-        try (ServerSocket server = answering("302 Found", "Location: https://127.0.0.1/\r\n", "")) {
-            String url = "http://127.0.0.1:" + server.getLocalPort() + "/";
-            assertEquals(302, http.send("GET", url, Collections.emptyMap(), null, true, 5_000, 16).status);
         }
     }
 
