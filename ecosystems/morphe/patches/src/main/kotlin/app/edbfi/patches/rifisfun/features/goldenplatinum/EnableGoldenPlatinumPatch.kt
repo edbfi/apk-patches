@@ -11,6 +11,7 @@ import app.edbfi.patches.shared.alwaysReturn
 import app.edbfi.patches.shared.callOf
 import app.edbfi.patches.shared.catalogPatch
 import app.edbfi.patches.shared.each
+import app.edbfi.patches.shared.editXml
 import app.edbfi.patches.shared.elements
 import app.edbfi.patches.shared.insert
 import app.edbfi.patches.shared.localRegisters
@@ -20,7 +21,6 @@ import app.edbfi.patches.shared.only
 import app.edbfi.patches.shared.registers
 import app.edbfi.patches.shared.replace
 import app.edbfi.patches.shared.smali
-import app.edbfi.patches.shared.withDocuments
 import app.morphe.patcher.methodCall
 import app.morphe.patcher.opcode
 import app.morphe.patcher.patch.PatchException
@@ -49,14 +49,9 @@ val enableGoldenPlatinumPatch =
                 strings.named("string", "pref_ads_enabled").textContent = ProTexts.ADS_TITLE
                 strings.named("string", "pref_ads_enabled_summary").textContent = ProTexts.ADS_SUMMARY
             }
-            for (name in ProScreens.SCREENS) {
-                document("res/xml/$name.xml").use { screen ->
-                    ProScreens.edit(name, DomNode(screen.documentElement)).run()
-                }
-            }
-            withDocuments(listOf("res/layout/theme_activity.xml", "res/menu/themeshop.xml")) { (themes, menu) ->
-                ProScreens.hideShop(ProScreens.SHOP_VIEWS.map { DomNode(themes.withId(it)) }, DomNode(menu.withId(ProScreens.SHOP_REFRESH))).run()
-            }
+            for (name in ProScreens.SCREENS) editXml("res/xml/$name.xml") { ProScreens.edit(name, it) }
+            document("res/layout/theme_activity.xml").use { themes -> ProScreens.SHOP_VIEWS.forEach { ProScreens.hideShopView(DomNode(themes.withId(it))) } }
+            document("res/menu/themeshop.xml").use { ProScreens.hideShopRefresh(DomNode(it.withId(ProScreens.SHOP_REFRESH))) }
         }
     }
 

@@ -6,7 +6,6 @@ import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertThrows;
 
 import app.edbfi.behaviour.xml.dom.TestXml;
-import java.util.Arrays;
 import org.junit.Test;
 
 public class ProScreensTest {
@@ -49,10 +48,11 @@ public class ProScreensTest {
     public void hidesTheThemeListAndItsRefresh() throws Exception {
         TestXml list = new TestXml("<View xmlns:android='a'/>");
         TestXml refresh = new TestXml("<item xmlns:android='a'/>");
-        ProScreens.hideShop(Arrays.asList(list.root()), refresh.root()).run();
+        ProScreens.hideShopView(list.root());
+        ProScreens.hideShopRefresh(refresh.root());
         assertEquals("gone", list.root().get("android:visibility"));
         assertEquals("false", refresh.root().get("android:visible"));
-        assertThrows(IllegalStateException.class, () -> ProScreens.hideShop(Arrays.asList(list.root()), refresh.root()));
+        assertThrows(IllegalStateException.class, () -> ProScreens.hideShopView(list.root()));
     }
 
     @Test
@@ -64,9 +64,7 @@ public class ProScreensTest {
 
     private static void assertEdits(String name, String before, String after) throws Exception {
         TestXml screen = new TestXml(before);
-        Runnable edit = ProScreens.edit(name, screen.root());
-        assertEquals("" + new TestXml(before), "" + screen);
-        edit.run();
+        ProScreens.edit(name, screen.root());
         assertEquals("" + new TestXml(after), "" + screen);
     }
 }

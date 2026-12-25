@@ -1,21 +1,17 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 package app.edbfi.patches.shared
 
+import app.edbfi.behaviour.xml.dom.DomNode
+import app.edbfi.behaviour.xml.nodes.XmlNode
 import app.morphe.patcher.patch.document
 import org.w3c.dom.Document
 import org.w3c.dom.Element
 
-/** Runs [use] on the app's XML files at [paths], in that order, and closes every one opened, whatever fails. */
-internal fun withDocuments(
-    paths: List<String>,
-    use: (List<Document>) -> Unit,
-) {
-    fun open(opened: List<Document>) {
-        val path = paths.getOrNull(opened.size) ?: return use(opened)
-        document(path).use { open(opened + it) }
-    }
-    open(emptyList())
-}
+/** Runs [edit] on the root of the app's XML file at [path]. */
+internal fun editXml(
+    path: String,
+    edit: (XmlNode) -> Unit,
+) = document(path).use { edit(DomNode(it.documentElement)) }
 
 /** Every element with this tag, `*` for all, in document order. */
 internal fun Document.elements(tag: String): List<Element> = getElementsByTagName(tag).let { list -> (0 until list.length).map { list.item(it) as Element } }

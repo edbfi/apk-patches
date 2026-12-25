@@ -7,12 +7,12 @@ import app.edbfi.behaviour.syncforreddit.ultra.PurchaseSite
 import app.edbfi.behaviour.syncforreddit.ultra.RemoteFlag
 import app.edbfi.behaviour.syncforreddit.ultra.TranslationCredit
 import app.edbfi.behaviour.syncforreddit.ultra.UltraScreens
-import app.edbfi.behaviour.xml.dom.DomNode
 import app.edbfi.patches.shared.alwaysReturn
 import app.edbfi.patches.shared.callOf
 import app.edbfi.patches.shared.catalogPatch
 import app.edbfi.patches.shared.checkNoBranchTo
 import app.edbfi.patches.shared.each
+import app.edbfi.patches.shared.editXml
 import app.edbfi.patches.shared.insert
 import app.edbfi.patches.shared.insertOnEveryPath
 import app.edbfi.patches.shared.mutable
@@ -22,7 +22,6 @@ import app.edbfi.patches.shared.replace
 import app.edbfi.patches.shared.returnUnless
 import app.edbfi.patches.shared.rewriteStrings
 import app.edbfi.patches.shared.smali
-import app.edbfi.patches.shared.withDocuments
 import app.edbfi.patches.syncforreddit.Catalog
 import app.edbfi.patches.syncforreddit.EXTENSION
 import app.edbfi.patches.syncforreddit.SYNC_FOR_REDDIT
@@ -79,10 +78,7 @@ val enableUltraPatch =
             addToImageClient("WebsitePreviews")
             askForWebsitePreviews(UltraMembers.LOAD_SETTINGS.mutable())
 
-            withDocuments(listOf(UltraScreens.BACKUP, UltraScreens.ULTRA, UltraScreens.SETTINGS).map { "res/xml/$it.xml" }) { screens ->
-                val (backup, ultra, settings) = screens.map { DomNode(it.documentElement) }
-                UltraScreens.edit(backup, ultra, settings).run()
-            }
+            for (name in UltraScreens.SCREENS) editXml("res/xml/$name.xml") { UltraScreens.edit(name, it) }
         }
     }
 

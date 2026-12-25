@@ -6,8 +6,6 @@ import static org.junit.Assert.assertThrows;
 
 import app.edbfi.behaviour.xml.dom.TestXml;
 import app.edbfi.behaviour.xml.nodes.XmlNode;
-import java.util.LinkedHashMap;
-import java.util.Map;
 import org.junit.Test;
 
 public class TypedTextTest {
@@ -16,17 +14,13 @@ public class TypedTextTest {
 
     @Test
     public void turnsTheScrollViewsPaddingIntoAMargin() throws Exception {
-        TestXml first = new TestXml(LAYOUT);
-        TestXml second = new TestXml(LAYOUT);
-        Runnable edit = TypedText.edit(layouts(first, second));
-        assertEquals("" + new TestXml(LAYOUT) + new TestXml(LAYOUT), "" + first + second);
-        edit.run();
-        String margin = LAYOUT.replace("ScrollView android:padding", "ScrollView android:layout_margin");
-        assertEquals("" + new TestXml(margin) + new TestXml(margin), "" + first + second);
+        TestXml layout = new TestXml(LAYOUT);
+        TypedText.edit("layout", layout.root());
+        assertEquals("" + new TestXml(LAYOUT.replace("ScrollView android:padding", "ScrollView android:layout_margin")), "" + layout);
     }
 
     @Test
-    public void refusesAnotherLayoutBeforeChangingAny() throws Exception {
+    public void refusesAnotherLayout() throws Exception {
         String scroll = "<ScrollView android:padding='@dimen/space'>";
         for (String changed : new String[] {
             LAYOUT.replace("ScrollView", "ListView"),
@@ -38,17 +32,8 @@ public class TypedTextTest {
             LAYOUT.replace("FrameLayout", "ViewGroup"),
             "<ScrollView xmlns:android='a' android:padding='1dp'/>",
         }) {
-            TestXml good = new TestXml(LAYOUT);
-            Map<String, XmlNode> layouts = layouts(good, new TestXml(changed));
-            assertThrows(changed, IllegalStateException.class, () -> TypedText.edit(layouts));
-            assertEquals("" + new TestXml(LAYOUT), "" + good);
+            XmlNode root = new TestXml(changed).root();
+            assertThrows(changed, IllegalStateException.class, () -> TypedText.edit("layout", root));
         }
-    }
-
-    private static Map<String, XmlNode> layouts(TestXml first, TestXml second) {
-        Map<String, XmlNode> layouts = new LinkedHashMap<>();
-        layouts.put("first", first.root());
-        layouts.put("second", second.root());
-        return layouts;
     }
 }

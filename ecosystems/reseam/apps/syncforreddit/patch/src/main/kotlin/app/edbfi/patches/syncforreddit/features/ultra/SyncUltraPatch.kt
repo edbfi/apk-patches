@@ -30,16 +30,7 @@ val syncUltra = patch(SyncPatchStrings.ultra) {
     dependsOn(imageClient)
 
     execute {
-        listOf(UltraScreens.BACKUP, UltraScreens.ULTRA, UltraScreens.SETTINGS).forEach { layout ->
-            check(resources.paths("xml", layout).size == 1) { "Expected one $layout layout" }
-        }
-        resources.xml("xml", UltraScreens.BACKUP).use { backup ->
-            resources.xml("xml", UltraScreens.ULTRA).use { ultra ->
-                resources.xml("xml", UltraScreens.SETTINGS).use { settings ->
-                    UltraScreens.edit(backup.rootNode(), ultra.rootNode(), settings.rootNode()).run()
-                }
-            }
-        }
+        UltraScreens.SCREENS.forEach { name -> resources.editXml("xml", name) { UltraScreens.edit(name, rootNode()) } }
         removeCloudBackupShortcut()
         // The cloud rows are gone: the setup, which looks them up after the local backup's, stops before.
         val backupSetup = UltraMembers.SET_UP_BACKUP.target()

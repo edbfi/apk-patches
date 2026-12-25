@@ -40,26 +40,26 @@ public final class ProScreens {
     private static final String ROW = "Preference";
     private static final String SWITCH = "com.andrewshu.android.reddit.settings.CheckIfEnabledCheckBoxPreference";
 
-    /** Checks one of the {@link #SCREENS}, given by its name and root, and returns the edit that changes it. */
-    public static Runnable edit(String screen, XmlNode root) {
+    /** Changes one of the {@link #SCREENS}, given by its name and root. */
+    public static void edit(String screen, XmlNode root) {
         if (screen.equals(GENERAL)) {
             XmlNode moderator = only(root, "MODERATOR_ENABLED", SWITCH);
             check(ADS.equals(moderator.get(DEPENDENCY)), "MODERATOR_ENABLED depends on " + moderator.get(DEPENDENCY) + ", not " + ADS);
-            return () -> moderator.removeAttribute(DEPENDENCY);
+            moderator.removeAttribute(DEPENDENCY);
+        } else {
+            for (XmlNode row : retiredRows(screen, root)) row.remove();
         }
-        List<XmlNode> rows = retiredRows(screen, root);
-        return () -> {
-            for (XmlNode row : rows) row.remove();
-        };
     }
 
-    /** Checks the {@link #SHOP_VIEWS} and {@link #SHOP_REFRESH}, and returns the edit that hides them. */
-    public static Runnable hideShop(List<XmlNode> views, XmlNode refresh) {
-        for (XmlNode view : views) check(view.get(VISIBILITY) == null, "The theme list already sets its visibility");
-        return () -> {
-            for (XmlNode view : views) view.set(VISIBILITY, "gone");
-            refresh.setBoolean("android:visible", false);
-        };
+    /** Hides one of the {@link #SHOP_VIEWS}. */
+    public static void hideShopView(XmlNode view) {
+        check(view.get(VISIBILITY) == null, "The theme list already sets its visibility");
+        view.set(VISIBILITY, "gone");
+    }
+
+    /** Hides {@link #SHOP_REFRESH}. */
+    public static void hideShopRefresh(XmlNode item) {
+        item.setBoolean("android:visible", false);
     }
 
     private static List<XmlNode> retiredRows(String screen, XmlNode root) {

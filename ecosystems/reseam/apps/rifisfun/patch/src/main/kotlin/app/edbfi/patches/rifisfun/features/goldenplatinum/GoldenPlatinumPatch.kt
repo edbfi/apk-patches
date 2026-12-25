@@ -77,14 +77,9 @@ private fun PatchRuntime.editSettings() {
     (requiresAds + listOf("pref_ads_enabled" to ProTexts.ADS_TITLE, "pref_ads_enabled_summary" to ProTexts.ADS_SUMMARY)).forEach { (name, text) ->
         check(resources.setString(name, text)) { "No string $name" }
     }
-    ProScreens.SCREENS.forEach { name ->
-        resources.xml("xml", name).use { ProScreens.edit(name, it.rootNode()).run() }
-    }
-    resources.xml("layout", "theme_activity").use { themes ->
-        resources.xml("menu", "themeshop").use { menu ->
-            ProScreens.hideShop(ProScreens.SHOP_VIEWS.map { themes.withId(viewId(it)).node() }, menu.withId(viewId(ProScreens.SHOP_REFRESH)).node()).run()
-        }
-    }
+    ProScreens.SCREENS.forEach { name -> resources.editXml("xml", name) { ProScreens.edit(name, rootNode()) } }
+    resources.editXml("layout", "theme_activity") { ProScreens.SHOP_VIEWS.forEach { ProScreens.hideShopView(withId(viewId(it)).node()) } }
+    resources.editXml("menu", "themeshop") { ProScreens.hideShopRefresh(withId(viewId(ProScreens.SHOP_REFRESH)).node()) }
 }
 
 private fun PatchRuntime.viewId(name: String) = checkNotNull(resources.id("id", name)) { "No id $name" }

@@ -48,7 +48,7 @@ internal fun MutableMethod.rewriteStrings(
     rewriteStrings(transform)
 }
 
-// These name what Reseam's alwaysReturn does. The original body stays behind the early return.
+// Named as Reseam's alwaysReturn. That replaces the body; here the original stays behind the early return.
 
 /** Makes a void method return at once. */
 internal fun MutableMethod.alwaysReturn() {

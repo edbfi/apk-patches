@@ -3,12 +3,12 @@ package app.edbfi.patches.rifisfun.ads.disableads
 
 import app.edbfi.behaviour.rifisfun.ads.AdSdks
 import app.edbfi.behaviour.rifisfun.app.RifMembers
-import app.edbfi.behaviour.xml.dom.DomNode
 import app.edbfi.patches.rifisfun.Catalog
 import app.edbfi.patches.rifisfun.RIF_IS_FUN
 import app.edbfi.patches.shared.alwaysReturn
 import app.edbfi.patches.shared.catalogPatch
 import app.edbfi.patches.shared.disableProvider
+import app.edbfi.patches.shared.editXml
 import app.edbfi.patches.shared.insert
 import app.edbfi.patches.shared.mutable
 import app.edbfi.patches.shared.provider
@@ -27,7 +27,7 @@ val disableAdsPatch =
             // Revoking consent would start the SDK too, and then do nothing: the setting goes, and with it the result in
             // Settings Search, which reads the same screen.
             RifMembers.INIT_ADS_SDK.mutable().alwaysReturn()
-            document("res/xml/${AdSdks.PRIVACY_SCREEN}.xml").use { AdSdks.removeConsentRow(DomNode(it.documentElement)) }
+            editXml("res/xml/${AdSdks.PRIVACY_SCREEN}.xml", AdSdks::removeConsentRow)
             // No feed or album ad helper, and so no consent form, ad loader or SDK, and albums keep their own adapter. The
             // app goes on without a helper it couldn't make.
             RifMembers.AD_HELPERS.mutable().alwaysReturn()
