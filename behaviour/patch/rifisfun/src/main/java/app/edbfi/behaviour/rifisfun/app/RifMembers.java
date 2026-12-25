@@ -155,13 +155,14 @@ public final class RifMembers {
     public static final AppMethod TAKES_APP_TOKEN = AppMethod.holding(OAUTH + "->p(" + URI + ")Z", "oauth.reddit.com", "/api/v1/");
 
     /**
-     * Hands out the cached app-only token, or gets a new one once it expires: it reads the token, then its expiry, and
-     * compares that with the time.
+     * Load and save the app-only token and its expiry, each under a key of {@code AppTokenKeys}, its method's only literal.
+     * Nothing else in rif holds the keys. rif gets a new token when there is none or it has expired.
      */
-    public static final AppMethod APP_TOKEN = AppMethod.beside(OAUTH + "->k()" + STRING, "client_id", "redirect_uri");
-
-    /** Runs before any request does. */
-    public static final AppMethod APP_START = AppMethod.kept(RIF + "RedditIsFunApplication;->onCreate()V");
+    public static final List<AppMethod> STORED_APP_TOKEN = Collections.unmodifiableList(Arrays.asList(
+            AppMethod.holding("Lk4/v;->z2(Landroid/content/SharedPreferences;)V", AppTokenKeys.TOKEN),
+            AppMethod.holding("Lk4/v;->A2(Landroid/content/SharedPreferences;)V", AppTokenKeys.EXPIRY),
+            AppMethod.holding("Lk4/v;->z4(Landroid/content/SharedPreferences$Editor;)V", AppTokenKeys.TOKEN),
+            AppMethod.holding("Lk4/v;->B4(Landroid/content/SharedPreferences$Editor;)V", AppTokenKeys.EXPIRY)));
 
     // Enable golden platinum.
 
