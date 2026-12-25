@@ -102,7 +102,7 @@ Changes under `runtime/` or `facades/` run the checks of what uses them, in both
   Its failed images stay missing, and appear when it is opened again without the 403 (in rif, from another post:
   the open post page keeps its gallery).
 - `previews` (`RecentFailures`): `ImgurAlbums` in both apps, and **Website previews** and the Tenor check in Sync.
-- `rifisfun/api`: `OAuthRedirect` for `AppTokenNote`, `MoreComments` for `CommentRequest` in rif.
+- `rifisfun/api` (`CommentRequest`): `MoreComments` in rif.
 - `rifisfun/imgur` (`ImgurLoader`): `ImgurAlbums` in rif.
 - `rifisfun/links` (`ShareLinkOpener`): `ShareLinks` in rif.
 - `rifisfun/media`: `PostPage` and `GalleryRepair` for `PostListings`, `MediaLinks` for `RedditVideoLookup` in rif.
@@ -138,10 +138,11 @@ the `GalleryRepair`, `MoreComments`, Redgifs, Imgur and Tenor ones.
 
 Load the front page logged out on a fresh install.
 
-### `OAuthRedirect` or `AppTokenNote` · both apps · proxy
+### `OAuthRedirect`, `AppTokenKeys` or `LoginUrls` · both apps · proxy
 
 - Fresh install. Front page loads with one POST to `www.reddit.com/api/v1/access_token`.
-  Basic uses the configured client ID. User-Agent matches the option. Updating rif with another ID fetches a new token.
+  Basic uses the configured client ID. User-Agent matches the option. A restart within the hour fetches none, and
+  updating with an ID not used before does.
 - Open Login without typing. Verify the authorize host, `client_id` and `redirect_uri`. Navigate the WebView
   to the redirect URI. Forged state with `error=` and malformed replies each leave Login open silently.
   Forged state with `code=` shows the app's login error.
