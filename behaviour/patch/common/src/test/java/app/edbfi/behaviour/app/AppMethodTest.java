@@ -6,7 +6,6 @@ import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 
 import java.util.Arrays;
-import java.util.Collection;
 import java.util.List;
 import org.junit.Test;
 
@@ -21,13 +20,8 @@ public class AppMethodTest {
             }
 
             @Override
-            public Collection<String> literals() {
-                return literals;
-            }
-
-            @Override
-            public Collection<String> classLiterals() {
-                return classLiterals;
+            public Iterable<String> literals(boolean inClass) {
+                return inClass ? classLiterals : literals;
             }
         };
     }
