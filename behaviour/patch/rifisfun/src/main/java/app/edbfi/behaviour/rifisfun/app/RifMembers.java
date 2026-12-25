@@ -271,7 +271,8 @@ public final class RifMembers {
     /**
      * The parser of rif's lookup of a v.redd.it video, a task of the request engine like that of a {@code /link/…/video/…}
      * link ({@link #PARSE_VIDEO}). A player whose video isn't in rif's cache starts one, on a pool of four threads. Its
-     * result goes to the cache and the player, or nowhere once the player is gone.
+     * result goes to the cache and the player, or nowhere once the player is gone. Its {@link #TASK_URI} is no longer the
+     * link, but {@code https://www.reddit.com/video/<id>/.json}, which still names the video.
      */
     public static final AppMethod PARSE_HOSTED_VIDEO =
             AppMethod.beside("Lj2/e;->e0(" + INPUT_STREAM + ")" + REDDIT_VIDEO, "Bad Reddit video ID for Uri %s");

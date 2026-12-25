@@ -26,6 +26,9 @@ public class RedditVideosTest {
             "http://v.redd.it/38pfkygj7t8i1/",
             "https://v.redd.it/38pfkygj7t8i1/DASHPlaylist.mpd?a=1",
             "https://www.reddit.com/video/38pfkygj7t8i1",
+            // What rif's lookup makes of a v.redd.it link and of the one above.
+            "https://www.reddit.com/video/38pfkygj7t8i1/.json?limit=1",
+            "https://api.reddit.com/video/38pfkygj7t8i1/.json?limit=1",
             "https://reddit.com/link/19ufld69v60sl/video/38pfkygj7t8i1/player",
             "https://old.reddit.com/link/1ypsg3x/video/38pfkygj7t8i1",
         };

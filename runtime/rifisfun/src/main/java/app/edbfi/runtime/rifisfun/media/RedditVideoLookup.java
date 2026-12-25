@@ -16,7 +16,7 @@ import java.util.Collections;
  */
 public final class RedditVideoLookup {
     private static final String TAG = "edbfi";
-    // The player waits for the playlist.
+    // To connect, and for each read: the player waits for the playlist.
     private static final int TIMEOUT_MS = 4_000;
     // DASH playlists of Reddit videos are a few KB.
     private static final int MAX_PLAYLIST_BYTES = 256 * 1024;
