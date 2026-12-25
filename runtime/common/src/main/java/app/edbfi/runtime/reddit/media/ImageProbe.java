@@ -15,7 +15,8 @@ import java.util.Map;
  *
  * <p>Each lookup waits no longer than what is left of {@link #LOOKUP_MS} since the first, to connect and for each read,
  * and fails unsent with nothing left. {@link GalleryRepair} sends none after a failed one: a gallery of lost images on a
- * slow connection still opens, without them.
+ * slow connection still opens, without them. Nothing is kept for the next repair, which starts over: with at most 20
+ * images in a gallery, only lookups of about a second each run out of time.
  */
 public final class ImageProbe implements GalleryRepair.Probe {
     /** A gallery's time for its lookups, which run one after another, from the first one. */

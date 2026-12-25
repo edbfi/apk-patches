@@ -63,8 +63,8 @@ public final class Http {
     /** Sends one request: {@link #NETWORK} or an app's own client on the phone, a fake in tests. */
     public interface Transport {
         /**
-         * The reply, whatever its status. A null {@code body} sends none, and {@code timeoutMs} applies to the connection
-         * and to each read. Only a 200's body is read, up to {@code maxBytes} and not at all for 0: any other reply comes
+         * The reply, whatever its status. A null {@code body} sends none. Each read waits {@code timeoutMs}, and connecting
+         * no longer than that. Only a 200's body is read, up to {@code maxBytes} and not at all for 0: any other reply comes
          * back without its own, so a slow or large error page can't hold the caller. Throws IOException when there is no
          * reply, such as for a lost connection, and {@link TooLarge} for a body over {@code maxBytes}.
          */
