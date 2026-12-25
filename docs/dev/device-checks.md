@@ -43,7 +43,8 @@ Logs show the player page loading with the app's origin. No error 0 toast.
   and turn on new post notifications. Turn off **Ads & pro features**. Update with **Enable golden platinum**,
   then test a fresh install.
 - No Synccit, new post notifications or Upgrade to Pro rows, menus, drawer badges or search results.
-  Other settings remain searchable. Settings → History and Notifications open, also after a rotation.
+  Other settings remain searchable. Settings → History, Notifications and About open,
+  also after a rotation.
 - With **Show ads** off, try Cards, native albums, tablet layout, moderator tools and themes.
   Toggle **Show ads**. Only feed, banner and album ads change. Apply **Disable ads** too. Ads stay hidden either way.
 - No requests to `api.synccit.com`, `rifnotifier.talklittle.com` or `redditthemes.com`.

@@ -33,7 +33,7 @@ val fixImgurPatch =
             // A post that links an album and got no thumbnail from Reddit takes the album's cover.
             SyncMembers.POST_THUMBNAIL.mutable()
                 .returnIf(0, locals = 1, "invoke-static/range { p0 .. p0 }, ${IMGUR["postThumbnail"]}")
-            fillStandIn(IMGUR["clientId"], ImgurOptions.clientId(clientId!!))
+            fillStandIn(IMGUR.method("clientId"), ImgurOptions.clientId(clientId!!))
             answerRequests("Imgur")
             addToImageClient("Imgur")
         }

@@ -2,8 +2,8 @@
 package app.edbfi.runtime.syncforreddit.settingssearch;
 
 /**
- * With Ultra on, Settings Search lists every row of Sync Ultra's screen. These never show, but its setup looks them up:
- * the Manage and signup cards, and Restore removed comments.
+ * With Ultra on, Settings Search lists every row of Sync Ultra's screen. Without a purchase these never show, but the
+ * screen's setup looks them up: the Manage and signup cards, and Restore removed comments.
  */
 public final class RetiredRows {
     private static final String[] RETIRED = {"ultra_manage_preference", "ultra_signup_preference", "ultra_removed"};
@@ -20,7 +20,7 @@ public final class RetiredRows {
         return shown && !isRetired(key) ? key : UNLISTED;
     }
 
-    /** Whether the row with this key never shows. */
+    /** Whether the row with this key is one of them. */
     static boolean isRetired(String key) {
         for (String retired : RETIRED) {
             if (retired.equals(key)) return true;

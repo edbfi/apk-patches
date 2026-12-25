@@ -44,7 +44,7 @@ val fixImgurPatch =
                     """,
                 )
             }
-            fillStandIn(IMGUR["clientId"], ImgurOptions.clientId(clientId!!))
+            fillStandIn(IMGUR.method("clientId"), ImgurOptions.clientId(clientId!!))
         }
     }
 

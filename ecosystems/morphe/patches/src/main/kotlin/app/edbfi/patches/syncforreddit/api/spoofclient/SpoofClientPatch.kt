@@ -57,7 +57,7 @@ val spoofClientPatch =
                 locals = 1,
             )
             // It stays on the page when a navigation can't be this login's answer.
-            fillStandIn(SPOOF["isLoginState"], SyncMembers.IS_LOGIN_STATE)
+            fillStandIn(SPOOF.method("isLoginState"), SyncMembers.IS_LOGIN_STATE)
             SyncMembers.LOGIN_CALLBACK.mutable().returnIf(
                 0,
                 locals = 1,

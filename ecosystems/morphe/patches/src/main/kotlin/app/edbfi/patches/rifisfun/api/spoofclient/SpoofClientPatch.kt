@@ -87,7 +87,7 @@ val spoofClientPatch =
             // The note of which client the token was issued to is kept in the app's preferences.
             RifMembers.APP_START.mutable().insert(0, "invoke-static/range { p0 .. p0 }, ${SPOOF["init"]}")
             RifMembers.APP_TOKEN.mutable().keepAppTokenOfThisClient()
-            fillStandIn(SPOOF["clientId"], id)
+            fillStandIn(SPOOF.method("clientId"), id)
 
             // Reddit blocks the login page when the WebView identifies itself as the API client.
             val settings = RifMembers.LOGIN_SETTINGS.mutable()
@@ -125,7 +125,7 @@ private fun MutableMethod.checkCallback(redirect: String) {
     val (url, prefix) = registers(check)
     replace(check, "invoke-static { v$url, v$prefix }, ${SPOOF["matchesEndpoint"]}")
     fillStandIn(
-        SPOOF["isLoginState"],
+        SPOOF.method("isLoginState"),
         locals = 1,
         """
             invoke-static { }, ${RifMembers.LOGIN_SESSION.smali()}

@@ -12,7 +12,7 @@ internal val volleyPatch =
     patch {
         dependsOn(extensionPatch)
 
-        execute { fillStandIn(facade("Volley")["client"], SyncMembers.API_CLIENT) }
+        execute { fillStandIn(facade("Volley").method("client"), SyncMembers.API_CLIENT) }
     }
 
 /**

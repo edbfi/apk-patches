@@ -111,13 +111,15 @@ private fun MutableMethod.returnOn(
     insert(index, "$code\n$read\n$stay v0, :original\n$leave", locals)
 }
 
+private val LAST_PARAMETER = Regex("""\[*(L[^;]+;|[A-Z])(?=\))""")
+
 private fun passing(
     call: String,
     arguments: String,
     register: String,
 ): String {
-    val type = call.substringAfterLast(')')
-    if (!call.substringBeforeLast(')').endsWith(type)) throw PatchException("$call doesn't return the type it takes last")
+    val last = LAST_PARAMETER.find(call)?.value
+    if (last != call.substringAfterLast(')')) throw PatchException("$call doesn't return the type it takes last")
     return "invoke-static${if (".." in arguments) "/range" else ""} { $arguments }, $call\n${moveResult(call, register)}"
 }
 
@@ -171,7 +173,8 @@ internal fun MutableMethod.replace(
  * Assembles [code], which can jump to [labels], for this method, or throws. Every register must fit the instruction that
  * names it, where Morphe would quietly copy it to another, and be one the method has, which smali doesn't check (nor
  * does this check the second register of a long or double the code only reads). Every extension method called must be
- * there, public and static, with the signature the code names, and get as many registers as that takes.
+ * there, public and static, and get as many registers as its parameters take. What the registers hold isn't checked: Reseam's
+ * patches check that for the same methods.
  */
 private fun MutableMethod.assemble(
     code: String,

@@ -89,6 +89,6 @@ val fixMoreCommentsPatch =
                 """,
                 locals = 2,
             )
-            fillStandIn(MORE_COMMENTS["isLoadCanceled"], RifMembers.LOAD_CANCELED)
+            fillStandIn(MORE_COMMENTS.method("isLoadCanceled"), RifMembers.LOAD_CANCELED)
         }
     }

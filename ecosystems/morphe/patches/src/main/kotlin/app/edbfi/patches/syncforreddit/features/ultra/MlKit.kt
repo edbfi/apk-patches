@@ -30,7 +30,7 @@ private const val DRAWABLE = "Landroid/graphics/drawable/Drawable;"
 /** Fixes what the `MlKit` facade names, where Translate and Extract text fail without Google Play services, or late. */
 internal fun fixMlKit() {
     UltraMembers.ML_KIT_CALLS.forEach { it.find() }
-    fillStandIn(ML_KIT["isLive"], UltraMembers.IS_LIVE)
+    fillStandIn(ML_KIT.method("isLive"), UltraMembers.IS_LIVE)
     for (format in UltraMembers.TRANSLATION_FORMATS) {
         format.mutable().rewriteStrings(1, "translation badges") { if (it == TranslationCredit.LINK) TranslationCredit.TEXT else null }
     }
@@ -138,7 +138,7 @@ private fun fixExtractText() {
     val view = UltraMembers.GET_VIEW.smali()
     val close = UltraMembers.CLOSE_ACCESSOR.smali()
     fillStandIn(
-        ML_KIT["closeSheet"],
+        ML_KIT.method("closeSheet"),
         locals = 0,
         """
             check-cast p0, ${UltraMembers.DISMISS.owner}

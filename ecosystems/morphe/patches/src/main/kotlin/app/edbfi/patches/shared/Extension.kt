@@ -40,26 +40,27 @@ internal fun Iterable<Method>.named(
     ?: throw PatchException("The extension has no ${flags.joinToString(" ")} $reference")
 
 /**
- * Fills a stand-in, the extension's static `native` method that smali names [reference], through which it calls the app:
- * the method becomes [code], with [locals] registers before its parameters.
+ * Fills [standIn], a static `native` method of the extension through which it calls the app: the method becomes [code],
+ * with [locals] registers before its parameters.
  */
 internal fun fillStandIn(
-    reference: String,
+    standIn: Method,
     locals: Int,
     code: String,
-) = filled(reference, locals, code).putInClass()
+) = filled(standIn, locals, code).putInClass()
 
 /** Fills a stand-in with a call of the app's [method] and its own parameters, the first the object it is called on, if any. */
 internal fun fillStandIn(
-    reference: String,
+    standIn: Method,
     method: AppMethod,
 ) {
     val target = method.find()
     if ((target.parameterTypes + target.returnType).any { it.toString() in listOf("J", "D") }) throw PatchException("$method takes or returns a long or double")
-    if (!reference.endsWith(")V") && !reference.endsWith(")${target.returnType}")) throw PatchException("$reference doesn't return what $method does")
+    val returns = standIn.returnType != "V"
+    if (returns && standIn.returnType != target.returnType) throw PatchException("${standIn.smali()} doesn't return what $method does")
     val static = AccessFlags.STATIC.isSet(target.accessFlags)
     val takes = (if (static) "" else "Ljava/lang/Object;") + target.parameterList
-    if ("($takes)" !in reference) throw PatchException("$reference doesn't take what $method does")
+    if (standIn.parameterList != takes) throw PatchException("${standIn.smali()} doesn't take what $method does")
     val kind = when {
         static -> "static"
         AccessFlags.INTERFACE.isSet(classDefByOrNull(target.definingClass)!!.accessFlags) -> "interface"
@@ -70,27 +71,27 @@ internal fun fillStandIn(
     val call = "invoke-$kind { ${(0 until count).joinToString { "p$it" }} }, ${target.smali()}"
     // The result can take a parameter's register, if there is one.
     val result = if (count == 0) "v0" else "p0"
-    val leave = if (reference.endsWith(")V")) "return-void" else "${moveResult(target.smali(), result)}\n${returnResult(target.returnType, result)}"
-    fillStandIn(reference, if (count == 0) 1 else 0, "$cast$call\n$leave")
+    val leave = if (returns) "${moveResult(target.smali(), result)}\n${returnResult(target.returnType, result)}" else "return-void"
+    fillStandIn(standIn, if (count == 0) 1 else 0, "$cast$call\n$leave")
 }
 
 /** Fills a stand-in that returns an option's [value], which goes in as a literal, not as smali source. */
 internal fun fillStandIn(
-    reference: String,
+    standIn: Method,
     value: String,
 ) {
-    if (!reference.endsWith("()Ljava/lang/String;")) throw PatchException("$reference doesn't return an option")
-    val filled = filled(reference, locals = 1, "const-string v0, \"\"\nreturn-object v0")
+    if (standIn.prototype != "()Ljava/lang/String;") throw PatchException("${standIn.smali()} doesn't return an option")
+    val filled = filled(standIn, locals = 1, "const-string v0, \"\"\nreturn-object v0")
     filled.rewriteStrings { value }
     filled.putInClass()
 }
 
 private fun filled(
-    reference: String,
+    standIn: Method,
     locals: Int,
     code: String,
 ): MutableMethod {
-    val standIn = extensionMethod(reference, AccessFlags.STATIC, AccessFlags.NATIVE)
+    if (!AccessFlags.STATIC.isSet(standIn.accessFlags) || !AccessFlags.NATIVE.isSet(standIn.accessFlags)) throw PatchException("${standIn.smali()} is no stand-in")
     val flags = standIn.accessFlags and AccessFlags.NATIVE.value.inv()
     val method = newMethod(standIn.definingClass, standIn.name, standIn.parameterTypes.map { it.toString() }, standIn.returnType, flags, locals, code)
     method.instructions.mapNotNull { it.getReference<MethodReference>() }.forEach(::checkPublic)

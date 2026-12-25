@@ -29,7 +29,7 @@ val hideGfycatPreviewsPatch =
 
         execute {
             // The app's own rule for a Gfycat link is what sends one to Gfycat's dead hosts, so it is the patch's rule.
-            fillStandIn(GFYCAT["isGfycat"], SyncMembers.IS_GFYCAT)
+            fillStandIn(GFYCAT.method("isGfycat"), SyncMembers.IS_GFYCAT)
             hideCommentPreview()
             // Parses a Gfycat link post as a plain link (3), as the app parses any other link: with Reddit's own preview it
             // gets type 9 and shows that, without one it shows the link. As a video (4) it would show a dead poster or the

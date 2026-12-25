@@ -22,7 +22,7 @@ val fixSLinksPatch =
 
         execute {
             // The extension opens the resolved link from the current screen as Sync does.
-            fillStandIn(SHARE_LINKS["openResolved"], SyncMembers.OPEN_LINK)
+            fillStandIn(SHARE_LINKS.method("openResolved"), SyncMembers.OPEN_LINK)
             // The redirect is resolved with the User-Agent the app sends to Reddit, Spoof client's if applied.
             // The context is p0 and the URL p3; both may be above v15, which only move-object/from16 reaches.
             SyncMembers.ROUTE_LINK.mutable().returnIf(

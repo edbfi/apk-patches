@@ -33,10 +33,10 @@ internal fun skipRowsInSearch() {
     for (read in reads) {
         method.replace(read, "invoke-static { v${method.registers(read).first()} }, ${SETTINGS_SEARCH["key"]}")
     }
-    fillStandIn(SETTINGS_SEARCH["rowKey"], UltraMembers.GET_KEY)
+    fillStandIn(SETTINGS_SEARCH.method("rowKey"), UltraMembers.GET_KEY)
     val isVisible = UltraMembers.IS_VISIBLE.smali()
     fillStandIn(
-        SETTINGS_SEARCH["isShown"],
+        SETTINGS_SEARCH.method("isShown"),
         locals = 1,
         """
             check-cast p0, ${UltraMembers.IS_VISIBLE.owner}

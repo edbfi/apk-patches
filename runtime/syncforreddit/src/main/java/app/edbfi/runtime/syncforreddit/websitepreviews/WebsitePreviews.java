@@ -22,8 +22,8 @@ import okhttp3.Response;
 import okhttp3.ResponseBody;
 
 /**
- * Website previews, a Sync Ultra feature. Runs in Sync's image client, after its own interceptor and Fix Tenor
- * previews'. Sync loads the image a linked page names for previews from its developer's image server
+ * Website previews, a Sync Ultra feature. Runs in Sync's image client, after its own interceptor and before {@link
+ * ImageServer}, and leaves the links of Fix Tenor previews and Fix Imgur alone, wherever their parts sit. Sync loads the image a linked page names for previews from its developer's image server
  * ({@link ImageServer#PREFIX}), which refuses it (401). The phone reads it from the page itself ({@link OpenGraph}),
  * through the rest of the image client, so Sync's DNS (DNS over HTTPS when that setting is on) and Glide's cache apply.
  * Other image server links go on to {@link ImageServer}, which fails them.

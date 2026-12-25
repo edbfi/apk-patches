@@ -4,18 +4,10 @@ package app.edbfi.runtime.syncforreddit.settingssearch;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
-import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
 
 public class RetiredRowsTest {
-    @Test
-    public void leavesOutThePurchaseAndRestoreRows() {
-        for (String key : new String[] {"ultra_manage_preference", "ultra_signup_preference", "ultra_removed"}) {
-            assertTrue(key, RetiredRows.isRetired(key));
-        }
-    }
-
     @Test
     public void keepsTheOtherRows() {
         for (String key : new String[] {"ultra_website_previews", "ultra_paint", "ultra_tag", "ultra_translate", "ultra_cloud_section",

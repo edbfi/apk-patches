@@ -58,7 +58,7 @@ val fixMediaLinksPatch =
                 """,
                 locals = 1,
             )
-            fillStandIn(MEDIA_LINKS["reload"], RifMembers.VIDEO_LOADED)
+            fillStandIn(MEDIA_LINKS.method("reload"), RifMembers.VIDEO_LOADED)
             // The lookup keys the link, reads the cache map, gets the key's entry and returns it, and nothing more: a
             // new body does all that in the extension, which also needs the link the key came from.
             RifMembers.CACHED_VIDEO.mutable().replaceBody(
