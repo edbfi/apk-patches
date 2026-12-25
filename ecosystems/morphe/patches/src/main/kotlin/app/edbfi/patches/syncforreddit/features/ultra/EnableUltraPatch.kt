@@ -58,7 +58,7 @@ val enableUltraPatch =
             }
             // An empty image fails in Glide without a request; new translations end in plain text.
             SyncMembers.RENDER_HTML.mutable()
-                .rewriteStrings(TranslationCredit.BADGES.size, "Translate badges") { if (it.startsWith(TranslationCredit.BADGE_SERVER)) "" else null }
+                .rewriteStrings(TranslationCredit.BADGES.size, "Translate badges") { if (it in TranslationCredit.BADGES) "" else null }
             fixMlKit()
 
             UltraMembers.SUBSCRIPTION_REQUEST.mutable().returnUnless(0, locals = 1, "invoke-static {}, $hasPurchase")

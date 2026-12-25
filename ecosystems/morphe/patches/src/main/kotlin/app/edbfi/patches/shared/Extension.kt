@@ -58,6 +58,8 @@ internal fun fillStandIn(
     if ((target.parameterTypes + target.returnType).any { it.toString() in listOf("J", "D") }) throw PatchException("$method takes or returns a long or double")
     if (!reference.endsWith(")V") && !reference.endsWith(")${target.returnType}")) throw PatchException("$reference doesn't return what $method does")
     val static = AccessFlags.STATIC.isSet(target.accessFlags)
+    val takes = (if (static) "" else "Ljava/lang/Object;") + target.parameterList
+    if ("($takes)" !in reference) throw PatchException("$reference doesn't take what $method does")
     val kind = when {
         static -> "static"
         AccessFlags.INTERFACE.isSet(classDefByOrNull(target.definingClass)!!.accessFlags) -> "interface"
