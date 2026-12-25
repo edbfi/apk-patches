@@ -237,7 +237,7 @@ public final class WebsitePreviewsTest {
     public void failsImageServerLinksItDoesNotAnswer() {
         Client sync = new Client(site("<meta property=og:image content=/card.png>"));
         for (String link : new String[] {"imgur-album-AbC1234", "https://tenor.com/view/cat-gif-1", "gfycat-x",
-            "https://gfycat.com/SomeName", "https://GFYCAT.com/a", "https://user:pass@example.org/", "https://[bad]/",
+            "https://media.tenor.com/cat.gif", "https://thumbs.gfycat.com/x.jpg", "https://GFYCAT.com/a", "https://user:pass@example.org/", "https://[bad]/",
             "https://example.org:99999/", "http://example.org/", "http://example.org/tenor.com"}) {
             IOException failure = sync.fails(WebsitePreviews.PREFIX + link);
             // Failing again costs nothing: not remembered.
