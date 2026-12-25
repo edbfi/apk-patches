@@ -29,7 +29,7 @@ val fixImgurPatch =
 
         execute {
             // Newer Imgur links put a title before the ID (/a/funny-cat-AbC1234), which the app would cut to "funny".
-            SyncMembers.IMGUR_ID.mutable().pass(0, "p0", IMGUR["withoutTitle"], "p0")
+            SyncMembers.IMGUR_ID.mutable().pass(0, "p0", IMGUR.method("withoutTitle"), "p0")
             // A post that links an album and got no thumbnail from Reddit takes the album's cover.
             SyncMembers.POST_THUMBNAIL.mutable()
                 .returnIf(0, locals = 1, "invoke-static/range { p0 .. p0 }, ${IMGUR["postThumbnail"]}")

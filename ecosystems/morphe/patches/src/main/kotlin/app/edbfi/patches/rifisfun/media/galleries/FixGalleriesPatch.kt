@@ -39,7 +39,7 @@ val fixGalleriesPatch =
 /** Makes the method that builds a request's URI build the one of the post's page. */
 private fun MutableMethod.requestPage() {
     val result = only("built URI", methodCall(definingClass = "Landroid/net/Uri\$Builder;", name = "build"), opcode(Opcode.MOVE_RESULT_OBJECT)) + 1
-    pass(result + 1, "v${registers(result).first()}", GALLERIES["pageUri"])
+    pass(result + 1, "v${registers(result).first()}", GALLERIES.method("pageUri"))
 }
 
 /** Hands the parser what the extension's [listing] makes of the reply. [readUri] puts the request's URI in v0. */

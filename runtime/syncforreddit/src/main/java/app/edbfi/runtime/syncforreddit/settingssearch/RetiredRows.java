@@ -21,7 +21,7 @@ public final class RetiredRows {
     }
 
     /** Whether the row with this key is one of them. */
-    static boolean isRetired(String key) {
+    private static boolean isRetired(String key) {
         for (String retired : RETIRED) {
             if (retired.equals(key)) return true;
         }

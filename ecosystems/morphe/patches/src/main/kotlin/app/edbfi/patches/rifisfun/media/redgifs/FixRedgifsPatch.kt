@@ -46,10 +46,10 @@ val fixRedgifsPatch =
                 replace(only("User-Agent", callOf(RifMembers.USER_AGENT)), "invoke-static { }, ${REDGIFS["userAgent"]}")
             }
             // The API knows gif IDs only in lowercase; the app keeps the case of the link it took one from.
-            RifMembers.REDGIFS_PATH.mutable().pass(0, "p0", REDGIFS["gifId"])
+            RifMembers.REDGIFS_PATH.mutable().pass(0, "p0", REDGIFS.method("gifId"))
             // The app pins api.redgifs.com to keys Redgifs no longer uses, so every request there fails. OkHttp's method
             // that adds a host's pins passes them all through the extension, which drops only that host's: it is still
             // checked against the system's CAs.
-            RifMembers.ADD_PINS.mutable().pass(0, "p2", REDGIFS["pins"], "p1 .. p2")
+            RifMembers.ADD_PINS.mutable().pass(0, "p2", REDGIFS.method("pins"), "p1 .. p2")
         }
     }

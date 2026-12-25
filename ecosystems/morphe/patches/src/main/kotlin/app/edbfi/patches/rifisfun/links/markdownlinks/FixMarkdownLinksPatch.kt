@@ -18,6 +18,6 @@ val fixMarkdownLinksPatch =
 
         execute {
             // The HTML arrives unescaped; fix it before the parser sees it. See MarkdownLinks.
-            RifMembers.PARSE_HTML.mutable().pass(0, "p0", facade("MarkdownLinks")["fix"])
+            RifMembers.PARSE_HTML.mutable().pass(0, "p0", facade("MarkdownLinks").method("fix"))
         }
     }

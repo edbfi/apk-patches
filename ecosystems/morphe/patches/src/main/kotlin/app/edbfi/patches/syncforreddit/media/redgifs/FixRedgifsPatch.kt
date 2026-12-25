@@ -34,7 +34,7 @@ val fixRedgifsPatch =
             // longer the concrete type: the next instruction overwrites it, or returns.
             val method = SyncMembers.VIDEO_SOURCES.mutable()
             val plain = method.only("store of the plain source", fieldAccess(type = FACTORY, opcode = Opcode.IPUT_OBJECT), opcode(Opcode.RETURN_VOID))
-            method.pass(plain, "v${method.registers(plain).first()}", REDGIFS["autoplay"])
+            method.pass(plain, "v${method.registers(plain).first()}", REDGIFS.method("autoplay"))
             val upstream = method.only(
                 "cached source's upstream",
                 methodCall(name = "setUpstreamDataSourceFactory", parameters = listOf(FACTORY)),
@@ -42,7 +42,7 @@ val fixRedgifsPatch =
             )
             val factory = method.registers(upstream).last()
             if (method.registers(upstream + 1).first() != factory) throw PatchException("The cached source's upstream is used again after it is set")
-            method.pass(upstream, "v$factory", REDGIFS["autoplay"])
+            method.pass(upstream, "v$factory", REDGIFS.method("autoplay"))
             answerRequests("Redgifs")
         }
     }

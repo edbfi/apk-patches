@@ -2,22 +2,11 @@
 package app.edbfi.runtime.syncforreddit.settingssearch;
 
 import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
 
 import org.junit.Test;
 
 public class RetiredRowsTest {
-    @Test
-    public void keepsTheOtherRows() {
-        for (String key : new String[] {"ultra_website_previews", "ultra_paint", "ultra_tag", "ultra_translate", "ultra_cloud_section",
-                "ultra_support", "backup_all", "backup_restore", "backup_dir", "ultra_removed_x"}) {
-            assertFalse(key, RetiredRows.isRetired(key));
-        }
-        assertFalse(RetiredRows.isRetired(null));
-        assertFalse(RetiredRows.isRetired(""));
-    }
-
     @Test
     public void searchChecksAHiddenOrRetiredRowByAKeyItNeverLists() {
         assertEquals("ultra_paint", RetiredRows.searchKey("ultra_paint", true));

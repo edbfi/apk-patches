@@ -34,7 +34,7 @@ val hideGfycatPreviewsPatch =
             // Parses a Gfycat link post as a plain link (3), as the app parses any other link: with Reddit's own preview it
             // gets type 9 and shows that, without one it shows the link. As a video (4) it would show a dead poster or the
             // link as its image, and Enhanced autoplay would ask the image server for it. The JSON comes first, then its type.
-            SyncMembers.POST_MEDIA.mutable().pass(0, "p1", GFYCAT["parsedType"], "p0 .. p1")
+            SyncMembers.POST_MEDIA.mutable().pass(0, "p1", GFYCAT.method("parsedType"), "p0 .. p1")
         }
     }
 
@@ -55,5 +55,5 @@ private fun hideCommentPreview() {
     val link = method.registers(tenor + 1).first()
     val preview = method.registers(decision).first()
     // Every branch to the decision has to ask too.
-    method.passOnEveryPath(decision, "v$preview", GFYCAT["showsPreview"], "v$link, v$preview")
+    method.passOnEveryPath(decision, "v$preview", GFYCAT.method("showsPreview"), "v$link, v$preview")
 }

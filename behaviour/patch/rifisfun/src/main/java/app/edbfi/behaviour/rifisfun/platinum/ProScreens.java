@@ -30,9 +30,9 @@ public final class ProScreens {
             Collections.unmodifiableList(Arrays.asList("downloadable_themes_heading", "theme_count", "grid_for_sale"));
     public static final String SHOP_REFRESH = "menu_refresh";
 
-    public static final String ADS = "ADS_ENABLED";
-    public static final String SYNCCIT = "SYNCCIT_ENABLED";
-    public static final String NEW_POSTS = "ENABLE_NEW_POST_NOTIFICATIONS";
+    private static final String ADS = "ADS_ENABLED";
+    private static final String SYNCCIT = "SYNCCIT_ENABLED";
+    private static final String NEW_POSTS = "ENABLE_NEW_POST_NOTIFICATIONS";
 
     private static final String KEY = "android:key";
     private static final String DEPENDENCY = "android:dependency";

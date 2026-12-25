@@ -26,12 +26,12 @@ val fixGalleriesPatch =
             // Reddit refuses /api/info for every post: Sync asks for the post's page instead.
             val url = SyncMembers.GALLERY_URL.mutable()
             val end = url.only("return", opcode(Opcode.RETURN_OBJECT))
-            url.pass(end, "v${url.registers(end).first()}", GALLERIES["pageUrl"])
+            url.pass(end, "v${url.registers(end).first()}", GALLERIES.method("pageUrl"))
             // Before the parser makes its cache entry: the cache then holds the repaired listing.
             SyncMembers.PARSE_GALLERY.mutable().pass(
                 0,
                 "p1",
-                GALLERIES["read"],
+                GALLERIES.method("read"),
                 "p0 .. p1",
             )
         }

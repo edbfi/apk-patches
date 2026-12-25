@@ -10,6 +10,7 @@ import app.edbfi.patches.rifisfun.facade
 import app.edbfi.patches.shared.addToClass
 import app.edbfi.patches.shared.catalogOption
 import app.edbfi.patches.shared.catalogPatch
+import app.edbfi.patches.shared.extensionMethod
 import app.edbfi.patches.shared.fillStandIn
 import app.edbfi.patches.shared.find
 import app.edbfi.patches.shared.mutable
@@ -54,7 +55,7 @@ val fixImgurPatch =
  */
 private fun loadAlbum() {
     val task = RifMembers.PARSE_ALBUM.owner
-    val parse = ALBUM_PARSER.method("parseImgurAlbum")
+    val parse = extensionMethod("${ALBUM_PARSER.type}->parseImgurAlbum(Ljava/io/InputStream;)Ljava/lang/Object;", AccessFlags.PUBLIC, AccessFlags.ABSTRACT)
     newMethod(
         task,
         RifMembers.TASK_BACKGROUND.find().name,

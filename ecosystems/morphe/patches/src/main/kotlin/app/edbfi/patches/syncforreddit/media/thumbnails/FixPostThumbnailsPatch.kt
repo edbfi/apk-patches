@@ -32,6 +32,6 @@ val fixPostThumbnailsPatch =
             )
             // Listings escape & as &amp; in the URL. Decoding it here, as it is read, leaves titles and other text
             // to the app, which decodes them itself.
-            method.pass(result + 1, "v${method.registers(result).first()}", facade("Thumbnails")["decode"])
+            method.pass(result + 1, "v${method.registers(result).first()}", facade("Thumbnails").method("decode"))
         }
     }

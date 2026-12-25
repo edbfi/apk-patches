@@ -75,7 +75,7 @@ val spoofClientPatch =
                 methodCall(smali = "Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;"),
             )
             val code = "v${exchange.registers(read).first()}"
-            exchange.pass(read + 1, code, SPOOF["encodeCode"], code)
+            exchange.pass(read + 1, code, SPOOF.method("encodeCode"), code)
             SyncMembers.REDIRECT_URI.mutable().alwaysReturn(redirectUri!!)
             SyncMembers.BASIC_AUTHORIZATION.mutable().alwaysReturn(OAuthOptions.basicAuthorization(id))
             SyncMembers.USER_AGENT.mutable().alwaysReturn(OAuthOptions.userAgent(userAgent!!))

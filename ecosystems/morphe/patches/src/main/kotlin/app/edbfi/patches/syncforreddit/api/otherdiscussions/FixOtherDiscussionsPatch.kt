@@ -22,6 +22,6 @@ val fixOtherDiscussionsPatch =
             // the request: on oauth.reddit.com with the token, its sort, paging and NSFW setting, and a listing the
             // parser reads as it is. The listing keeps its "Other discussions" key and title.
             val method = SyncMembers.POSTS_URL.mutable()
-            for (key in listOf("p2", "p1")) method.pass(0, key, facade("OtherDiscussions")["asSearch"])
+            for (key in listOf("p2", "p1")) method.pass(0, key, facade("OtherDiscussions").method("asSearch"))
         }
     }

@@ -18,6 +18,7 @@ import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.BuilderInstruction
 import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
+import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.VariableRegisterInstruction
@@ -63,7 +64,7 @@ internal fun MutableMethod.insertOnEveryPath(
 internal fun MutableMethod.pass(
     index: Int,
     register: String,
-    call: String,
+    call: Method,
     arguments: String = "$register .. $register",
 ) = insert(index, passing(call, arguments, register))
 
@@ -71,7 +72,7 @@ internal fun MutableMethod.pass(
 internal fun MutableMethod.passOnEveryPath(
     index: Int,
     register: String,
-    call: String,
+    call: Method,
     arguments: String = "$register .. $register",
 ) = insertOnEveryPath(index, passing(call, arguments, register))
 
@@ -111,16 +112,13 @@ private fun MutableMethod.returnOn(
     insert(index, "$code\n$read\n$stay v0, :original\n$leave", locals)
 }
 
-private val LAST_PARAMETER = Regex("""\[*(L[^;]+;|[A-Z])(?=\))""")
-
 private fun passing(
-    call: String,
+    call: Method,
     arguments: String,
     register: String,
 ): String {
-    val last = LAST_PARAMETER.find(call)?.value
-    if (last != call.substringAfterLast(')')) throw PatchException("$call doesn't return the type it takes last")
-    return "invoke-static${if (".." in arguments) "/range" else ""} { $arguments }, $call\n${moveResult(call, register)}"
+    if (call.parameterTypes.lastOrNull()?.toString() != call.returnType) throw PatchException("${call.smali()} doesn't return the type it takes last")
+    return "invoke-static${if (".." in arguments) "/range" else ""} { $arguments }, ${call.smali()}\n${moveResult(call.smali(), register)}"
 }
 
 /** Reads the result of [call], which returns something, into [register]. */

@@ -113,7 +113,7 @@ private fun MutableMethod.keepAppTokenOfThisClient() {
     val expiry = registers(read + 3).first()
     val end = only("return", opcode(Opcode.RETURN_OBJECT))
     insert(end, "invoke-static { v${registers(end).first()} }, ${SPOOF["appTokenIssued"]}")
-    pass(read + 4, "v$expiry", SPOOF["appTokenExpiry"], "v$token, v$expiry, v${expiry + 1}")
+    pass(read + 4, "v$expiry", SPOOF.method("appTokenExpiry"), "v$token, v$expiry, v${expiry + 1}")
 }
 
 /**
