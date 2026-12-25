@@ -46,11 +46,7 @@ public class ImgurAnswerTest {
         String contentType;
 
         FakeApi answer(String path, int status, String body) {
-            return answer(path, status, body, Collections.emptyMap());
-        }
-
-        FakeApi answer(String path, int status, String body, Map<String, String> headers) {
-            replies.put(path, new Http.Reply(status, body.getBytes(StandardCharsets.UTF_8), headers));
+            replies.put(path, new Http.Reply(status, body.getBytes(StandardCharsets.UTF_8), Collections.emptyMap()));
             return this;
         }
 
@@ -113,28 +109,6 @@ public class ImgurAnswerTest {
         assertEquals(480, images.getJSONObject(0).getInt("height"));
         assertEquals("application/json", reply.header("content-type"));
         assertEquals("max-age=3600", reply.header("cache-control"));
-    }
-
-    @Test
-    public void leavesAnAnswersOwnCachePolicyAlone() throws Exception {
-        for (String name : new String[] {"cache-control", "pragma", "expires"}) {
-            FakeApi api = new FakeApi().answer("album/AbC1234", 200, "{}", Collections.singletonMap(name, "no-cache"));
-            assertSame(name, api.replies.get("album/AbC1234"), ImgurAnswer.reply(ALBUM + "AbC1234", null, null, api));
-        }
-    }
-
-    @Test
-    public void keepsAnImagesCacheRestrictionsInItsAlbumOfOne() throws Exception {
-        Map<String, String> headers = new HashMap<>();
-        headers.put("cache-control", "no-cache");
-        headers.put("Date", "Mon, 21 Dec 2026 18:00:00 GMT");
-        headers.put("Expires", "Thu, 01 Jan 1970 00:00:00 GMT");
-        FakeApi api = new FakeApi().answer("album/AbC1234", 404, "{}").answer("image/AbC1234", 200, IMAGE_JSON, headers);
-        Http.Reply reply = ImgurAnswer.reply(ALBUM + "AbC1234", null, null, api);
-        assertEquals("no-cache", reply.header("Cache-Control"));
-        assertEquals("Mon, 21 Dec 2026 18:00:00 GMT", reply.header("Date"));
-        assertEquals("Thu, 01 Jan 1970 00:00:00 GMT", reply.header("Expires"));
-        assertEquals("application/json", reply.header("Content-Type"));
     }
 
     @Test

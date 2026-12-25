@@ -7,6 +7,7 @@ import app.edbfi.behaviour.syncforreddit.app.UltraMembers
 import app.edbfi.behaviour.syncforreddit.ultra.PurchaseSite
 import app.edbfi.behaviour.syncforreddit.ultra.RemoteFlag
 import app.edbfi.behaviour.syncforreddit.ultra.TranslationCredit
+import app.edbfi.behaviour.syncforreddit.ultra.UltraScreens
 import app.edbfi.patches.shared.target
 import app.reseam.patch.MethodTarget
 import app.reseam.patch.PointTarget
@@ -41,7 +42,7 @@ internal fun unlockUltra() {
     val setVisible = UltraMembers.SET_VISIBLE.target()
     UltraMembers.SET_UP_ULTRA.target().after {
         val bought = call(hasPurchase)
-        thisObject.call(findPreference, string("ultra_manage_preference")).call(setVisible, bought)
+        thisObject.call(findPreference, string(UltraScreens.MANAGE_CARD)).call(setVisible, bought)
         thisObject.call(findPreference, staticField(UltraMembers.RESET_KEY.target())).call(setVisible, bought)
     }
 }

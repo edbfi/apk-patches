@@ -3,9 +3,9 @@ package app.edbfi.patches.rifisfun.links.medialinks
 
 import app.edbfi.behaviour.rifisfun.app.RifMembers
 import app.edbfi.patches.rifisfun.Catalog
-import app.edbfi.patches.rifisfun.EXTENSION
 import app.edbfi.patches.rifisfun.RIF_IS_FUN
 import app.edbfi.patches.rifisfun.extensionPatch
+import app.edbfi.patches.rifisfun.facade
 import app.edbfi.patches.shared.callOf
 import app.edbfi.patches.shared.catalogPatch
 import app.edbfi.patches.shared.fillStandIn
@@ -21,7 +21,7 @@ import app.morphe.patcher.opcode
 import app.morphe.patcher.patch.PatchException
 import com.android.tools.smali.dexlib2.Opcode
 
-private const val MEDIA_LINKS = "$EXTENSION/MediaLinks;"
+private val MEDIA_LINKS = facade("MediaLinks")
 
 /**
  * Unwraps the link at the start of the app's in-app link opener (see Fix /s/ links), before the app classifies it.
@@ -45,20 +45,20 @@ val fixMediaLinksPatch =
                 val video = setup.registers(result).first()
                 // The answer goes in v0, which held only the link's text, for the lookup.
                 if (video == 0 || (result + 1 until setup.instructions.size).any { 0 in setup.registers(it) }) throw PatchException("$member still uses v0")
-                val describe = "$MEDIA_LINKS->describe(${RifMembers.REDDIT_VIDEO}Ljava/lang/Object;)Z"
+                val describe = MEDIA_LINKS["describe"]
                 setup.returnIf(result + 1, locals = 1, "invoke-static { v$video, p4 }, $describe")
             }
             // The URL is p0, which may be above v15.
             RifMembers.OPEN_LINK.mutable().insert(
                 0,
                 """
-                    invoke-static/range { p0 .. p0 }, $MEDIA_LINKS->unwrap(Ljava/lang/String;)Ljava/lang/String;
+                    invoke-static/range { p0 .. p0 }, ${MEDIA_LINKS["unwrap"]}
                     move-result-object v0
                     move-object/from16 p0, v0
                 """,
                 locals = 1,
             )
-            fillStandIn("$MEDIA_LINKS->reload(Ljava/lang/Object;)V", RifMembers.VIDEO_LOADED)
+            fillStandIn(MEDIA_LINKS.method("reload"), RifMembers.VIDEO_LOADED)
             // The lookup keys the link, reads the cache map, gets the key's entry and returns it, and nothing more: a
             // new body does all that in the extension, which also needs the link the key came from.
             RifMembers.CACHED_VIDEO.mutable().replaceBody(
@@ -66,7 +66,7 @@ val fixMediaLinksPatch =
                     invoke-direct { p0, p1 }, ${RifMembers.VIDEO_KEY.smali()}
                     move-result-object v0
                     iget-object v1, p0, ${RifMembers.VIDEO_CACHE.smali()}
-                    invoke-static { v1, v0, p1 }, $MEDIA_LINKS->cachedVideo(Ljava/util/HashMap;Ljava/lang/String;Ljava/lang/String;)${RifMembers.REDDIT_VIDEO}
+                    invoke-static { v1, v0, p1 }, ${MEDIA_LINKS["cachedVideo"]}
                     move-result-object v0
                     return-object v0
                 """,

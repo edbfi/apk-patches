@@ -3,9 +3,9 @@ package app.edbfi.patches.rifisfun.media.redgifs
 
 import app.edbfi.behaviour.rifisfun.app.RifMembers
 import app.edbfi.patches.rifisfun.Catalog
-import app.edbfi.patches.rifisfun.EXTENSION
 import app.edbfi.patches.rifisfun.RIF_IS_FUN
 import app.edbfi.patches.rifisfun.extensionPatch
+import app.edbfi.patches.rifisfun.facade
 import app.edbfi.patches.shared.callOf
 import app.edbfi.patches.shared.catalogPatch
 import app.edbfi.patches.shared.mutable
@@ -15,7 +15,7 @@ import app.edbfi.patches.shared.replace
 import app.edbfi.patches.shared.replaceBody
 import app.edbfi.patches.shared.smali
 
-private const val REDGIFS = "$EXTENSION/Redgifs;"
+private val REDGIFS = facade("Redgifs")
 
 @Suppress("unused")
 val fixRedgifsPatch =
@@ -35,7 +35,7 @@ val fixRedgifsPatch =
                     const/4 v1, 0x1
                     iput-boolean v1, p0, ${RifMembers.REDGIFS_NEW_TOKEN.smali()}
                     :first_try
-                    invoke-static { v0 }, $REDGIFS->token(I)Ljava/lang/String;
+                    invoke-static { v0 }, ${REDGIFS["token"]}
                     move-result-object v0
                     return-object v0
                 """,
@@ -43,13 +43,13 @@ val fixRedgifsPatch =
             )
             // Temporary tokens are bound to the User-Agent they were issued to: the lookup sends that one, not Reddit's.
             RifMembers.REDGIFS_HEADERS.mutable().run {
-                replace(only("User-Agent", callOf(RifMembers.USER_AGENT)), "invoke-static { }, $REDGIFS->userAgent()Ljava/lang/String;")
+                replace(only("User-Agent", callOf(RifMembers.USER_AGENT)), "invoke-static { }, ${REDGIFS["userAgent"]}")
             }
             // The API knows gif IDs only in lowercase; the app keeps the case of the link it took one from.
-            RifMembers.REDGIFS_PATH.mutable().pass(0, "p0", "$REDGIFS->gifId(Ljava/lang/String;)Ljava/lang/String;")
+            RifMembers.REDGIFS_PATH.mutable().pass(0, "p0", REDGIFS.method("gifId"))
             // The app pins api.redgifs.com to keys Redgifs no longer uses, so every request there fails. OkHttp's method
             // that adds a host's pins passes them all through the extension, which drops only that host's: it is still
             // checked against the system's CAs.
-            RifMembers.ADD_PINS.mutable().pass(0, "p2", "$REDGIFS->pins(Ljava/lang/String;[Ljava/lang/String;)[Ljava/lang/String;", "p1 .. p2")
+            RifMembers.ADD_PINS.mutable().pass(0, "p2", REDGIFS.method("pins"), "p1 .. p2")
         }
     }

@@ -7,7 +7,6 @@ import app.edbfi.behaviour.syncforreddit.ultra.UltraScreens
 import app.edbfi.extension.syncforreddit.bindings.WebsitePreviews
 import app.edbfi.patches.shared.rootNode
 import app.edbfi.patches.shared.target
-import app.edbfi.patches.syncforreddit.ImageClientPart
 import app.edbfi.patches.syncforreddit.SyncPatchStrings
 import app.edbfi.patches.syncforreddit.addToImageClient
 import app.edbfi.patches.syncforreddit.imageClient
@@ -31,16 +30,7 @@ val syncUltra = patch(SyncPatchStrings.ultra) {
     dependsOn(imageClient)
 
     execute {
-        listOf(UltraScreens.BACKUP, UltraScreens.ULTRA, UltraScreens.SETTINGS).forEach { layout ->
-            check(resources.paths("xml", layout).size == 1) { "Expected one $layout layout" }
-        }
-        resources.xml("xml", UltraScreens.BACKUP).use { backup ->
-            resources.xml("xml", UltraScreens.ULTRA).use { ultra ->
-                resources.xml("xml", UltraScreens.SETTINGS).use { settings ->
-                    UltraScreens.edit(backup.rootNode(), ultra.rootNode(), settings.rootNode()).run()
-                }
-            }
-        }
+        UltraScreens.SCREENS.forEach { name -> resources.editXml("xml", name) { UltraScreens.edit(name, rootNode()) } }
         removeCloudBackupShortcut()
         // The cloud rows are gone: the setup, which looks them up after the local backup's, stops before.
         val backupSetup = UltraMembers.SET_UP_BACKUP.target()
@@ -54,7 +44,7 @@ val syncUltra = patch(SyncPatchStrings.ultra) {
         unlockUltra()
         filterSettingsSearch()
         // Website previews: Sync shows them with Ultra, under its **Website previews** switch, from this URL.
-        addToImageClient(ImageClientPart.WEBSITE_PREVIEWS, WebsitePreviews.addTo)
+        addToImageClient(WebsitePreviews.addTo)
         // `settings.getBoolean(key, true)`: off until turned on.
         previewsSetting.redirectTo(WebsitePreviews.on)
         fixMlKit()

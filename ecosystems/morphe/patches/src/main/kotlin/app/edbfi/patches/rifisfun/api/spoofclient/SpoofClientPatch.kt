@@ -5,9 +5,9 @@ import app.edbfi.behaviour.reddit.oauth.OAuthOptions
 import app.edbfi.behaviour.rifisfun.app.RifMembers
 import app.edbfi.behaviour.rifisfun.app.RifUrls
 import app.edbfi.patches.rifisfun.Catalog
-import app.edbfi.patches.rifisfun.EXTENSION
 import app.edbfi.patches.rifisfun.RIF_IS_FUN
 import app.edbfi.patches.rifisfun.extensionPatch
+import app.edbfi.patches.rifisfun.facade
 import app.edbfi.patches.shared.alwaysReturn
 import app.edbfi.patches.shared.catalogOption
 import app.edbfi.patches.shared.catalogPatch
@@ -29,7 +29,7 @@ import app.morphe.patcher.string
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.Opcode
 
-private const val SPOOF = "$EXTENSION/SpoofClient;"
+private val SPOOF = facade("SpoofClient")
 
 @Suppress("unused")
 val spoofClientPatch =
@@ -79,15 +79,15 @@ val spoofClientPatch =
             // Logged out, every Reddit API request takes the app-only token; see AppToken in behaviour/.
             RifMembers.TAKES_APP_TOKEN.mutable().replaceBody(
                 """
-                    invoke-static { p0 }, $SPOOF->usesAppToken(Landroid/net/Uri;)Z
+                    invoke-static { p0 }, ${SPOOF["usesAppToken"]}
                     move-result p0
                     return p0
                 """,
             )
             // The note of which client the token was issued to is kept in the app's preferences.
-            RifMembers.APP_START.mutable().insert(0, "invoke-static/range { p0 .. p0 }, $SPOOF->init(Landroid/app/Application;)V")
+            RifMembers.APP_START.mutable().insert(0, "invoke-static/range { p0 .. p0 }, ${SPOOF["init"]}")
             RifMembers.APP_TOKEN.mutable().keepAppTokenOfThisClient()
-            fillStandIn("$SPOOF->clientId()Ljava/lang/String;", id)
+            fillStandIn(SPOOF.method("clientId"), id)
 
             // Reddit blocks the login page when the WebView identifies itself as the API client.
             val settings = RifMembers.LOGIN_SETTINGS.mutable()
@@ -112,8 +112,8 @@ private fun MutableMethod.keepAppTokenOfThisClient() {
     val token = registers(read + 1).first()
     val expiry = registers(read + 3).first()
     val end = only("return", opcode(Opcode.RETURN_OBJECT))
-    insert(end, "invoke-static { v${registers(end).first()} }, $SPOOF->appTokenIssued(Ljava/lang/String;)V")
-    pass(read + 4, "v$expiry", "$SPOOF->appTokenExpiry(Ljava/lang/String;J)J", "v$token, v$expiry, v${expiry + 1}")
+    insert(end, "invoke-static { v${registers(end).first()} }, ${SPOOF["appTokenIssued"]}")
+    pass(read + 4, "v$expiry", SPOOF.method("appTokenExpiry"), "v$token, v$expiry, v${expiry + 1}")
 }
 
 /**
@@ -123,9 +123,9 @@ private fun MutableMethod.keepAppTokenOfThisClient() {
 private fun MutableMethod.checkCallback(redirect: String) {
     val check = only("prefix check", string(redirect), methodCall(definingClass = "Ljava/lang/String;", name = "startsWith")) + 1
     val (url, prefix) = registers(check)
-    replace(check, "invoke-static { v$url, v$prefix }, $SPOOF->matchesEndpoint(Ljava/lang/String;Ljava/lang/String;)Z")
+    replace(check, "invoke-static { v$url, v$prefix }, ${SPOOF["matchesEndpoint"]}")
     fillStandIn(
-        "$SPOOF->isLoginState(Ljava/lang/String;)Z",
+        SPOOF.method("isLoginState"),
         locals = 1,
         """
             invoke-static { }, ${RifMembers.LOGIN_SESSION.smali()}
@@ -140,7 +140,7 @@ private fun MutableMethod.checkCallback(redirect: String) {
         locals = 1,
         """
             const-string v0, "$redirect"
-            invoke-static { p2, v0 }, $SPOOF->ignores(Ljava/lang/String;Ljava/lang/String;)Z
+            invoke-static { p2, v0 }, ${SPOOF["ignores"]}
         """,
     )
 }

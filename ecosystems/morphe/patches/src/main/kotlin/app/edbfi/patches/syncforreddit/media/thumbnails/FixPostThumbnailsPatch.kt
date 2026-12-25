@@ -8,9 +8,9 @@ import app.edbfi.patches.shared.only
 import app.edbfi.patches.shared.pass
 import app.edbfi.patches.shared.registers
 import app.edbfi.patches.syncforreddit.Catalog
-import app.edbfi.patches.syncforreddit.EXTENSION
 import app.edbfi.patches.syncforreddit.SYNC_FOR_REDDIT
 import app.edbfi.patches.syncforreddit.extensionPatch
+import app.edbfi.patches.syncforreddit.facade
 import app.morphe.patcher.methodCall
 import app.morphe.patcher.opcode
 import app.morphe.patcher.string
@@ -32,6 +32,6 @@ val fixPostThumbnailsPatch =
             )
             // Listings escape & as &amp; in the URL. Decoding it here, as it is read, leaves titles and other text
             // to the app, which decodes them itself.
-            method.pass(result + 1, "v${method.registers(result).first()}", "$EXTENSION/Thumbnails;->decode(Ljava/lang/String;)Ljava/lang/String;")
+            method.pass(result + 1, "v${method.registers(result).first()}", facade("Thumbnails").method("decode"))
         }
     }

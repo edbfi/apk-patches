@@ -20,8 +20,7 @@ val disableAds = patch(RifPatchStrings.disableads) {
 
     execute {
         // Revoking consent would start the SDK, then do nothing. Settings Search reads the same screen.
-        check(resources.paths("xml", AdSdks.PRIVACY_SCREEN).distinct().size == 1) { "Expected one ${AdSdks.PRIVACY_SCREEN} screen" }
-        resources.xml("xml", AdSdks.PRIVACY_SCREEN).use { AdSdks.removeConsentRow(it.rootNode()) }
+        resources.editXml("xml", AdSdks.PRIVACY_SCREEN) { AdSdks.removeConsentRow(rootNode()) }
         manifest.edit {
             val providers = findByTag("provider")
             AdSdks.INIT_PROVIDERS.forEach { name -> providers.single { it["android:name"] == name }.setBool("android:enabled", false) }

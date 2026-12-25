@@ -9,12 +9,12 @@ import app.edbfi.patches.shared.mutable
 import app.edbfi.patches.shared.registers
 import app.edbfi.patches.shared.replace
 import app.edbfi.patches.shared.smali
-import app.edbfi.patches.syncforreddit.EXTENSION
+import app.edbfi.patches.syncforreddit.facade
 import app.morphe.patcher.opcode
 import app.morphe.patcher.patch.PatchException
 import com.android.tools.smali.dexlib2.Opcode
 
-private const val SETTINGS_SEARCH = "$EXTENSION/SettingsSearch;"
+private val SETTINGS_SEARCH = facade("SettingsSearch")
 
 /**
  * Makes Settings Search leave out retired rows, and rows hidden in their layout or in a hidden category: the key it checks
@@ -31,12 +31,12 @@ internal fun skipRowsInSearch() {
     )
     if (reads.size != 2) throw PatchException("Expected two Settings Search key checks in ${method.name}, found ${reads.size}")
     for (read in reads) {
-        method.replace(read, "invoke-static { v${method.registers(read).first()} }, $SETTINGS_SEARCH->key(Ljava/lang/Object;)Ljava/lang/String;")
+        method.replace(read, "invoke-static { v${method.registers(read).first()} }, ${SETTINGS_SEARCH["key"]}")
     }
-    fillStandIn("$SETTINGS_SEARCH->rowKey(Ljava/lang/Object;)Ljava/lang/String;", UltraMembers.GET_KEY)
+    fillStandIn(SETTINGS_SEARCH.method("rowKey"), UltraMembers.GET_KEY)
     val isVisible = UltraMembers.IS_VISIBLE.smali()
     fillStandIn(
-        "$SETTINGS_SEARCH->isShown(Ljava/lang/Object;)Z",
+        SETTINGS_SEARCH.method("isShown"),
         locals = 1,
         """
             check-cast p0, ${UltraMembers.IS_VISIBLE.owner}

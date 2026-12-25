@@ -43,22 +43,11 @@ Logs show the player page loading with the app's origin. No error 0 toast.
   and turn on new post notifications. Turn off **Ads & pro features**. Update with **Enable golden platinum**,
   then test a fresh install.
 - No Synccit, new post notifications or Upgrade to Pro rows, menus, drawer badges or search results.
-  Other settings remain searchable.
+  Other settings remain searchable. Settings → History, Notifications and About open,
+  also after a rotation.
 - With **Show ads** off, try Cards, native albums, tablet layout, moderator tools and themes.
   Toggle **Show ads**. Only feed, banner and album ads change. Apply **Disable ads** too. Ads stay hidden either way.
 - No requests to `api.synccit.com`, `rifnotifier.talklittle.com` or `redditthemes.com`.
-  Run [rif Settings Search](#rif-settings-search).
-
-### rif Settings Search
-
-After search or hidden-row changes, patch rif 5.6.22 with each bundle in turn. Install SDK Platform 36 and
-Build Tools 36.0.0 under `ANDROID_HOME`. Set `ANDROID_SERIAL` and run from the root for each APK.
-
-```sh
-bash ecosystems/reseam/tests/android-framework/run.sh "<patched rif APK>"
-```
-
-Expect `PASSED` with rif's own search excluding hidden rows.
 
 ### Enable Sync Ultra · proxy
 
@@ -122,7 +111,6 @@ Changes under `runtime/` or `facades/` run the checks of what uses them, in both
   without theirs, and open next time from the cache without another request. Held 10 s, the eleventh and twelfth
   set up at once, and the log says “Too many Reddit videos at once”.
 - `rifisfun/redgifs` (`RedgifsLookup`): the Redgifs check in rif.
-- `rifisfun/settingssearch` (`HiddenRows`): the Settings Search step of **Enable golden platinum**.
 - `syncforreddit/links` (`ShareLinkOpener`): `ShareLinks` in Sync.
 - `syncforreddit/network` (`GalleryResponse`, `MoreCommentsAnswer`, `RedgifsAnswer`, `ImgurAnswer`, `ImgurCovers`,
   `SyncHttp`): Sync's `PostPage`, `GalleryRepair`, `MoreComments`, Redgifs, `ImgurAlbums`, Tenor and `ShareLinks`
@@ -178,9 +166,9 @@ In Sync, swipe to a later image, leave and reopen the gallery. It opens there, w
 
 Open a titled album, a single-image gallery link, `m.imgur.com`, `/t/<tag>/<id>` and a link ending in junk like `#0`.
 Check rif's album thumbnail in a listing and Sync's titled album preview in a comment. In Sync, swipe in an album and
-reopen it: it keeps its place without a request. A link post to an album without a Reddit thumbnail shows the cover, also
-one saved by an earlier Reseam bundle. **Proxy** — in rif, answer an album's API requests with 404. Its thumbnail scrolling
-back into view within 5 minutes sends no request. With the connection cut instead, it is asked for again.
+reopen it: it keeps its place without a request. A link post to an album without a Reddit thumbnail shows the cover.
+**Proxy** — in rif, answer an album's API requests with 404. Its thumbnail scrolling back into view within 5 minutes sends
+no request. With the connection cut instead, it is asked for again.
 
 **Logged in**, **proxy** — in Sync, attach a generated image to a draft and check its link. Discard the draft, then
 delete the image from Imgur with the `deletehash` the proxy saw in the upload response.

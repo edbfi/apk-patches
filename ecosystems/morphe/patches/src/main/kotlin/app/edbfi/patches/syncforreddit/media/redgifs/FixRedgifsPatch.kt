@@ -8,9 +8,9 @@ import app.edbfi.patches.shared.only
 import app.edbfi.patches.shared.pass
 import app.edbfi.patches.shared.registers
 import app.edbfi.patches.syncforreddit.Catalog
-import app.edbfi.patches.syncforreddit.EXTENSION
 import app.edbfi.patches.syncforreddit.SYNC_FOR_REDDIT
 import app.edbfi.patches.syncforreddit.answerRequests
+import app.edbfi.patches.syncforreddit.facade
 import app.edbfi.patches.syncforreddit.volleyPatch
 import app.morphe.patcher.fieldAccess
 import app.morphe.patcher.methodCall
@@ -19,7 +19,7 @@ import app.morphe.patcher.patch.PatchException
 import com.android.tools.smali.dexlib2.Opcode
 
 private const val FACTORY = "Lcom/google/android/exoplayer2/upstream/DataSource\$Factory;"
-private const val AUTOPLAY = "$EXTENSION/Redgifs;->autoplay($FACTORY)$FACTORY"
+private val REDGIFS = facade("Redgifs")
 
 @Suppress("unused")
 val fixRedgifsPatch =
@@ -34,7 +34,7 @@ val fixRedgifsPatch =
             // longer the concrete type: the next instruction overwrites it, or returns.
             val method = SyncMembers.VIDEO_SOURCES.mutable()
             val plain = method.only("store of the plain source", fieldAccess(type = FACTORY, opcode = Opcode.IPUT_OBJECT), opcode(Opcode.RETURN_VOID))
-            method.pass(plain, "v${method.registers(plain).first()}", AUTOPLAY)
+            method.pass(plain, "v${method.registers(plain).first()}", REDGIFS.method("autoplay"))
             val upstream = method.only(
                 "cached source's upstream",
                 methodCall(name = "setUpstreamDataSourceFactory", parameters = listOf(FACTORY)),
@@ -42,7 +42,7 @@ val fixRedgifsPatch =
             )
             val factory = method.registers(upstream).last()
             if (method.registers(upstream + 1).first() != factory) throw PatchException("The cached source's upstream is used again after it is set")
-            method.pass(upstream, "v$factory", AUTOPLAY)
+            method.pass(upstream, "v$factory", REDGIFS.method("autoplay"))
             answerRequests("Redgifs")
         }
     }

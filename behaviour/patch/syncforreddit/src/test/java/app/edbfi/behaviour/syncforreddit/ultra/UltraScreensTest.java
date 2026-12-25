@@ -45,10 +45,9 @@ public class UltraScreensTest {
         TestXml backup = new TestXml(BACKUP);
         TestXml ultra = new TestXml(ULTRA);
         TestXml settings = new TestXml(SETTINGS);
-        Runnable edit = UltraScreens.edit(backup.root(), ultra.root(), settings.root());
-        assertUnchanged(backup, ultra, settings);
-
-        edit.run();
+        UltraScreens.edit("cat_backup", backup.root());
+        UltraScreens.edit("cat_ultra", ultra.root());
+        UltraScreens.edit("cat_root", settings.root());
         assertEquals(new TestXml(screen(LOCAL_BACKUP)).toString(), backup.toString());
         String colors = "Highlight users with colors saved on this device";
         String tags = "Add custom tags saved on this device";
@@ -104,20 +103,14 @@ public class UltraScreensTest {
         refuses(SETTINGS, "custom.RootPreference", "custom.OtherPreference");
     }
 
-    /** With {@code from} replaced in one of the three screens, no edit is given and none of the screens has changed. */
+    /** With {@code from} replaced in the screen, there is no edit and nothing has changed. */
     private static void refuses(String screen, String from, String to) throws Exception {
         String changed = screen.replace(from, to);
         assertTrue(from, !changed.equals(screen));
-        TestXml backup = new TestXml(screen.equals(BACKUP) ? changed : BACKUP);
-        TestXml ultra = new TestXml(screen.equals(ULTRA) ? changed : ULTRA);
-        TestXml settings = new TestXml(screen.equals(SETTINGS) ? changed : SETTINGS);
-        String before = "" + backup + ultra + settings;
-        assertThrows(from + " -> " + to, IllegalStateException.class, () -> UltraScreens.edit(backup.root(), ultra.root(), settings.root()));
-        assertEquals(before, "" + backup + ultra + settings);
-    }
-
-    private static void assertUnchanged(TestXml backup, TestXml ultra, TestXml settings) throws Exception {
-        assertEquals("" + new TestXml(BACKUP) + new TestXml(ULTRA) + new TestXml(SETTINGS), "" + backup + ultra + settings);
+        String name = screen.equals(BACKUP) ? "cat_backup" : screen.equals(ULTRA) ? "cat_ultra" : "cat_root";
+        TestXml xml = new TestXml(changed);
+        assertThrows(from + " -> " + to, IllegalStateException.class, () -> UltraScreens.edit(name, xml.root()));
+        assertEquals("" + new TestXml(changed), "" + xml);
     }
 
     private static String screen(String content) {

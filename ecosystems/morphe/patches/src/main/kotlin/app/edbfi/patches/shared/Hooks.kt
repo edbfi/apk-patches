@@ -18,6 +18,7 @@ import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.BuilderInstruction
 import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
+import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.VariableRegisterInstruction
@@ -57,22 +58,23 @@ internal fun MutableMethod.insertOnEveryPath(
 
 /**
  * Puts a value through our code before the instruction at [index]: [call] takes [arguments], as smali lists them, and its
- * result goes in [register]. A range names any register, which a plain call can't above v15.
+ * result goes in [register], which its last argument came from. A range names any register, which a plain call can't
+ * above v15.
  */
 internal fun MutableMethod.pass(
     index: Int,
     register: String,
-    call: String,
+    call: Method,
     arguments: String = "$register .. $register",
-) = insert(index, invokeStatic(call, arguments) + "\n" + moveResult(call, register))
+) = insert(index, passing(call, arguments, register))
 
 /** [pass] at an instruction branches may land on: they run the code too. */
 internal fun MutableMethod.passOnEveryPath(
     index: Int,
     register: String,
-    call: String,
+    call: Method,
     arguments: String = "$register .. $register",
-) = insertOnEveryPath(index, invokeStatic(call, arguments) + "\n" + moveResult(call, register))
+) = insertOnEveryPath(index, passing(call, arguments, register))
 
 /**
  * Returns from the method before the instruction at [index] if the last call in [code], which uses the method's first
@@ -110,10 +112,14 @@ private fun MutableMethod.returnOn(
     insert(index, "$code\n$read\n$stay v0, :original\n$leave", locals)
 }
 
-private fun invokeStatic(
-    call: String,
+private fun passing(
+    call: Method,
     arguments: String,
-) = "invoke-static${if (".." in arguments) "/range" else ""} { $arguments }, $call"
+    register: String,
+): String {
+    if (call.parameterTypes.lastOrNull()?.toString() != call.returnType) throw PatchException("${call.smali()} doesn't return the type it takes last")
+    return "invoke-static${if (".." in arguments) "/range" else ""} { $arguments }, ${call.smali()}\n${moveResult(call.smali(), register)}"
+}
 
 /** Reads the result of [call], which returns something, into [register]. */
 internal fun moveResult(
@@ -152,20 +158,27 @@ private fun MutableMethod.checkInsertion(
 
 private val RESULT_READS = setOf(Opcode.MOVE_RESULT, Opcode.MOVE_RESULT_WIDE, Opcode.MOVE_RESULT_OBJECT, Opcode.MOVE_EXCEPTION)
 
-/** Puts the one instruction [code], once it [assemble]s, in place of the one at [index], branches to it included. */
+/**
+ * Puts the one instruction [code], once it [assemble]s, in place of the one at [index], branches to it included. A call in
+ * place of a call must return the same type, as the app's code goes on with it.
+ */
 internal fun MutableMethod.replace(
     index: Int,
     code: String,
 ) {
-    instructionAt(index)
-    replaceInstruction(index, assemble(code).singleOrNull() ?: throw PatchException("More than one instruction for one of $definingClass->$name"))
+    val old = instructionAt(index).getReference<MethodReference>()
+    val instruction = assemble(code).singleOrNull() ?: throw PatchException("More than one instruction for one of $definingClass->$name")
+    val new = instruction.getReference<MethodReference>()
+    if (old != null && new != null && old.returnType != new.returnType) throw PatchException("${new.smali()} doesn't return what ${old.smali()} does")
+    replaceInstruction(index, instruction)
 }
 
 /**
  * Assembles [code], which can jump to [labels], for this method, or throws. Every register must fit the instruction that
  * names it, where Morphe would quietly copy it to another, and be one the method has, which smali doesn't check (nor
  * does this check the second register of a long or double the code only reads). Every extension method called must be
- * there, public and static, with the signature the code names, and get as many registers as that takes.
+ * there, public and static, and get as many registers as its parameters take. What the registers hold isn't checked:
+ * after changing a facade's parameters, look at each patch that calls it.
  */
 private fun MutableMethod.assemble(
     code: String,

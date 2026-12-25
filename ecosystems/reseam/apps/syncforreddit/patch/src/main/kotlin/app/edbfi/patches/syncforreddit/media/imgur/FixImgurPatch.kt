@@ -5,7 +5,6 @@ import app.edbfi.behaviour.imgur.options.ImgurOptions
 import app.edbfi.behaviour.syncforreddit.app.SyncMembers
 import app.edbfi.extension.syncforreddit.bindings.Imgur
 import app.edbfi.patches.shared.target
-import app.edbfi.patches.syncforreddit.ImageClientPart
 import app.edbfi.patches.syncforreddit.SyncPatchStrings
 import app.edbfi.patches.syncforreddit.addToImageClient
 import app.edbfi.patches.syncforreddit.answerRequests
@@ -33,7 +32,7 @@ val fixImgur = patch(SyncPatchStrings.imgur) {
         Imgur.clientId.implement { returnValue(string(id)) }
         // Answered before Volley sends them, failures included, so Sync's old Imgur keys never leave the phone.
         answerRequests(Imgur.answer)
-        addToImageClient(ImageClientPart.IMGUR, Imgur.addTo)
+        addToImageClient(Imgur.addTo)
         // Newer Imgur links put a title before the ID (/a/funny-cat-AbC1234), which Sync would cut to "funny".
         SyncMembers.IMGUR_ID.target().before { param(0).assign(Imgur.withoutTitle(param(0))) }
         // A post that links an album and got no thumbnail from Reddit takes the album's cover.

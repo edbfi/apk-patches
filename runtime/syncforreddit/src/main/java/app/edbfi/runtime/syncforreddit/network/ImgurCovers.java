@@ -11,13 +11,10 @@ import org.json.JSONObject;
 
 /**
  * Imgur album covers. Sync asks its developer's image server for an album's preview as
- * {@code …?url=imgur-album-<id>}. The preview becomes the thumbnail of the album's cover, from Imgur. So does
- * a cover an earlier bundle saved.
+ * {@code …?url=imgur-album-<id>}. The preview becomes the thumbnail of the album's cover, from Imgur.
  */
 public final class ImgurCovers extends LookedUpPreview {
     private static final String PREVIEW = ImageServer.PREFIX + "imgur-album-";
-    // The cover an earlier Reseam bundle gave posts. Sync keeps a post's thumbnail URL in its database.
-    private static final String SAVED_COVER = "https://imgur.com/a/";
 
     private final String clientId;
 
@@ -48,11 +45,10 @@ public final class ImgurCovers extends LookedUpPreview {
         return album == null ? null : PREVIEW + album;
     }
 
-    /** The album ID, not checked, of a preview's or a saved cover's URL, or null for any other URL. */
+    /** The album ID, not checked, of a preview's URL, or null for any other URL. */
     @Override
     protected String link(String url) {
-        if (url.startsWith(PREVIEW)) return url.substring(PREVIEW.length());
-        return url.startsWith(SAVED_COVER) ? url.substring(SAVED_COVER.length()) : null;
+        return url.startsWith(PREVIEW) ? url.substring(PREVIEW.length()) : null;
     }
 
     /** The thumbnail of the album's cover. */

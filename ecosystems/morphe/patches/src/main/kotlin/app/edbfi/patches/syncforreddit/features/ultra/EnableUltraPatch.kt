@@ -7,12 +7,12 @@ import app.edbfi.behaviour.syncforreddit.ultra.PurchaseSite
 import app.edbfi.behaviour.syncforreddit.ultra.RemoteFlag
 import app.edbfi.behaviour.syncforreddit.ultra.TranslationCredit
 import app.edbfi.behaviour.syncforreddit.ultra.UltraScreens
-import app.edbfi.behaviour.xml.dom.DomNode
 import app.edbfi.patches.shared.alwaysReturn
 import app.edbfi.patches.shared.callOf
 import app.edbfi.patches.shared.catalogPatch
 import app.edbfi.patches.shared.checkNoBranchTo
 import app.edbfi.patches.shared.each
+import app.edbfi.patches.shared.editXml
 import app.edbfi.patches.shared.insert
 import app.edbfi.patches.shared.insertOnEveryPath
 import app.edbfi.patches.shared.mutable
@@ -22,12 +22,11 @@ import app.edbfi.patches.shared.replace
 import app.edbfi.patches.shared.returnUnless
 import app.edbfi.patches.shared.rewriteStrings
 import app.edbfi.patches.shared.smali
-import app.edbfi.patches.shared.withDocuments
 import app.edbfi.patches.syncforreddit.Catalog
-import app.edbfi.patches.syncforreddit.EXTENSION
 import app.edbfi.patches.syncforreddit.SYNC_FOR_REDDIT
 import app.edbfi.patches.syncforreddit.addToImageClient
 import app.edbfi.patches.syncforreddit.extensionPatch
+import app.edbfi.patches.syncforreddit.facade
 import app.edbfi.patches.syncforreddit.imageClientHookPatch
 import app.morphe.patcher.extensions.InstructionExtensions.removeInstructions
 import app.morphe.patcher.methodCall
@@ -59,7 +58,7 @@ val enableUltraPatch =
             }
             // An empty image fails in Glide without a request; new translations end in plain text.
             SyncMembers.RENDER_HTML.mutable()
-                .rewriteStrings(TranslationCredit.BADGES.size, "Translate badges") { if (it.startsWith(TranslationCredit.BADGE_SERVER)) "" else null }
+                .rewriteStrings(TranslationCredit.BADGES.size, "Translate badges") { if (it in TranslationCredit.BADGES) "" else null }
             fixMlKit()
 
             UltraMembers.SUBSCRIPTION_REQUEST.mutable().returnUnless(0, locals = 1, "invoke-static {}, $hasPurchase")
@@ -79,10 +78,7 @@ val enableUltraPatch =
             addToImageClient("WebsitePreviews")
             askForWebsitePreviews(UltraMembers.LOAD_SETTINGS.mutable())
 
-            withDocuments(listOf(UltraScreens.BACKUP, UltraScreens.ULTRA, UltraScreens.SETTINGS).map { "res/xml/$it.xml" }) { screens ->
-                val (backup, ultra, settings) = screens.map { DomNode(it.documentElement) }
-                UltraScreens.edit(backup, ultra, settings).run()
-            }
+            for (name in UltraScreens.SCREENS) editXml("res/xml/$name.xml") { UltraScreens.edit(name, it) }
         }
     }
 
@@ -94,7 +90,7 @@ private fun askForWebsitePreviews(method: MutableMethod) {
         methodCall(smali = "$SETTINGS->getBoolean(Ljava/lang/String;Z)Z"),
     )
     val arguments = method.registers(read).joinToString { "v$it" }
-    method.replace(read, "invoke-static { $arguments }, $EXTENSION/WebsitePreviews;->on(${SETTINGS}Ljava/lang/String;Z)Z")
+    method.replace(read, "invoke-static { $arguments }, ${facade("WebsitePreviews")["on"]}")
 }
 
 /**
@@ -105,7 +101,7 @@ private fun showOnlyIfBought(
     method: MutableMethod,
     hasPurchase: String,
 ) {
-    val lookups = listOf("const-string v1, \"ultra_manage_preference\"", "sget-object v1, ${UltraMembers.RESET_KEY.smali()}")
+    val lookups = listOf("const-string v1, \"${UltraScreens.MANAGE_CARD}\"", "sget-object v1, ${UltraMembers.RESET_KEY.smali()}")
     val show = lookups.joinToString("\n") {
         """
             $it

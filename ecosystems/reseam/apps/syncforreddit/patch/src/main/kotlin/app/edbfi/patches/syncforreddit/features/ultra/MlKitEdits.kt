@@ -18,20 +18,7 @@ import app.reseam.patch.points
 import app.reseam.patch.replace
 import app.reseam.patch.skipWhen
 
-/**
- * Translate and Extract text run Google's ML Kit on the device; detecting a language and recognizing text need Google
- * Play services. These edits keep Sync's own code and fix where it fails without them, or late:
- * - Translations end in plain "Translated by Google": Sync's badge was an image on its server.
- * - A failed language detection names its cause and opens Sync's "Translate from" picker, as Sync does when it
- *   detects no language, instead of ending in "Error detecting language". Neither happens once the sheet is gone.
- * - A translation that finishes after its sheet closed, or was recreated on rotation, is saved without closing it,
- *   which crashed.
- * - Translate all ends with "Translation complete" only when it translated something, else with why it didn't.
- * - Extract text names why recognition failed, closes with "Error extracting text" when the image fails to load
- *   instead of spinning, and drops an image or result that arrives after its sheet closed or was recreated on rotation,
- *   which crashed. It closes once the sheet has settled, which an image held in memory doesn't wait for.
- * Morphe's `MlKit.kt` makes the same changes: change both.
- */
+/** Fixes what the `MlKit` facade names, where Translate and Extract text fail without Google Play services, or late. */
 internal fun fixMlKit() {
     UltraMembers.ML_KIT_CALLS.forEach { it.target().method }
     val isLive = UltraMembers.IS_LIVE.target()

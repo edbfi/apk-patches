@@ -4,9 +4,9 @@ package app.edbfi.patches.rifisfun.media.imgur
 import app.edbfi.behaviour.imgur.options.ImgurOptions
 import app.edbfi.behaviour.rifisfun.app.RifMembers
 import app.edbfi.patches.rifisfun.Catalog
-import app.edbfi.patches.rifisfun.EXTENSION
 import app.edbfi.patches.rifisfun.RIF_IS_FUN
 import app.edbfi.patches.rifisfun.extensionPatch
+import app.edbfi.patches.rifisfun.facade
 import app.edbfi.patches.shared.addToClass
 import app.edbfi.patches.shared.catalogOption
 import app.edbfi.patches.shared.catalogPatch
@@ -20,8 +20,8 @@ import app.edbfi.patches.shared.smali
 import app.morphe.patcher.patch.mutableClassDefBy
 import com.android.tools.smali.dexlib2.AccessFlags
 
-private const val IMGUR = "$EXTENSION/Imgur;"
-private const val ALBUM_PARSER = "$EXTENSION/AlbumParser;"
+private val IMGUR = facade("Imgur")
+private val ALBUM_PARSER = facade("AlbumParser")
 
 @Suppress("unused")
 val fixImgurPatch =
@@ -39,13 +39,13 @@ val fixImgurPatch =
             for (cover in RifMembers.ALBUM_COVERS) {
                 cover.mutable().replaceBody(
                     """
-                        invoke-static { p1 }, $IMGUR->cover(Landroid/net/Uri;)Ljava/lang/String;
+                        invoke-static { p1 }, ${IMGUR["cover"]}
                         move-result-object p1
                         return-object p1
                     """,
                 )
             }
-            fillStandIn("$IMGUR->clientId()Ljava/lang/String;", ImgurOptions.clientId(clientId!!))
+            fillStandIn(IMGUR.method("clientId"), ImgurOptions.clientId(clientId!!))
         }
     }
 
@@ -55,7 +55,7 @@ val fixImgurPatch =
  */
 private fun loadAlbum() {
     val task = RifMembers.PARSE_ALBUM.owner
-    val parse = extensionMethod("$ALBUM_PARSER->parseImgurAlbum(Ljava/io/InputStream;)Ljava/lang/Object;", AccessFlags.PUBLIC, AccessFlags.ABSTRACT)
+    val parse = extensionMethod("${ALBUM_PARSER.type}->parseImgurAlbum(Ljava/io/InputStream;)Ljava/lang/Object;", AccessFlags.PUBLIC, AccessFlags.ABSTRACT)
     newMethod(
         task,
         RifMembers.TASK_BACKGROUND.find().name,
@@ -66,7 +66,7 @@ private fun loadAlbum() {
         """
             invoke-virtual { p0 }, ${RifMembers.TASK_URI.smali()}
             move-result-object v0
-            invoke-static { p0, v0 }, $IMGUR->album(Ljava/lang/Object;Landroid/net/Uri;)Ljava/lang/Object;
+            invoke-static { p0, v0 }, ${IMGUR["album"]}
             move-result-object v0
             return-object v0
         """,
@@ -84,5 +84,5 @@ private fun loadAlbum() {
             return-object p0
         """,
     ).addToClass()
-    mutableClassDefBy(task).interfaces.add(ALBUM_PARSER)
+    mutableClassDefBy(task).interfaces.add(ALBUM_PARSER.type)
 }

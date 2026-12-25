@@ -3,9 +3,9 @@ package app.edbfi.patches.rifisfun.media.galleries
 
 import app.edbfi.behaviour.rifisfun.app.RifMembers
 import app.edbfi.patches.rifisfun.Catalog
-import app.edbfi.patches.rifisfun.EXTENSION
 import app.edbfi.patches.rifisfun.RIF_IS_FUN
 import app.edbfi.patches.rifisfun.extensionPatch
+import app.edbfi.patches.rifisfun.facade
 import app.edbfi.patches.shared.catalogPatch
 import app.edbfi.patches.shared.insert
 import app.edbfi.patches.shared.mutable
@@ -18,8 +18,7 @@ import app.morphe.patcher.opcode
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.Opcode
 
-private const val GALLERIES = "$EXTENSION/Galleries;"
-private const val URI = "Landroid/net/Uri;"
+private val GALLERIES = facade("Galleries")
 
 @Suppress("unused")
 val fixGalleriesPatch =
@@ -39,7 +38,7 @@ val fixGalleriesPatch =
 /** Makes the method that builds a request's URI build the one of the post's page. */
 private fun MutableMethod.requestPage() {
     val result = only("built URI", methodCall(definingClass = "Landroid/net/Uri\$Builder;", name = "build"), opcode(Opcode.MOVE_RESULT_OBJECT)) + 1
-    pass(result + 1, "v${registers(result).first()}", "$GALLERIES->pageUri($URI)$URI")
+    pass(result + 1, "v${registers(result).first()}", GALLERIES.method("pageUri"))
 }
 
 /** Hands the parser what the extension's [listing] makes of the reply. [readUri] puts the request's URI in v0. */
@@ -50,7 +49,7 @@ private fun MutableMethod.readPage(
     0,
     """
         $readUri
-        invoke-static { p1, v0 }, $GALLERIES->$listing(Ljava/io/InputStream;$URI)Ljava/io/InputStream;
+        invoke-static { p1, v0 }, ${GALLERIES[listing]}
         move-result-object p1
     """,
     locals = 1,
