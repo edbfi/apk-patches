@@ -251,7 +251,7 @@ public final class MoreComments {
             // This fails the whole answer: nothing could be loaded.
             if (parent == null && failure != null) throw failure;
         }
-        // The first page may already contain other wanted comments. Its rows come first whatever later pages hold.
+        // The first wanted comment's replies come first even if we also need the parent's page.
         JSONArray things = new JSONArray();
         Set<String> added = new HashSet<>();
         JSONObject first = found.get(ids.get(0));
@@ -280,10 +280,19 @@ public final class MoreComments {
             limit = Math.min(limit, sent + Math.max(0, source.budget()));
         }
 
-        // The ones looked at above aren't asked for twice.
+        // A sibling on the parent's page can also hold wanted replies. Stop at the first gap so that a later
+        // sibling can't get ahead of a comment we still have to fetch.
+        int next = first == null ? 0 : 1;
+        for (; next < ids.size(); next++) {
+            String id = ids.get(next);
+            JSONObject comment = found.get(id);
+            if (comment != null) flatten(comment, things, added);
+            else if (!added.contains(id) && !gone.contains(id)) break;
+        }
+
         List<String> rest = new ArrayList<>();
-        for (String id : ids.subList(looked, ids.size())) {
-            if (sent + rest.size() >= limit) break;
+        for (int i = Math.max(looked, next); i < ids.size() && sent + rest.size() < limit; i++) {
+            String id = ids.get(i);
             if (!found.containsKey(id) && !added.contains(id)) rest.add(id);
         }
         if (!rest.isEmpty() && System.nanoTime() - deadline < 0) {
@@ -291,9 +300,9 @@ public final class MoreComments {
             collect(rest, fetchAll(source, rest, false, pool, deadline), found, gone);
         }
 
-        for (String id : ids) {
-            JSONObject comment = found.get(id);
-            if (comment != null && comment != first) flatten(comment, things, added);
+        for (int i = next; i < ids.size(); i++) {
+            JSONObject comment = found.get(ids.get(i));
+            if (comment != null) flatten(comment, things, added);
         }
         // Not for the next tap: comments Reddit no longer has, and ones already in the list or in one of its rows.
         added.addAll(gone);

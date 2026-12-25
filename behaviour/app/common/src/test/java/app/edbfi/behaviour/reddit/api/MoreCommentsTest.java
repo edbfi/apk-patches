@@ -156,12 +156,12 @@ public class MoreCommentsTest {
         Pages pages = new Pages().with(comment("p", LINK,
                 comment("shown", "t1_p"),
                 comment("a", "t1_p", comment("a1", "t1_a", comment("a2", "t1_a1"))),
-                comment("b", "t1_p", more)));
+                comment("b", "t1_p", comment("y", "t1_b"), more)));
 
-        JSONArray things = things(Arrays.asList("a", "b"), pages, POOL, TIMEOUT);
+        JSONArray things = things(Arrays.asList("a", "b", "y"), pages, POOL, TIMEOUT);
 
         assertEquals(Arrays.asList("a under t1_p", "a1 under t1_a", "a2 under t1_a1", "b under t1_p",
-                "more x under t1_b"), rows(things));
+                "y under t1_b", "more x under t1_b"), rows(things));
         assertEquals(Arrays.asList("a", "p (parent)"), pages.requested);
     }
 
@@ -189,6 +189,16 @@ public class MoreCommentsTest {
 
         assertEquals(Arrays.asList("c1 under t3_post", "more z under t1_c1", "c3 under t3_post", "more c2 under t3_post"), rows);
         assertEquals(1, Collections.frequency(pages.requested, "c2"));
+    }
+
+    @Test
+    public void aCommentMissingFromTheAppsPageIsNotOfferedAgain() throws Exception {
+        Pages pages = new Pages().with(comment("c1", LINK));
+
+        JSONArray things = MoreComments.things(LINK, ids(2), pages, page(comment("other", LINK)), POOL, TIMEOUT);
+
+        assertEquals(Arrays.asList("c1 under t3_post"), rows(things));
+        assertEquals(Arrays.asList("c1"), pages.requested);
     }
 
     @Test
