@@ -158,13 +158,19 @@ private fun MutableMethod.checkInsertion(
 
 private val RESULT_READS = setOf(Opcode.MOVE_RESULT, Opcode.MOVE_RESULT_WIDE, Opcode.MOVE_RESULT_OBJECT, Opcode.MOVE_EXCEPTION)
 
-/** Puts the one instruction [code], once it [assemble]s, in place of the one at [index], branches to it included. */
+/**
+ * Puts the one instruction [code], once it [assemble]s, in place of the one at [index], branches to it included. A call in
+ * place of a call must return the same type, as the app's code goes on with it.
+ */
 internal fun MutableMethod.replace(
     index: Int,
     code: String,
 ) {
-    instructionAt(index)
-    replaceInstruction(index, assemble(code).singleOrNull() ?: throw PatchException("More than one instruction for one of $definingClass->$name"))
+    val old = instructionAt(index).getReference<MethodReference>()
+    val instruction = assemble(code).singleOrNull() ?: throw PatchException("More than one instruction for one of $definingClass->$name")
+    val new = instruction.getReference<MethodReference>()
+    if (old != null && new != null && old.returnType != new.returnType) throw PatchException("${new.smali()} doesn't return what ${old.smali()} does")
+    replaceInstruction(index, instruction)
 }
 
 /**
