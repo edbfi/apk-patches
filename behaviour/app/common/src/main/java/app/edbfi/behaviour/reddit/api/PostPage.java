@@ -3,7 +3,6 @@ package app.edbfi.behaviour.reddit.api;
 
 import app.edbfi.behaviour.reddit.links.RedditHost;
 import java.net.URI;
-import java.net.URISyntaxException;
 import java.util.Locale;
 import java.util.regex.Pattern;
 import org.json.JSONArray;
@@ -34,7 +33,7 @@ public final class PostPage {
      * once, keeping the first raw_json parameter verbatim, including an empty value.
      */
     public static PostPage fromInfo(String url) {
-        URI uri = redditUri(url);
+        URI uri = RedditHost.parse(url);
         if (uri == null) return null;
         String path = uri.getPath();
         if (!"/api/info.json".equals(path) && !"/api/info".equals(path) && !"/api/info/".equals(path)) return null;
@@ -58,7 +57,7 @@ public final class PostPage {
 
     /** The post ID of a page URL this class builds, on a Reddit host, or null for any other URL. */
     public static String pagePostId(String url) {
-        URI uri = redditUri(url);
+        URI uri = RedditHost.parse(url);
         if (uri == null || uri.getRawFragment() != null) return null;
         String path = uri.getRawPath();
         if (path == null || !PAGE_PATH.matcher(path).matches()) return null;
@@ -76,21 +75,5 @@ public final class PostPage {
             throw new JSONException("The page is not about post " + post);
         }
         return listing;
-    }
-
-    /** The URL as a URI if it is http or https to reddit.com or a subdomain, with no port or user info, else null. */
-    private static URI redditUri(String url) {
-        if (url == null) return null;
-        URI uri;
-        try {
-            uri = new URI(url);
-        } catch (URISyntaxException error) {
-            return null;
-        }
-        String scheme = uri.getScheme();
-        if (!"https".equalsIgnoreCase(scheme) && !"http".equalsIgnoreCase(scheme)) return null;
-        String host = uri.getHost();
-        if (host == null || uri.getPort() != -1 || uri.getRawUserInfo() != null) return null;
-        return RedditHost.matches(host) ? uri : null;
     }
 }

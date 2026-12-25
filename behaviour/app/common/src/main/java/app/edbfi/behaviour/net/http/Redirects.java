@@ -27,7 +27,8 @@ public final class Redirects {
     public static Http.Reply get(Http.Transport transport, String url, Map<String, String> headers, Allowed allowed,
             int maxRedirects, int timeoutMs, int maxBytes) throws IOException {
         for (int hop = 0; hop <= maxRedirects; hop++) {
-            if (!allowed(url, allowed)) throw new IOException("Not an allowed URL: " + url);
+            URI uri = WebLinks.https(url);
+            if (uri == null || !allowed.allows(uri)) throw new IOException("Not an allowed URL: " + url);
             Http.Reply reply = transport.send("GET", url, headers, null, false, timeoutMs, maxBytes);
             String target = target(url, reply.status, reply.header("Location"));
             if (target == null) return reply;
@@ -36,23 +37,8 @@ public final class Redirects {
         throw new IOException("Too many redirects, last to " + url);
     }
 
-    /**
-     * Whether {@code url} is an https URL with a host, without user info, on the default port (none or 443), that is
-     * allowed.
-     */
-    public static boolean allowed(String url, Allowed allowed) {
-        if (url == null) return false;
-        try {
-            URI uri = new URI(url);
-            return "https".equalsIgnoreCase(uri.getScheme()) && uri.getHost() != null && uri.getRawUserInfo() == null
-                    && (uri.getPort() == -1 || uri.getPort() == 443) && allowed.allows(uri);
-        } catch (URISyntaxException error) {
-            return false;
-        }
-    }
-
     /** Whether the status is one of a redirect that names where to go. */
-    public static boolean isRedirect(int status) {
+    private static boolean isRedirect(int status) {
         return status == 301 || status == 302 || status == 303 || status == 307 || status == 308;
     }
 

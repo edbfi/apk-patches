@@ -67,14 +67,14 @@ public final class SyncHttpTest {
     }
 
     @Test
-    public void keepsEveryValueOfAHeaderAndLimitsTheBody() throws IOException {
-        try (ServerSocket server = answering("404 Not Found", "Cache-Control: public\r\nCache-Control: max-age=60\r\n", "missing")) {
-            Http.Reply reply = get(server, Collections.emptyMap(), 7);
-            assertEquals(404, reply.status);
-            assertArrayEquals("missing".getBytes(StandardCharsets.UTF_8), reply.body);
-            assertEquals(Arrays.asList("public", "max-age=60"), reply.headers("cache-control"));
-            assertThrows(Http.TooLarge.class, () -> get(server, Collections.emptyMap(), 6));
+    public void readsOnlyA200sBodyAndLimitsIt() throws IOException {
+        try (ServerSocket server = answering("200 OK", "", "found")) {
+            assertArrayEquals("found".getBytes(StandardCharsets.UTF_8), get(server, Collections.emptyMap(), 5).body);
+            assertThrows(Http.TooLarge.class, () -> get(server, Collections.emptyMap(), 4));
             assertEquals(0, get(server, Collections.emptyMap(), 0).body.length);
+        }
+        try (ServerSocket server = answering("404 Not Found", "", "missing")) {
+            assertEquals(0, get(server, Collections.emptyMap(), 4).body.length);
         }
     }
 

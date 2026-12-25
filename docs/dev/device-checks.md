@@ -129,9 +129,10 @@ Changes under `runtime/` or `facades/` run the checks of what uses them, in both
 
 Run the `PostPage`, `GalleryRepair`, `MoreComments`, `ShareLinks`, Redgifs, Imgur and Tenor checks, and rif's `MediaLinks`.
 
-### `RedditHost` · both apps
+### `RedditHost` or `WebLinks` · both apps
 
-Run the `AppToken`, `PostPage`, `ShareLinks` and `MediaLinks` checks.
+Run the `AppToken`, `PostPage`, `ShareLinks` and `MediaLinks` checks. For `WebLinks`, also
+the `GalleryRepair`, `MoreComments`, Redgifs, Imgur and Tenor ones.
 
 ### `AppToken` · rif
 

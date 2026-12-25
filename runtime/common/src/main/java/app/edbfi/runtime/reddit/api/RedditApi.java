@@ -5,7 +5,6 @@ import app.edbfi.behaviour.net.http.Http;
 import app.edbfi.behaviour.net.http.Redirects;
 import app.edbfi.behaviour.reddit.api.AppToken;
 import java.io.IOException;
-import java.net.URI;
 import java.util.Map;
 
 /**
@@ -21,30 +20,13 @@ public final class RedditApi {
     private RedditApi() {}
 
     /**
-     * A GET of {@code url} on {@code host} with {@code headers}, the app's token among them. Redirects are followed
-     * only to {@link #allowed} URLs; anything else throws IOException before it is sent.
+     * A GET of {@code url} on {@code host} with {@code headers}, the app's token among them. That and every redirect must
+     * be an https URL on the host, without user info, on the default port, that takes Reddit's token: anything else throws
+     * IOException before it is sent.
      */
     public static Http.Reply get(Http.Transport transport, String url, String host, Map<String, String> headers,
             int timeoutMs) throws IOException {
-        if (!allowed(url, host)) throw new IOException("Not a Reddit API URL on " + host + ": " + url);
-        return Redirects.get(transport, url, headers, on(host), MAX_REDIRECTS, timeoutMs, MAX_BYTES);
-    }
-
-    /**
-     * Whether {@code url} is an https URL on {@code host}, without user info, on the default port, that takes Reddit's
-     * token.
-     */
-    public static boolean allowed(String url, String host) {
-        return Redirects.allowed(url, on(host));
-    }
-
-    private static Redirects.Allowed on(final String host) {
-        return new Redirects.Allowed() {
-            @Override
-            public boolean allows(URI uri) {
-                return host != null && host.equalsIgnoreCase(uri.getHost())
-                        && AppToken.usesAppToken(uri.getScheme(), uri.getHost(), uri.getPath());
-            }
-        };
+        return Redirects.get(transport, url, headers, uri -> uri.getHost().equalsIgnoreCase(host)
+                && AppToken.usesAppToken(uri.getScheme(), uri.getHost(), uri.getPath()), MAX_REDIRECTS, timeoutMs, MAX_BYTES);
     }
 }
