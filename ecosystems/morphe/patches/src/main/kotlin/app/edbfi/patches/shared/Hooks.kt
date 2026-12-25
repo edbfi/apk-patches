@@ -57,14 +57,15 @@ internal fun MutableMethod.insertOnEveryPath(
 
 /**
  * Puts a value through our code before the instruction at [index]: [call] takes [arguments], as smali lists them, and its
- * result goes in [register]. A range names any register, which a plain call can't above v15.
+ * result goes in [register], which its last argument came from. A range names any register, which a plain call can't
+ * above v15.
  */
 internal fun MutableMethod.pass(
     index: Int,
     register: String,
     call: String,
     arguments: String = "$register .. $register",
-) = insert(index, invokeStatic(call, arguments) + "\n" + moveResult(call, register))
+) = insert(index, passing(call, arguments, register))
 
 /** [pass] at an instruction branches may land on: they run the code too. */
 internal fun MutableMethod.passOnEveryPath(
@@ -72,7 +73,7 @@ internal fun MutableMethod.passOnEveryPath(
     register: String,
     call: String,
     arguments: String = "$register .. $register",
-) = insertOnEveryPath(index, invokeStatic(call, arguments) + "\n" + moveResult(call, register))
+) = insertOnEveryPath(index, passing(call, arguments, register))
 
 /**
  * Returns from the method before the instruction at [index] if the last call in [code], which uses the method's first
@@ -110,10 +111,15 @@ private fun MutableMethod.returnOn(
     insert(index, "$code\n$read\n$stay v0, :original\n$leave", locals)
 }
 
-private fun invokeStatic(
+private fun passing(
     call: String,
     arguments: String,
-) = "invoke-static${if (".." in arguments) "/range" else ""} { $arguments }, $call"
+    register: String,
+): String {
+    val type = call.substringAfterLast(')')
+    if (!call.substringBeforeLast(')').endsWith(type)) throw PatchException("$call doesn't return the type it takes last")
+    return "invoke-static${if (".." in arguments) "/range" else ""} { $arguments }, $call\n${moveResult(call, register)}"
+}
 
 /** Reads the result of [call], which returns something, into [register]. */
 internal fun moveResult(

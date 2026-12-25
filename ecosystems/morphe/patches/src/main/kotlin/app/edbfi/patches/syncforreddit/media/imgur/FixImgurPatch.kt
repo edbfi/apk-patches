@@ -10,14 +10,14 @@ import app.edbfi.patches.shared.mutable
 import app.edbfi.patches.shared.pass
 import app.edbfi.patches.shared.returnIf
 import app.edbfi.patches.syncforreddit.Catalog
-import app.edbfi.patches.syncforreddit.EXTENSION
 import app.edbfi.patches.syncforreddit.SYNC_FOR_REDDIT
 import app.edbfi.patches.syncforreddit.addToImageClient
 import app.edbfi.patches.syncforreddit.answerRequests
+import app.edbfi.patches.syncforreddit.facade
 import app.edbfi.patches.syncforreddit.imageClientHookPatch
 import app.edbfi.patches.syncforreddit.volleyPatch
 
-private const val IMGUR = "$EXTENSION/Imgur;"
+private val IMGUR = facade("Imgur")
 
 @Suppress("unused")
 val fixImgurPatch =
@@ -29,11 +29,11 @@ val fixImgurPatch =
 
         execute {
             // Newer Imgur links put a title before the ID (/a/funny-cat-AbC1234), which the app would cut to "funny".
-            SyncMembers.IMGUR_ID.mutable().pass(0, "p0", "$IMGUR->withoutTitle(Ljava/lang/String;)Ljava/lang/String;", "p0")
+            SyncMembers.IMGUR_ID.mutable().pass(0, "p0", IMGUR["withoutTitle"], "p0")
             // A post that links an album and got no thumbnail from Reddit takes the album's cover.
             SyncMembers.POST_THUMBNAIL.mutable()
-                .returnIf(0, locals = 1, "invoke-static/range { p0 .. p0 }, $IMGUR->postThumbnail(Lorg/json/JSONObject;)Ljava/lang/String;")
-            fillStandIn("$IMGUR->clientId()Ljava/lang/String;", ImgurOptions.clientId(clientId!!))
+                .returnIf(0, locals = 1, "invoke-static/range { p0 .. p0 }, ${IMGUR["postThumbnail"]}")
+            fillStandIn(IMGUR["clientId"], ImgurOptions.clientId(clientId!!))
             answerRequests("Imgur")
             addToImageClient("Imgur")
         }

@@ -24,6 +24,7 @@ public final class UltraScreens {
     public static final String CLOUD_BACKUP_DIVIDER = "ultra_backup_divider";
     public static final String SUBSCRIBER_SECTION = "ultra_cloud_section";
     public static final String CLOUD_SHORTCUT = "ultra_cloud";
+    public static final String MANAGE_CARD = "ultra_manage_preference";
     public static final String WEBSITE_PREVIEWS = "ultra_website_previews";
 
     private static final String GUEST_SECTION = "ultra_perks";

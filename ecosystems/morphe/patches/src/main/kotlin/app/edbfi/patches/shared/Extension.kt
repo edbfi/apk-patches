@@ -11,8 +11,17 @@ import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
-// Injected code names the extension's methods in smali, which no compiler checks: a method since renamed or given
-// another signature would only fail in the app. The helpers in Hooks.kt look each one up as they assemble the code.
+/** One of the extension's classes, by its smali [type]. A patch names a method of it, and the class says the rest. */
+internal class Facade(val type: String) {
+    /** The one method of this name. */
+    fun method(name: String): Method {
+        val owner = classDefByOrNull(type) ?: throw PatchException("The extension added no $type")
+        return owner.methods.filter { it.name == name }.one("$name in $type")
+    }
+
+    /** The one method of this name as smali names it in a call. The helpers in Hooks.kt check how the code calls it. */
+    operator fun get(name: String): String = method(name).smali()
+}
 
 /** The extension's method that smali names [reference], with [flags]. */
 internal fun extensionMethod(

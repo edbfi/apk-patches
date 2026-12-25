@@ -3,9 +3,9 @@ package app.edbfi.patches.rifisfun.api.morecomments
 
 import app.edbfi.behaviour.rifisfun.app.RifMembers
 import app.edbfi.patches.rifisfun.Catalog
-import app.edbfi.patches.rifisfun.EXTENSION
 import app.edbfi.patches.rifisfun.RIF_IS_FUN
 import app.edbfi.patches.rifisfun.extensionPatch
+import app.edbfi.patches.rifisfun.facade
 import app.edbfi.patches.shared.addToClass
 import app.edbfi.patches.shared.callOf
 import app.edbfi.patches.shared.catalogPatch
@@ -23,9 +23,8 @@ import app.morphe.patcher.util.proxy.mutableTypes.MutableField.Companion.toMutab
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.immutable.ImmutableField
 
-private const val MORE_COMMENTS = "$EXTENSION/MoreComments;"
+private val MORE_COMMENTS = facade("MoreComments")
 private const val OBJECT = "Ljava/lang/Object;"
-private const val URI = "Landroid/net/Uri;"
 
 /** The field the loader keeps its CommentRequest in. */
 private const val REQUEST = "edbfiRequest"
@@ -57,7 +56,7 @@ val fixMoreCommentsPatch =
                 locals = 1,
                 """
                     iget-object v0, p0, $request
-                    invoke-static { v0, p3, p4 }, $MORE_COMMENTS->sending(${OBJECT}Ljava/lang/String;$URI)V
+                    invoke-static { v0, p3, p4 }, ${MORE_COMMENTS["sending"]}
                     invoke-super { p0, p1, p2, p3, p4 }, ${headers.smali()}
                     return-void
                 """,
@@ -70,12 +69,12 @@ val fixMoreCommentsPatch =
             constructor.insert(
                 send,
                 """
-                    invoke-static { v$form }, $MORE_COMMENTS->request(Ljava/util/List;)$OBJECT
+                    invoke-static { v$form }, ${MORE_COMMENTS["request"]}
                     move-result-object v$form
                     iput-object v$form, v$self, $request
-                    invoke-static { v$form, v$endpoint }, $MORE_COMMENTS->uri($OBJECT$URI)$URI
+                    invoke-static { v$form, v$endpoint }, ${MORE_COMMENTS["uri"]}
                     move-result-object v$endpoint
-                    invoke-static { v$form }, $MORE_COMMENTS->form($OBJECT)Ljava/util/List;
+                    invoke-static { v$form }, ${MORE_COMMENTS["form"]}
                     move-result-object v$form
                 """,
             )
@@ -85,11 +84,11 @@ val fixMoreCommentsPatch =
                     iget-object v0, p0, $request
                     invoke-static { }, ${RifMembers.USER_AGENT.smali()}
                     move-result-object v1
-                    invoke-static { v0, p0, p1, v1 }, $MORE_COMMENTS->answer($OBJECT${OBJECT}Ljava/io/InputStream;Ljava/lang/String;)Ljava/io/InputStream;
+                    invoke-static { v0, p0, p1, v1 }, ${MORE_COMMENTS["answer"]}
                     move-result-object p1
                 """,
                 locals = 2,
             )
-            fillStandIn("$MORE_COMMENTS->isLoadCanceled($OBJECT)Z", RifMembers.LOAD_CANCELED)
+            fillStandIn(MORE_COMMENTS["isLoadCanceled"], RifMembers.LOAD_CANCELED)
         }
     }

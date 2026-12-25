@@ -23,10 +23,10 @@ import app.edbfi.patches.shared.returnUnless
 import app.edbfi.patches.shared.rewriteStrings
 import app.edbfi.patches.shared.smali
 import app.edbfi.patches.syncforreddit.Catalog
-import app.edbfi.patches.syncforreddit.EXTENSION
 import app.edbfi.patches.syncforreddit.SYNC_FOR_REDDIT
 import app.edbfi.patches.syncforreddit.addToImageClient
 import app.edbfi.patches.syncforreddit.extensionPatch
+import app.edbfi.patches.syncforreddit.facade
 import app.edbfi.patches.syncforreddit.imageClientHookPatch
 import app.morphe.patcher.extensions.InstructionExtensions.removeInstructions
 import app.morphe.patcher.methodCall
@@ -90,7 +90,7 @@ private fun askForWebsitePreviews(method: MutableMethod) {
         methodCall(smali = "$SETTINGS->getBoolean(Ljava/lang/String;Z)Z"),
     )
     val arguments = method.registers(read).joinToString { "v$it" }
-    method.replace(read, "invoke-static { $arguments }, $EXTENSION/WebsitePreviews;->on(${SETTINGS}Ljava/lang/String;Z)Z")
+    method.replace(read, "invoke-static { $arguments }, ${facade("WebsitePreviews")["on"]}")
 }
 
 /**
@@ -101,7 +101,7 @@ private fun showOnlyIfBought(
     method: MutableMethod,
     hasPurchase: String,
 ) {
-    val lookups = listOf("const-string v1, \"ultra_manage_preference\"", "sget-object v1, ${UltraMembers.RESET_KEY.smali()}")
+    val lookups = listOf("const-string v1, \"${UltraScreens.MANAGE_CARD}\"", "sget-object v1, ${UltraMembers.RESET_KEY.smali()}")
     val show = lookups.joinToString("\n") {
         """
             $it

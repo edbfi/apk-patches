@@ -144,7 +144,8 @@ Paths in the Morphe and Reseam sections are relative to each edition unless stat
 - Bundles share a class loader. Use `patches/src/main/resources/edbfi/<app>/<feature>/` and name the extension
   `extensions/edbfi/<app>.mpe`.
 - `extensions/<app>/` builds the shared facades and what they call. Call only facades from smali so R8 follows their
-  references, and fill in their `native` methods with `fillStandIn`, given the member when that is all they call.
+  references, by name, as `facade("Imgur")["cover"]`: the extension says the rest. Fill in their `native` methods with
+  `fillStandIn`, given the member when that is all they call.
   Keep stubs compile-only, share ProGuard rules and exclude kotlin-stdlib at runtime.
   Stub modules compile `runtime/stubs/<app>/` and `facades/export/`.
 

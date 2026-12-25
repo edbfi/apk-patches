@@ -6,9 +6,9 @@ import app.edbfi.patches.shared.catalogPatch
 import app.edbfi.patches.shared.insert
 import app.edbfi.patches.shared.mutable
 import app.edbfi.patches.syncforreddit.Catalog
-import app.edbfi.patches.syncforreddit.EXTENSION
 import app.edbfi.patches.syncforreddit.SYNC_FOR_REDDIT
 import app.edbfi.patches.syncforreddit.extensionPatch
+import app.edbfi.patches.syncforreddit.facade
 
 /**
  * Unwraps the link at the start of the app's link router (see Fix /s/ links), before the app classifies it. The app
@@ -27,7 +27,7 @@ val fixMediaLinksPatch =
             SyncMembers.ROUTE_LINK.mutable().insert(
                 0,
                 """
-                    invoke-static/range { p3 .. p3 }, $EXTENSION/MediaLinks;->unwrap(Ljava/lang/String;)Ljava/lang/String;
+                    invoke-static/range { p3 .. p3 }, ${facade("MediaLinks")["unwrap"]}
                     move-result-object v0
                     move-object/from16 p3, v0
                 """,

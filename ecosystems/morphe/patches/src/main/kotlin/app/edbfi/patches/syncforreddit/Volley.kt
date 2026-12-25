@@ -12,7 +12,7 @@ internal val volleyPatch =
     patch {
         dependsOn(extensionPatch)
 
-        execute { fillStandIn("$EXTENSION/Volley;->client()Lokhttp3/OkHttpClient;", SyncMembers.API_CLIENT) }
+        execute { fillStandIn(facade("Volley")["client"], SyncMembers.API_CLIENT) }
     }
 
 /**
@@ -20,6 +20,6 @@ internal val volleyPatch =
  * app sends them, failures included. It returns null for every other request, which goes on as before.
  */
 internal fun answerRequests(className: String) {
-    val answer = "$EXTENSION/$className;->answer(Lcom/android/volley/Request;)Lcom/android/volley/NetworkResponse;"
+    val answer = facade(className)["answer"]
     SyncMembers.PERFORM_REQUEST.mutable().returnIf(0, locals = 1, "invoke-static/range { p1 .. p1 }, $answer")
 }

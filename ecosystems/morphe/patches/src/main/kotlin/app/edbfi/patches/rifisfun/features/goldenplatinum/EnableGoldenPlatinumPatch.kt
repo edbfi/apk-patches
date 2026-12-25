@@ -55,12 +55,7 @@ val enableGoldenPlatinumPatch =
         }
     }
 
-/**
- * The paid build is a package of its own; the free one has the same features while its "Ads & pro features" setting is
- * on. Each pro check asks both: here the package comparison passes, so the setting only switches ads, as the paid
- * build has none. The package name itself stays, as the account type, providers and push messages are keyed on it.
- * Synccit and new post notifications need servers that are gone: they stay off.
- */
+/** Makes every pro check pass. Synccit and new post notifications need servers that are gone: they stay off. */
 private fun unlockFeatures() {
     // `"…redditdonation".equals(packageName)` becomes the literal compared to itself: true.
     val equals = methodCall("Ljava/lang/String;->equals(Ljava/lang/Object;)Z")

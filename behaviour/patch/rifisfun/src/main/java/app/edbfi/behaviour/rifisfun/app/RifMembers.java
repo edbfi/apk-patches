@@ -168,10 +168,12 @@ public final class RifMembers {
 
     /**
      * Every pro check, one in each method: it compares the package name to {@link #PAID_PACKAGE} and reads the "Ads &
-     * pro features" setting. They are of tablet layout, cards, the native gallery and album viewers, custom themes and
-     * their scripts, moderator tools, Reddit's visited-links sync, synccit and new post notifications. The other
-     * methods that hold that name use it for something else: rif's own packages left out of "Open with", app link
-     * verification, and importing the free app's settings into the paid one.
+     * pro features" setting. With the comparison made to pass, the setting only switches ads, as the paid build has
+     * none. The package name itself stays, as the account type, providers and push messages are keyed on it. They are
+     * of tablet layout, cards, the native gallery and album viewers, custom themes and their scripts, moderator tools,
+     * Reddit's visited-links sync, synccit and new post notifications. The other methods that hold that name use it for
+     * something else: rif's own packages left out of "Open with", app link verification, and importing the free app's
+     * settings into the paid one.
      */
     public static final List<AppMethod> PRO_METHODS = Collections.unmodifiableList(Arrays.asList(
             pro("Lc4/q$b;->onMenuItemClick(Landroid/view/MenuItem;)Z"),

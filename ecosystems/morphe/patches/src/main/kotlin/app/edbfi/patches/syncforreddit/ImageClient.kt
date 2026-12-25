@@ -47,4 +47,4 @@ private fun MutableMethod.addPart(
     insertOnEveryPath(index, "invoke-static/range { v$builder .. v$builder }, ${part(className)}")
 }
 
-private fun part(className: String) = "$EXTENSION/$className;->addTo(Lokhttp3/OkHttpClient\$Builder;)V"
+private fun part(className: String) = facade(className)["addTo"]

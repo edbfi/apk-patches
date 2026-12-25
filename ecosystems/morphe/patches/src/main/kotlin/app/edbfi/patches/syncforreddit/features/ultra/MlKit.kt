@@ -16,7 +16,7 @@ import app.edbfi.patches.shared.replaceBody
 import app.edbfi.patches.shared.returnUnless
 import app.edbfi.patches.shared.rewriteStrings
 import app.edbfi.patches.shared.smali
-import app.edbfi.patches.syncforreddit.EXTENSION
+import app.edbfi.patches.syncforreddit.facade
 import app.morphe.patcher.extensions.InstructionExtensions.removeInstruction
 import app.morphe.patcher.opcode
 import app.morphe.patcher.patch.PatchException
@@ -24,30 +24,13 @@ import app.morphe.patcher.string
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 
-private const val ML_KIT = "$EXTENSION/MlKit;"
-private const val STRING = "Ljava/lang/String;"
-private const val EXCEPTION = "Ljava/lang/Exception;"
-private const val CONTENT_VALUES = "[Landroid/content/ContentValues;"
+private val ML_KIT = facade("MlKit")
 private const val DRAWABLE = "Landroid/graphics/drawable/Drawable;"
-private const val ON_SUCCESS = "Lcom/google/android/gms/tasks/OnSuccessListener;"
 
-/**
- * Translate and Extract text run Google's ML Kit on the device; detecting a language and recognizing text need Google
- * Play services. These edits keep Sync's own code and fix where it fails without them, or late:
- * - Translations end in plain "Translated by Google": Sync's badge was an image on its server.
- * - A failed language detection names its cause and opens Sync's "Translate from" picker, as Sync does when it
- *   detects no language, instead of ending in "Error detecting language". Neither happens once the sheet is gone.
- * - A translation that finishes after its sheet closed, or was recreated on rotation, is saved without closing the
- *   sheet, which crashed the app.
- * - Translate all ends with "Translation complete" only when it translated something, else with why it didn't.
- * - Extract text names why recognition failed, closes with "Error extracting text" when the image fails to load
- *   instead of spinning, and drops an image or result that arrives after its sheet closed or was recreated on rotation,
- *   which crashed the app. It closes once the sheet has settled, which an image held in memory doesn't wait for.
- * Reseam's `MlKitEdits.kt` makes the same changes: change both.
- */
+/** Fixes what the `MlKit` facade names, where Translate and Extract text fail without Google Play services, or late. */
 internal fun fixMlKit() {
     UltraMembers.ML_KIT_CALLS.forEach { it.find() }
-    fillStandIn("$ML_KIT->isLive(Ljava/lang/Object;)Z", UltraMembers.IS_LIVE)
+    fillStandIn(ML_KIT["isLive"], UltraMembers.IS_LIVE)
     for (format in UltraMembers.TRANSLATION_FORMATS) {
         format.mutable().rewriteStrings(1, "translation badges") { if (it == TranslationCredit.LINK) TranslationCredit.TEXT else null }
     }
@@ -100,7 +83,7 @@ private fun fixLanguageDetection() {
             new-instance v2, ${UltraMembers.LANGUAGE_LISTENER.owner}
             const-string v3, ""
             invoke-direct { v2, v0, v3 }, ${UltraMembers.LANGUAGE_LISTENER.smali()}
-            invoke-static { v0, v1, v2, p1 }, $ML_KIT->languageDetectionFailed(Ljava/lang/Object;Landroid/view/View;$ON_SUCCESS$EXCEPTION)V
+            invoke-static { v0, v1, v2, p1 }, ${ML_KIT["languageDetectionFailed"]}
             return-void
         """,
         locals = 4,
@@ -137,7 +120,7 @@ private fun fixTranslateAll() {
         notice + 1,
         """
             iget-object v$register, p0, ${UltraMembers.TRANSLATIONS.smali()}
-            invoke-static { v$register }, $ML_KIT->translateAllFinished($CONTENT_VALUES)$STRING
+            invoke-static { v$register }, ${ML_KIT["translateAllFinished"]}
             move-result-object v$register
         """,
     )
@@ -155,7 +138,7 @@ private fun fixExtractText() {
     val view = UltraMembers.GET_VIEW.smali()
     val close = UltraMembers.CLOSE_ACCESSOR.smali()
     fillStandIn(
-        "$ML_KIT->closeSheet(Ljava/lang/Object;$STRING)V",
+        ML_KIT["closeSheet"],
         locals = 0,
         """
             check-cast p0, ${UltraMembers.DISMISS.owner}
@@ -180,7 +163,7 @@ private fun fixExtractText() {
         """
             invoke-virtual { p0 }, $view
             move-result-object v0
-            invoke-static { p0, v0, p1 }, $ML_KIT->closeExtractText(Ljava/lang/Object;Landroid/view/View;$STRING)V
+            invoke-static { p0, v0, p1 }, ${ML_KIT["closeExtractText"]}
             return-void
         """,
         locals = 1,
@@ -188,7 +171,7 @@ private fun fixExtractText() {
     UltraMembers.TEXT_RECOGNITION_FAILED.mutable().replaceBody(
         """
             iget-object v0, p0, ${UltraMembers.TEXT_RECOGNITION_FAILED_SHEET.smali()}
-            invoke-static { p1 }, $ML_KIT->textRecognitionFailed($EXCEPTION)$STRING
+            invoke-static { p1 }, ${ML_KIT["textRecognitionFailed"]}
             move-result-object v1
             invoke-static { v0, v1 }, $close
             return-void

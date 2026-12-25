@@ -23,10 +23,8 @@ import app.reseam.patch.patch
 import app.reseam.patch.points
 
 /**
- * The paid build is a package of its own; the free one has the same features while its "Ads & pro features" setting is
- * on. Each pro check asks both: here the package comparison passes, so the setting only switches ads, as the paid
- * build has none. The package name itself stays, as the account type, providers and push messages are keyed on it.
- * Synccit and new post notifications need servers that are gone: they stay off, and their settings go.
+ * Makes every pro check pass. Synccit and new post notifications need servers that are gone: they stay off, and their
+ * settings go.
  */
 val goldenPlatinum = patch(RifPatchStrings.goldenplatinum) {
     description(RifPatchStrings.goldenplatinumDescription)
