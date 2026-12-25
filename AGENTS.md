@@ -143,10 +143,11 @@ Paths in the Morphe and Reseam sections are relative to each edition unless stat
   Morphe alone quietly rewrites code whose registers don't fit.
 - Bundles share a class loader. Use `patches/src/main/resources/edbfi/<app>/<feature>/` and name the extension
   `extensions/edbfi/<app>.mpe`.
-- `extensions/<app>/` builds the shared facades and what they call. Call only facades from smali so R8 follows their
-  references, by name, as `facade("Imgur")["cover"]`: the signature comes from the extension. Fill in their `native`
-  methods with `fillStandIn`, given the member when that is all they call. Keep stubs compile-only, share ProGuard
-  rules and exclude kotlin-stdlib at runtime. Stub modules compile `runtime/stubs/<app>/` and `facades/export/`.
+- `extensions/<app>/` builds the shared facades and what they call. Call only facades from smali, so R8 follows their
+  references. Name a method as `facade("Imgur")["cover"]`: the signature comes from the extension. Patching doesn't
+  check the types a hook passes, so after changing a facade's parameters, check each patch that calls it. Fill in their
+  `native` methods with `fillStandIn`, given the member when that is all they call. Keep stubs compile-only, share
+  ProGuard rules and exclude kotlin-stdlib at runtime. Stub modules compile `runtime/stubs/<app>/` and `facades/export/`.
 
 ## Reseam (`ecosystems/reseam/`)
 

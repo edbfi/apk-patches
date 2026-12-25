@@ -5,7 +5,6 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertThrows;
 
 import app.edbfi.behaviour.xml.dom.TestXml;
-import app.edbfi.behaviour.xml.nodes.XmlNode;
 import org.junit.Test;
 
 public class TypedTextTest {
@@ -32,8 +31,9 @@ public class TypedTextTest {
             LAYOUT.replace("FrameLayout", "ViewGroup"),
             "<ScrollView xmlns:android='a' android:padding='1dp'/>",
         }) {
-            XmlNode root = new TestXml(changed).root();
-            assertThrows(changed, IllegalStateException.class, () -> TypedText.edit("layout", root));
+            TestXml xml = new TestXml(changed);
+            assertThrows(changed, IllegalStateException.class, () -> TypedText.edit("layout", xml.root()));
+            assertEquals("" + new TestXml(changed), "" + xml);
         }
     }
 }

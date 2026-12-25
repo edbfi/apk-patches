@@ -40,7 +40,9 @@ public class ProScreensTest {
             {"notification_preferences", NOTIFICATIONS.replace(MANAGE, MANAGE + "<Preference android:key='OTHER'/>")},
             {"notification_preferences", screen(NEW_POSTS + MANAGE)},
         }) {
-            assertThrows(changed[1], IllegalStateException.class, () -> ProScreens.edit(changed[0], new TestXml(changed[1]).root()));
+            TestXml xml = new TestXml(changed[1]);
+            assertThrows(changed[1], IllegalStateException.class, () -> ProScreens.edit(changed[0], xml.root()));
+            assertEquals("" + new TestXml(changed[1]), "" + xml);
         }
     }
 
