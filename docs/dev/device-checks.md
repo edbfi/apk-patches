@@ -105,11 +105,9 @@ Changes under `runtime/` or `facades/` run the checks of what uses them, in both
 - `rifisfun/api`: `OAuthRedirect` for `AppTokenNote`, `MoreComments` for `CommentRequest` in rif.
 - `rifisfun/imgur` (`ImgurLoader`): `ImgurAlbums` in rif.
 - `rifisfun/links` (`ShareLinkOpener`): `ShareLinks` in rif.
-- `rifisfun/media`: `PostPage` and `GalleryRepair` for `PostListings`, `MediaLinks` for `RedditVideoCache` in rif.
-  **Proxy** — hold each `DASHPlaylist.mpd` 3 s and open
-  twelve distinct videos in quick succession. Two playlists load at a time. Videos still waiting after 6 s set up
-  without theirs, and open next time from the cache without another request. Held 10 s, the eleventh and twelfth
-  set up at once, and the log says “Too many Reddit videos at once”.
+- `rifisfun/media`: `PostPage` and `GalleryRepair` for `PostListings`, `MediaLinks` for `RedditVideoLookup` in rif.
+  **Proxy** — answer a video's `DASHPlaylist.mpd` with 404: the video still opens. Hold it and leave the player, then
+  rotate: no crash, and nothing opens late.
 - `rifisfun/redgifs` (`RedgifsLookup`): the Redgifs check in rif.
 - `syncforreddit/links` (`ShareLinkOpener`): `ShareLinks` in Sync.
 - `syncforreddit/network` (`GalleryResponse`, `MoreCommentsAnswer`, `RedgifsAnswer`, `ImgurAnswer`, `ImgurCovers`,
