@@ -19,7 +19,6 @@ import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.Opcode
 
 private val GALLERIES = facade("Galleries")
-private const val URI = "Landroid/net/Uri;"
 
 @Suppress("unused")
 val fixGalleriesPatch =
