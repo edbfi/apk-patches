@@ -97,7 +97,7 @@ Test a fresh install. Also update from a build without the patch after saving a 
 
 Changes under `runtime/` or `facades/` run the checks of what uses them, in both editions. By package:
 
-- `reddit/api` (`RedditApi`, `CommentPages`): `PostPage` and `MoreComments`.
+- `reddit/api` (`CommentPages`): `MoreComments`.
 - `reddit/media` (`ImageProbe`): `GalleryRepair`. **Proxy** — answer one gallery's `i.redd.it` HEADs with 403.
   Its failed images stay missing, and appear when it is opened again without the 403 (in rif, from another post:
   the open post page keeps its gallery).
@@ -125,14 +125,14 @@ Changes under `runtime/` or `facades/` run the checks of what uses them, in both
 
 ## Shared behaviour checks
 
-### `Http` or `Redirects` · both apps
+### `Http` · both apps
 
 Run the `PostPage`, `GalleryRepair`, `MoreComments`, `ShareLinks`, Redgifs, Imgur and Tenor checks, and rif's `MediaLinks`.
 
 ### `RedditHost` or `WebLinks` · both apps
 
 Run the `AppToken`, `PostPage`, `ShareLinks` and `MediaLinks` checks. For `WebLinks`, also
-the `GalleryRepair`, `MoreComments`, Redgifs, Imgur and Tenor ones.
+the `GalleryRepair`, Redgifs, Imgur and Tenor ones.
 
 ### `AppToken` · rif
 

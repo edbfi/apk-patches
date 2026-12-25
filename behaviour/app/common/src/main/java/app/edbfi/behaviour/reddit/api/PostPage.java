@@ -15,6 +15,8 @@ import org.json.JSONObject;
  * same listing. This asks for the page instead, and turns it back into the listing the app expects.
  */
 public final class PostPage {
+    /** The most to read of a post's or a comment's page: one of {@code limit=500} can run to several megabytes. */
+    public static final int MAX_BYTES = 16 * 1024 * 1024;
     private static final Pattern POST = Pattern.compile("t3_[a-z0-9]+");
     private static final Pattern PAGE_PATH = Pattern.compile("/comments/[a-z0-9]+\\.json");
     private static final Pattern PAGE_QUERY = Pattern.compile("limit=1(&raw_json=[^&]*)?");

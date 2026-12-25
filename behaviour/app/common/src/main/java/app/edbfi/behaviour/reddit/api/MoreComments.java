@@ -305,10 +305,11 @@ public final class MoreComments {
             if (comment != null) flatten(comment, things, added);
         }
         // Not for the next tap: comments Reddit no longer has, and ones already in the list or in one of its rows.
+        added.addAll(gone);
         Set<String> offered = offer(things, added);
         List<String> left = new ArrayList<>();
         for (String id : ids) {
-            if (!found.containsKey(id) && !gone.contains(id) && !added.contains(id) && !offered.contains(id)) left.add(id);
+            if (!found.containsKey(id) && !added.contains(id) && !offered.contains(id)) left.add(id);
         }
         // With no comment found, the parent is unknown; the post works as well, as the apps give a row whose parent
         // isn't in the list the tapped row's level, and the next tap reads the parent again.
@@ -398,8 +399,8 @@ public final class MoreComments {
     }
 
     /**
-     * Takes the comments {@code added} to the list, and any another row loads, out of its "more" rows, with a row left
-     * empty, and returns those the rows still load. A "continue this thread" row names none.
+     * Takes the comments {@code added} to the list or gone, and any another row loads, out of its "more" rows, with a
+     * row left empty, and returns those the rows still load. A "continue this thread" row names none.
      */
     private static Set<String> offer(JSONArray things, Set<String> added) throws JSONException {
         Set<String> offered = new HashSet<>();

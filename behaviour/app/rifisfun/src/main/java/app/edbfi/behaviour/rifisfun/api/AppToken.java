@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-package app.edbfi.behaviour.reddit.api;
+package app.edbfi.behaviour.rifisfun.api;
 
 import app.edbfi.behaviour.reddit.links.RedditHost;
 import java.util.Arrays;
@@ -8,7 +8,7 @@ import java.util.Locale;
 import java.util.Set;
 
 /**
- * Which requests take Reddit's app-only token when no account is logged in. The apps gave it only to
+ * Which requests take Reddit's app-only token when no account is logged in. rif gave it only to
  * oauth.reddit.com/api/v1/ and sent everything else to www.reddit.com without a token, which Reddit now refuses (403).
  * With this, every Reddit API request carries the token, and rif sends it to oauth.reddit.com, as it does for a
  * logged-in account. The token request itself never does: it would ask for a token to get a token.

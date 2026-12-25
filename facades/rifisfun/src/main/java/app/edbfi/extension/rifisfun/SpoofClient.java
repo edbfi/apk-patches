@@ -2,12 +2,12 @@
 package app.edbfi.extension.rifisfun;
 
 import android.net.Uri;
-import app.edbfi.behaviour.reddit.api.AppToken;
 import app.edbfi.behaviour.reddit.api.OAuthRedirect;
+import app.edbfi.behaviour.rifisfun.api.AppToken;
 import app.reseam.runtime.Export;
 
 /**
- * The parts of "Spoof client" that run in the app. {@code app.edbfi.behaviour.reddit.api} holds the rules: {@code
+ * The parts of "Spoof client" that run in the app. {@code app.edbfi.behaviour} holds the rules: {@code
  * OAuthRedirect} for the login callback and {@code AppToken} for the logged-out token.
  */
 public final class SpoofClient {

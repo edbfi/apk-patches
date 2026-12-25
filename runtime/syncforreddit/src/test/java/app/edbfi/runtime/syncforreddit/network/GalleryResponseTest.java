@@ -30,7 +30,7 @@ public final class GalleryResponseTest {
     private final List<String> asked = new ArrayList<>();
     private int status = 200;
     private final GalleryResponse gallery = new GalleryResponse(
-            (method, url, headers, body, followRedirects, timeoutMs, maxBytes) -> {
+            (method, url, headers, body, timeoutMs, maxBytes) -> {
                 asked.add(url);
                 return new Http.Reply(status, new byte[0], Collections.emptyMap());
             });

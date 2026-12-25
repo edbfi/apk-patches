@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-package app.edbfi.behaviour.reddit.api;
+package app.edbfi.behaviour.rifisfun.api;
 
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;

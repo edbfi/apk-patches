@@ -2,10 +2,11 @@
 package app.edbfi.behaviour.reddit.links;
 
 import app.edbfi.behaviour.net.http.Http;
-import app.edbfi.behaviour.net.http.Redirects;
 import app.edbfi.behaviour.net.http.WebLinks;
 import java.io.IOException;
 import java.net.URI;
+import java.util.Arrays;
+import java.util.List;
 import java.util.Locale;
 import java.util.regex.Pattern;
 
@@ -19,6 +20,7 @@ import java.util.regex.Pattern;
  * User-Agent and its own timeout.
  */
 public final class ShareLinks {
+    private static final List<Integer> REDIRECTS = Arrays.asList(301, 302, 303, 307, 308);
     private static final String WWW = "https://www.reddit.com";
     // The path is copied as it is: Reddit matches the subreddit's case, and the code's.
     private static final Pattern SHARE_PATH = Pattern.compile("/(?:r|u|user)/[A-Za-z0-9_-]+/s/[A-Za-z0-9]+/?");
@@ -54,12 +56,13 @@ public final class ShareLinks {
      * its target must be https on Reddit, not another share link and not the login page an unusable answer sends to.
      */
     public static String target(String request, int status, String location) {
+        if (!REDIRECTS.contains(status)) return null;
         // An empty Location, or only a query or fragment, would resolve to the share link's own directory, /r/<sub>/s/.
         if (location == null || location.trim().matches("(?:[?#].*)?")) return null;
         URI target;
         try {
-            target = RedditHost.parse(Redirects.target(request, status, location));
-        } catch (IOException badLocation) {
+            target = RedditHost.parse(URI.create(request).resolve(location.trim()).toString());
+        } catch (IllegalArgumentException badLocation) {
             return null;
         }
         if (target == null || !"https".equalsIgnoreCase(target.getScheme())) return null;
