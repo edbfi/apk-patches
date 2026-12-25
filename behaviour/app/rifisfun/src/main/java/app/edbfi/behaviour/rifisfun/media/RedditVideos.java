@@ -1,10 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 package app.edbfi.behaviour.rifisfun.media;
 
+import app.edbfi.behaviour.net.http.WebLinks;
 import app.edbfi.behaviour.reddit.links.RedditHost;
 import java.net.URI;
-import java.net.URISyntaxException;
-import java.util.Locale;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -67,28 +66,11 @@ public final class RedditVideos {
 
     /** The video ID a Reddit video link names, or null. */
     private static String id(String link) {
-        if (link == null) return null;
-        URI uri;
-        try {
-            uri = new URI(link);
-        } catch (URISyntaxException error) {
-            return null;
-        }
-        String scheme = uri.getScheme();
-        String host = uri.getHost();
-        String path = uri.getRawPath();
-        if (scheme == null || host == null || path == null) return null;
-        scheme = scheme.toLowerCase(Locale.ROOT);
-        if (!scheme.equals("https") && !scheme.equals("http")) return null;
-        host = host.toLowerCase(Locale.ROOT);
-        Matcher matcher;
-        if (host.equals("v.redd.it")) {
-            matcher = VIDEO_HOST_PATH.matcher(path);
-        } else if (RedditHost.matches(host)) {
-            matcher = REDDIT_PATH.matcher(path);
-        } else {
-            return null;
-        }
+        URI uri = WebLinks.parse(link);
+        if (uri == null || uri.getRawPath() == null) return null;
+        String host = WebLinks.host(uri);
+        if (!host.equals("v.redd.it") && !RedditHost.matches(host)) return null;
+        Matcher matcher = (host.equals("v.redd.it") ? VIDEO_HOST_PATH : REDDIT_PATH).matcher(uri.getRawPath());
         return matcher.matches() ? matcher.group(1) : null;
     }
 }

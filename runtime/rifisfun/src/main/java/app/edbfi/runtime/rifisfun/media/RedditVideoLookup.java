@@ -42,10 +42,10 @@ public final class RedditVideoLookup {
 
     private static boolean isSilent(String playlist) {
         try {
-            Http.Reply reply = Http.send("GET", playlist, Collections.<String, String>emptyMap(), null, true, TIMEOUT_MS,
-                    MAX_PLAYLIST_BYTES, true);
+            Http.Reply reply = Http.NETWORK.send("GET", playlist, Collections.<String, String>emptyMap(), null, true,
+                    TIMEOUT_MS, MAX_PLAYLIST_BYTES);
             String text = new String(reply.body, StandardCharsets.UTF_8);
-            if (reply.status != 200 || !RedditVideos.isPlaylist(text)) throw new IOException("No playlist: HTTP " + reply.status);
+            if (!RedditVideos.isPlaylist(text)) throw new IOException("No playlist: HTTP " + reply.status);
             return !RedditVideos.hasAudio(text);
         } catch (IOException | RuntimeException error) {
             Log.w(TAG, "Could not read " + playlist, error);

@@ -7,6 +7,7 @@ import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
+import app.edbfi.behaviour.imgur.api.ImgurAlbums;
 import app.edbfi.behaviour.net.http.Http;
 import app.edbfi.runtime.syncforreddit.imageserver.ImageServer;
 import java.io.ByteArrayInputStream;
@@ -113,7 +114,7 @@ public final class ImgurCoversTest {
         assertTrue(new Sync(200, "not json", 200).fails(ALBUM + "SrvAlb3").getCause() instanceof JSONException);
         assertTrue(new Sync(200, "{}", 200).fails(ALBUM + "../x").getCause() instanceof IllegalArgumentException);
         assertTrue(new Sync(404, "", 200).fails(ALBUM + "SrvAlb4").getCause() instanceof IllegalStateException);
-        assertTrue(new Sync(200, "x".repeat(3 * 1024 * 1024), 200).fails(ALBUM + "SrvAlb5").getCause() instanceof IllegalStateException);
+        assertTrue(new Sync(200, "x".repeat(ImgurAlbums.MAX_REPLY_BYTES + 1), 200).fails(ALBUM + "SrvAlb5").getCause() instanceof IllegalStateException);
     }
 
     @Test

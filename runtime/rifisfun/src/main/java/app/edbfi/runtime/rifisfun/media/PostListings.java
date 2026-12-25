@@ -18,8 +18,8 @@ import org.json.JSONException;
  * viewer needs to wait for image lookups.
  */
 public final class PostListings {
-    // Match rif's timeout. Each page is read once so the probe needs no cache.
-    private static final ImageProbe IMAGES = new ImageProbe(Http.NETWORK, 20_000, false);
+    // As long as rif's own requests wait.
+    private static final int TIMEOUT_MS = 20_000;
 
     private PostListings() {}
 
@@ -40,7 +40,7 @@ public final class PostListings {
         if (post == null) return body;
         try {
             byte[] page = Http.read(body, RedditApi.MAX_BYTES);
-            return new ByteArrayInputStream(GalleryListing.read(page, post, viewer ? IMAGES.lookup() : null));
+            return new ByteArrayInputStream(GalleryListing.read(page, post, viewer ? new ImageProbe(Http.NETWORK, TIMEOUT_MS) : null));
         } catch (IOException error) {
             Log.w("edbfi", "Failed to read post " + post, error);
             throw error;

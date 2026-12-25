@@ -35,8 +35,8 @@ public final class RedgifsApi {
     }
 
     /**
-     * Redgifs' reply for one gif, {@code {"gif":{…}}}, whatever its status. A token Redgifs rejects (401) is renewed
-     * once. {@code id} must be a lowercase ID ({@link RedgifsGifs#id}).
+     * Redgifs' reply for one gif, whatever its status: {@code {"gif":{…}}} for a 200, else without a body. A token Redgifs
+     * rejects (401) is renewed once. {@code id} must be a lowercase ID ({@link RedgifsGifs#id}).
      */
     public Http.Reply gif(String id) throws Exception {
         if (id == null || !id.equals(RedgifsGifs.id(id))) throw new IllegalArgumentException("Not a Redgifs ID: " + id);
