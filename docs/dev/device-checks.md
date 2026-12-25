@@ -63,7 +63,7 @@ Test a fresh install. Also update from a build without the patch after saving a 
 - No **Restore comment** on any comment. Open AMP and Rickroll links and check both dialogs.
 - No Firebase Functions or `*.syncforreddit.com` requests except Developer options' `ap.syncforreddit.com/stats.json`.
 
-### Website previews · Sync · `OpenGraph` · proxy
+### Website previews · Sync · `OpenGraph` or `WebsitePreviews` · proxy
 
 - Fresh install, transparent proxy. Inject comment links to pages with public `og:image` or only `twitter:image`.
   Add one as `https://tenor.com/amp/s/<page>`.
