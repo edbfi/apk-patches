@@ -132,7 +132,7 @@ Run the `PostPage`, `GalleryRepair`, `MoreComments`, `ShareLinks`, Redgifs, Imgu
 ### `RedditHost` or `WebLinks` · both apps
 
 Run the `AppToken`, `PostPage`, `ShareLinks` and `MediaLinks` checks. For `WebLinks`, also
-the `GalleryRepair`, `MoreComments`, Redgifs, Imgur and Tenor ones.
+the `GalleryRepair`, Redgifs, Imgur and Tenor ones.
 
 ### `AppToken` · rif
 
