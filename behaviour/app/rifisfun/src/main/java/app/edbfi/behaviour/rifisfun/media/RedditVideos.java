@@ -32,18 +32,11 @@ public final class RedditVideos {
     private RedditVideos() {}
 
     /**
-     * The video's metadata as Reddit's API names it ({@code reddit_video}), with only its playlists and no GIF flag,
-     * for a link to a Reddit-hosted video: http or https on {@code v.redd.it}, or a {@code /video/<id>} or
-     * {@code /link/…/video/<id>} path on reddit.com or a subdomain. Null for any other link, such as a video file
-     * elsewhere whose path happens to read {@code /video/<n>/}. The player reads the video's size from the stream.
-     */
-    public static String metadata(String link) {
-        return metadata(link, false);
-    }
-
-    /**
-     * {@link #metadata(String)} with Reddit's GIF flag, which makes a player loop the video without sound. A GIF
-     * uploaded to Reddit becomes a video without an audio track; {@link #hasAudio(String)} tells from its playlist.
+     * The video's metadata as Reddit's API names it ({@code reddit_video}), with only its playlists and the GIF flag, for
+     * a link to a Reddit-hosted video: http or https on {@code v.redd.it}, or a {@code /video/<id>} or
+     * {@code /link/…/video/<id>} path on reddit.com or a subdomain. Null for any other link. The player reads the video's
+     * size from the stream. The flag makes it loop the video without sound. A GIF uploaded to Reddit becomes a video
+     * without an audio track; {@link #hasAudio(String)} tells from its playlist.
      */
     public static String metadata(String link, boolean gif) {
         String id = id(link);
@@ -53,7 +46,7 @@ public final class RedditVideos {
                 + "/HLSPlaylist.m3u8\",\"is_gif\":" + gif + "}";
     }
 
-    /** The DASH playlist of the Reddit-hosted video a link names, as {@link #metadata(String)} accepts it, or null. */
+    /** The DASH playlist of the Reddit-hosted video a link names, as {@link #metadata} accepts it, or null. */
     public static String playlist(String link) {
         String id = id(link);
         return id == null ? null : "https://v.redd.it/" + id + "/DASHPlaylist.mpd";
