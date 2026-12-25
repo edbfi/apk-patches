@@ -177,8 +177,8 @@ internal fun MutableMethod.replace(
  * Assembles [code], which can jump to [labels], for this method, or throws. Every register must fit the instruction that
  * names it, where Morphe would quietly copy it to another, and be one the method has, which smali doesn't check (nor
  * does this check the second register of a long or double the code only reads). Every extension method called must be
- * there, public and static, and get as many registers as its parameters take. What the registers hold isn't checked: Reseam's
- * patches check that for the same methods.
+ * there, public and static, and get as many registers as its parameters take. What the registers hold isn't checked:
+ * after changing a facade's parameters, look at each patch that calls it.
  */
 private fun MutableMethod.assemble(
     code: String,

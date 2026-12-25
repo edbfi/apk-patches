@@ -21,8 +21,8 @@ public final class UltraScreens {
     public static final List<String> LOCAL_BACKUP = Collections.unmodifiableList(Arrays.asList("backup_dir", "backup_all", "backup_restore"));
     public static final List<String> CLOUD_BACKUP =
             Collections.unmodifiableList(Arrays.asList("ultra_backup_all", "ultra_backup_restore", "ultra_backup_delete"));
-    public static final String CLOUD_BACKUP_DIVIDER = "ultra_backup_divider";
-    public static final String SUBSCRIBER_SECTION = "ultra_cloud_section";
+    private static final String CLOUD_BACKUP_DIVIDER = "ultra_backup_divider";
+    private static final String SUBSCRIBER_SECTION = "ultra_cloud_section";
     public static final String CLOUD_SHORTCUT = "ultra_cloud";
     public static final String MANAGE_CARD = "ultra_manage_preference";
     public static final String WEBSITE_PREVIEWS = "ultra_website_previews";
