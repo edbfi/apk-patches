@@ -6,10 +6,9 @@ import app.edbfi.behaviour.rifisfun.platinum.ProScreens
 import app.edbfi.behaviour.rifisfun.platinum.ProTexts
 import app.edbfi.behaviour.xml.dom.DomNode
 import app.edbfi.patches.rifisfun.Catalog
-import app.edbfi.patches.rifisfun.EXTENSION
 import app.edbfi.patches.rifisfun.RIF_IS_FUN
-import app.edbfi.patches.rifisfun.extensionPatch
 import app.edbfi.patches.shared.alwaysReturn
+import app.edbfi.patches.shared.callOf
 import app.edbfi.patches.shared.catalogPatch
 import app.edbfi.patches.shared.each
 import app.edbfi.patches.shared.elements
@@ -27,21 +26,19 @@ import app.morphe.patcher.opcode
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.document
 import app.morphe.patcher.string
+import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.Opcode
 import org.w3c.dom.Document
 import org.w3c.dom.Element
-
-private const val PARSER = "Lorg/xmlpull/v1/XmlPullParser;"
 
 @Suppress("unused")
 val enableGoldenPlatinumPatch =
     catalogPatch(Catalog.GOLDENPLATINUM) {
         compatibleWith(RIF_IS_FUN)
-        dependsOn(extensionPatch)
 
         execute {
             unlockFeatures()
-            skipHiddenInSearch()
+            skipRetiredRows()
             // The theme list stays empty, so the screen asks redditthemes.com for nothing.
             RifMembers.ASK_THEME_SHOP.mutable().alwaysReturn()
 
@@ -54,7 +51,6 @@ val enableGoldenPlatinumPatch =
             }
             for (name in ProScreens.SCREENS) {
                 document("res/xml/$name.xml").use { screen ->
-                    screen.declareAppNamespace()
                     ProScreens.edit(name, DomNode(screen.documentElement)).run()
                 }
             }
@@ -90,8 +86,7 @@ private fun unlockFeatures() {
             methodCall(definingClass = "Landroid/content/res/Resources;", name = "getBoolean"),
             opcode(Opcode.MOVE_RESULT),
         ) + 1
-        val register = method.registers(result).first()
-        method.replace(result, if (register <= 15) "const/4 v$register, 0x0" else "const/16 v$register, 0x0")
+        method.setResult(result, false)
     }
     // The free app opened albums only with ads on, so it always slotted ads between the images; with ads off now,
     // the slots would stay "Loading ad…". The method has no register of its own, and first overwrites its unused Activity
@@ -127,24 +122,21 @@ private fun Document.withId(id: String): Element {
     return found.one("element with id $id")
 }
 
-private fun Document.declareAppNamespace() {
-    val namespace = documentElement.getAttribute("xmlns:app")
-    if (namespace.isNotEmpty() && namespace != ProScreens.APP_NAMESPACE) throw PatchException("The prefix app names $namespace in a preference screen")
-    documentElement.setAttribute("xmlns:app", ProScreens.APP_NAMESPACE)
+/** Skips rif's lookups of the rows [ProScreens] removes, which would crash without them. */
+private fun skipRetiredRows() {
+    for (member in RifMembers.SET_UP_SYNCCIT) {
+        val method = member.mutable()
+        method.insert(method.only("super's setup", opcode(Opcode.INVOKE_SUPER)) + 1, "return-void")
+    }
+    val setup = RifMembers.SET_UP_NOTIFICATIONS.mutable()
+    setup.setResult(setup.only("check for new post push", callOf(RifMembers.NEW_POST_PUSH_AVAILABLE), opcode(Opcode.MOVE_RESULT)) + 1, true)
 }
 
-/**
- * Makes Settings Search leave out what the settings screens hide: it lists elements whose tag ends in "Preference", and
- * the extension reads it the tag, `parser.getName()`, of those alone that show.
- */
-private fun skipHiddenInSearch() {
-    val method = RifMembers.SEARCH_SCREEN.mutable()
-    val getName = method.only(
-        "check that a tag ends in Preference",
-        methodCall("$PARSER->getName()Ljava/lang/String;"),
-        opcode(Opcode.MOVE_RESULT_OBJECT),
-        string("Preference"),
-        methodCall("Ljava/lang/String;->endsWith(Ljava/lang/String;)Z"),
-    )
-    method.replace(getName, "invoke-static { v${method.registers(getName).first()} }, $EXTENSION/SettingsSearch;->tag($PARSER)Ljava/lang/String;")
+/** Makes the read of a call's boolean result at [index] a constant [value]. */
+private fun MutableMethod.setResult(
+    index: Int,
+    value: Boolean,
+) {
+    val register = registers(index).first()
+    replace(index, "const${if (register <= 15) "/4" else "/16"} v$register, ${if (value) "0x1" else "0x0"}")
 }

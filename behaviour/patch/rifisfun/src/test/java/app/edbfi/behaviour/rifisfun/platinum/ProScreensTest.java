@@ -19,17 +19,15 @@ public class ProScreensTest {
     private static final String NOTIFICATIONS = screen("<PreferenceCategory>" + NEW_POSTS + MANAGE + "</PreferenceCategory>");
 
     private static String screen(String rows) {
-        return "<PreferenceScreen xmlns:android='a' xmlns:app='b'>" + rows + "</PreferenceScreen>";
+        return "<PreferenceScreen xmlns:android='a'>" + rows + "</PreferenceScreen>";
     }
 
     @Test
-    public void hidesTheRowsThatNeedServersThatAreGone() throws Exception {
-        String hidden = " app:isPreferenceVisible='false'";
+    public void removesTheRowsThatNeedServersThatAreGone() throws Exception {
         assertEdits("general_preferences", GENERAL, GENERAL.replace(" android:dependency='ADS_ENABLED'", ""));
-        assertEdits("about_preferences", ABOUT, ABOUT.replace("'UPGRADE'", "'UPGRADE'" + hidden));
-        assertEdits("history_preferences", HISTORY, HISTORY.replace("'/>", "'" + hidden + "/>"));
-        assertEdits("notification_preferences", NOTIFICATIONS,
-                NOTIFICATIONS.replace("'/>", "'" + hidden + "/>").replace("Category>" + "<com", "Category" + hidden + "><com"));
+        assertEdits("about_preferences", ABOUT, ABOUT.replace("<Preference android:key='UPGRADE'/>", ""));
+        assertEdits("history_preferences", HISTORY, screen(""));
+        assertEdits("notification_preferences", NOTIFICATIONS, screen(""));
     }
 
     @Test

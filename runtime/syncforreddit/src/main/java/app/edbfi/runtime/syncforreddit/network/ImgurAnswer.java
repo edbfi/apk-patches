@@ -39,9 +39,6 @@ public final class ImgurAnswer {
     // Imgur sends no cache headers, so the app would store its answers already expired: it would ask again on every
     // open and forget the album page it was on. An hour, as the app caches its own gallery answers.
     private static final String KEPT = "max-age=3600";
-    // What an image's answer says about caching, which its answer as an album of one keeps. Volley reads Expires
-    // against Date, and ignores it without one.
-    private static final String[] CACHE_HEADERS = {"Cache-Control", "Date", "Expires", "Pragma"};
 
     /** Imgur's API: Sync's client on the phone, a fake in tests. */
     interface Api {
@@ -116,18 +113,12 @@ public final class ImgurAnswer {
         // Links to a single image posted to Imgur's gallery look like album links.
         Http.Reply image = api.send("GET", "image/" + id, null, null);
         if (image.status != 200) return cached(album);
-        Map<String, String> headers = Answers.jsonHeaders();
-        for (String name : CACHE_HEADERS) {
-            if (image.header(name) != null) headers.put(name, image.header(name));
-        }
-        return cached(new Http.Reply(200, ImgurAlbums.albumOf(image.body), headers));
+        return cached(new Http.Reply(200, ImgurAlbums.albumOf(image.body), Answers.jsonHeaders()));
     }
 
-    /** The answer, which Sync's cache may keep for a while if it is a 200 that says nothing about caching. */
+    /** The answer, which Sync's cache may keep for a while if it is a 200. */
     private static Http.Reply cached(Http.Reply reply) {
-        boolean silent = reply.header("Cache-Control") == null && reply.header("Pragma") == null
-                && reply.header("Expires") == null;
-        return reply.status == 200 && silent ? withCacheControl(reply, KEPT) : reply;
+        return reply.status == 200 ? withCacheControl(reply, KEPT) : reply;
     }
 
     private static Http.Reply withCacheControl(Http.Reply reply, String cacheControl) {

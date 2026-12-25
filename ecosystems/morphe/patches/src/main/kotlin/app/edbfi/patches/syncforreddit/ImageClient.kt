@@ -2,7 +2,6 @@
 package app.edbfi.patches.syncforreddit
 
 import app.edbfi.behaviour.syncforreddit.app.SyncMembers
-import app.edbfi.patches.shared.each
 import app.edbfi.patches.shared.insertOnEveryPath
 import app.edbfi.patches.shared.mutable
 import app.edbfi.patches.shared.only
@@ -29,13 +28,11 @@ internal val imageClientHookPatch =
 
 /**
  * Adds a part to the app's image client: the static `addTo(OkHttpClient.Builder)` of the extension class [className].
- * It runs after the app's own interceptor and before ImageServer, and before website previews whichever is added first:
- * those load pages through the parts after them, and Fix Imgur's part also takes imgur.com/a/ URLs, which may be one.
+ * It runs after the app's own interceptor and before ImageServer. The order among the parts doesn't matter.
  */
 internal fun addToImageClient(className: String) {
     val method = SyncMembers.IMAGE_CLIENT.mutable()
-    val last = method.only("part ImageServer", methodCall(smali = part("ImageServer")))
-    method.addPart(className, method.each(methodCall(smali = part("WebsitePreviews"))).firstOrNull() ?: last)
+    method.addPart(className, method.only("part ImageServer", methodCall(smali = part("ImageServer"))))
 }
 
 /**

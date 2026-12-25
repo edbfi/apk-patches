@@ -8,8 +8,8 @@ import java.util.Collections;
 import java.util.List;
 
 /**
- * What rif's settings and theme screens hide once Enable golden platinum is on: settings of features whose servers are
- * gone, and the way to buy the paid app. Code can still look a hidden preference up by its key.
+ * What rif's settings and theme screens lose once Enable golden platinum is on: settings of features whose servers are
+ * gone, and the way to buy the paid app. rif crashes looking up a row that is gone, so the patches skip its lookups.
  */
 public final class ProScreens {
     private ProScreens() {}
@@ -20,10 +20,6 @@ public final class ProScreens {
     private static final String NOTIFICATIONS = "notification_preferences";
     /** The settings screens {@link #edit} changes, by their names in res/xml. */
     public static final List<String> SCREENS = Collections.unmodifiableList(Arrays.asList(GENERAL, ABOUT, HISTORY, NOTIFICATIONS));
-
-    /** The namespace of {@link #HIDDEN}, which a screen must declare as {@code app} before its edit runs. */
-    public static final String APP_NAMESPACE = "http://schemas.android.com/apk/res-auto";
-    private static final String HIDDEN = "app:isPreferenceVisible";
 
     /**
      * The theme screen's list of downloadable themes, by the IDs of its views in res/layout/theme_activity, and the one
@@ -51,9 +47,9 @@ public final class ProScreens {
             check(ADS.equals(moderator.get(DEPENDENCY)), "MODERATOR_ENABLED depends on " + moderator.get(DEPENDENCY) + ", not " + ADS);
             return () -> moderator.removeAttribute(DEPENDENCY);
         }
-        List<XmlNode> rows = hiddenRows(screen, root);
+        List<XmlNode> rows = retiredRows(screen, root);
         return () -> {
-            for (XmlNode row : rows) row.setBoolean(HIDDEN, false);
+            for (XmlNode row : rows) row.remove();
         };
     }
 
@@ -66,7 +62,7 @@ public final class ProScreens {
         };
     }
 
-    private static List<XmlNode> hiddenRows(String screen, XmlNode root) {
+    private static List<XmlNode> retiredRows(String screen, XmlNode root) {
         switch (screen) {
             case ABOUT:
                 // Opens the paid app's Play Store page.
@@ -80,8 +76,7 @@ public final class ProScreens {
                 check(category != null && category.tag().equals("PreferenceCategory") && category.children().size() == 2
                         && keys(category).containsAll(Arrays.asList(newPosts.get(KEY), manage.get(KEY))),
                         "New post notifications have no category of their own, for their switch and subscriptions");
-                // Settings Search lists preferences, not categories: hiding the category doesn't keep its rows out.
-                return Arrays.asList(category, newPosts, manage);
+                return Collections.singletonList(category);
             default:
                 throw new IllegalArgumentException(screen);
         }

@@ -22,6 +22,7 @@ public final class RifMembers {
     private static final String LOGIN = RIF + "login/oauth2/OAuth2Activity";
     private static final String OAUTH = RIF + "login/oauth2/c;";
     private static final String REDGIFS = RIF + "browser/gfycat/redgifs/a;";
+    private static final String HISTORY_SETTINGS = RIF + "settings/HistorySettingsFragment;";
     private static final String THEME_SHOP = RIF + "theme/shop/ThemeShopActivity;";
     private static final String MORE_COMMENTS = "Lp2/b;";
     private static final String BAD_VIDEO_LINK = "Bad reddit video URL: %s";
@@ -226,11 +227,20 @@ public final class RifMembers {
     public static final AppMethod SHOWS_ALBUM_ADS = AppMethod.kept(ALBUM_ADS + "->isAdsEnabledAndUnblocked()Z");
 
     /**
-     * Settings Search's reader of one settings screen: it walks the screen's XML and lists each element whose tag ends
-     * in "Preference" and whose title or summary holds the query. It doesn't ask whether the screen shows the element.
+     * The history screen's {@code onResume()} and {@code onViewCreated()}, which after {@code super}'s only look up
+     * Synccit's rows, for their summary and listener. They crash without them.
      */
-    public static final AppMethod SEARCH_SCREEN = AppMethod.holding(
-            "Lr4/d;->C(Landroid/content/Context;" + STRING + "I" + STRING + ")Ljava/util/ArrayList;", "Preference", "title", "summary", "key");
+    public static final List<AppMethod> SET_UP_SYNCCIT = Collections.unmodifiableList(Arrays.asList(
+            AppMethod.holding(HISTORY_SETTINGS + "->f3()V", "SYNCCIT_ENABLED"),
+            AppMethod.holding(HISTORY_SETTINGS + "->j3(Landroid/view/View;Landroid/os/Bundle;)V", "SYNCCIT_ENABLED")));
+
+    /**
+     * The notification screen's setup, which first looks up the new post switch to grey it out unless
+     * {@link #NEW_POST_PUSH_AVAILABLE}, and crashes without it. Its only other lookup of that row is for a listener, while
+     * push is available.
+     */
+    public static final AppMethod SET_UP_NOTIFICATIONS = AppMethod.holding(RIF + "settings/NotificationSettingsFragment;->b5()V",
+            "ENABLE_NEW_POST_NOTIFICATIONS", "MAIL_NOTIFICATION_STYLE");
 
     /**
      * The theme screen's request to redditthemes.com, for its list of downloadable themes or for a theme picked from

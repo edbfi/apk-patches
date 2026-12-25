@@ -7,7 +7,6 @@ import app.edbfi.behaviour.syncforreddit.ultra.UltraScreens
 import app.edbfi.extension.syncforreddit.bindings.WebsitePreviews
 import app.edbfi.patches.shared.rootNode
 import app.edbfi.patches.shared.target
-import app.edbfi.patches.syncforreddit.ImageClientPart
 import app.edbfi.patches.syncforreddit.SyncPatchStrings
 import app.edbfi.patches.syncforreddit.addToImageClient
 import app.edbfi.patches.syncforreddit.imageClient
@@ -54,7 +53,7 @@ val syncUltra = patch(SyncPatchStrings.ultra) {
         unlockUltra()
         filterSettingsSearch()
         // Website previews: Sync shows them with Ultra, under its **Website previews** switch, from this URL.
-        addToImageClient(ImageClientPart.WEBSITE_PREVIEWS, WebsitePreviews.addTo)
+        addToImageClient(WebsitePreviews.addTo)
         // `settings.getBoolean(key, true)`: off until turned on.
         previewsSetting.redirectTo(WebsitePreviews.on)
         fixMlKit()

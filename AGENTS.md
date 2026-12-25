@@ -158,8 +158,7 @@ Paths in the Morphe and Reseam sections are relative to each edition unless stat
   and `compatibleWith` for package and version. Get a member with `target()`, and use the SDK's points and typed code
   blocks on it.
 - Reseam undoes everything a failed patch changed, so keep each check beside its edit: no pass that resolves targets
-  first. Where an edit changes what a later target is found by, do the later one first. Keep what patches collect over a
-  run in a `RunList`, which is undone too.
+  first. Where an edit changes what a later target is found by, do the later one first.
 - Call the facades through generated bindings and fill in their `native` methods with `implement`. Reseam adds an
   extension module to the app as one DEX file once a patch uses it, so there are three: `shared/common/` for what both
   apps use, from `behaviour/app/common/` and `runtime/common/`, and `apps/<app>/extensions/app/` for the rest. Keep what

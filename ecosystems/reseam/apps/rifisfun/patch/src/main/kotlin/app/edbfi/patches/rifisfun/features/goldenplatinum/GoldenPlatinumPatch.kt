@@ -5,7 +5,6 @@ package app.edbfi.patches.rifisfun.features.goldenplatinum
 import app.edbfi.behaviour.rifisfun.app.RifMembers
 import app.edbfi.behaviour.rifisfun.platinum.ProScreens
 import app.edbfi.behaviour.rifisfun.platinum.ProTexts
-import app.edbfi.extension.rifisfun.bindings.SettingsSearch
 import app.edbfi.patches.rifisfun.RifPatchStrings
 import app.edbfi.patches.rifisfun.rifIsFun
 import app.edbfi.patches.shared.node
@@ -22,13 +21,12 @@ import app.reseam.patch.dex.Opcode
 import app.reseam.patch.dex.opcode
 import app.reseam.patch.patch
 import app.reseam.patch.points
-import app.reseam.patch.redirectTo
 
 /**
  * The paid build is a package of its own; the free one has the same features while its "Ads & pro features" setting is
  * on. Each pro check asks both: here the package comparison passes, so the setting only switches ads, as the paid
  * build has none. The package name itself stays, as the account type, providers and push messages are keyed on it.
- * Synccit and new post notifications need servers that are gone: they stay off, and their settings are hidden.
+ * Synccit and new post notifications need servers that are gone: they stay off, and their settings go.
  */
 val goldenPlatinum = patch(RifPatchStrings.goldenplatinum) {
     description(RifPatchStrings.goldenplatinumDescription)
@@ -49,15 +47,6 @@ val goldenPlatinum = patch(RifPatchStrings.goldenplatinum) {
                 then { opcode(Opcode.MOVE_RESULT) }
             }.single().captureAs("builtWithAds", Type.Boolean)
         }
-        // `parser.getName().endsWith("Preference")`: the extension reads Search the tag of those alone that show.
-        val isPreference = RifMembers.SEARCH_SCREEN.target().points("Check that the element is a preference") {
-            invokeVirtual { owner("java.lang.String"); name("endsWith") }
-            argument(1) { string("Preference") }
-        }.single()
-        val tag = isPreference.previous { invokeInterface { owner("org.xmlpull.v1.XmlPullParser"); name("getName") } }
-        // getName, its result, the literal, endsWith.
-        check(tag.index == isPreference.index - 3) { "Settings Search no longer checks the tag it reads" }
-
         paid.forEach { it.after { capture("paid").assign(bool(true)) } }
         // As in the paid build, the settings screens don't grey out the pro settings while ads are off.
         builtWithAds.forEach { it.after { capture("builtWithAds").assign(bool(false)) } }
@@ -69,13 +58,17 @@ val goldenPlatinum = patch(RifPatchStrings.goldenplatinum) {
         for (check in listOf(RifMembers.SYNCCIT_ENABLED, RifMembers.NEW_POSTS_ENABLED, RifMembers.NEW_POST_PUSH_AVAILABLE)) check.target().alwaysReturn(false)
         // The theme list stays empty, so the screen asks redditthemes.com for nothing.
         RifMembers.ASK_THEME_SHOP.target().alwaysReturn()
-        // Settings Search leaves out what the settings screens hide, as it leaves out an element that isn't a preference.
-        tag.redirectTo(SettingsSearch.tag)
+        // rif would crash looking up the rows the settings screens lose.
+        RifMembers.SET_UP_SYNCCIT.forEach { setup -> setup.target().points("super's setup") { opcode(Opcode.INVOKE_SUPER) }.single().after { returnVoid() } }
+        RifMembers.SET_UP_NOTIFICATIONS.target().points("Check for new post push") {
+            calls(RifMembers.NEW_POST_PUSH_AVAILABLE.target())
+            then { opcode(Opcode.MOVE_RESULT) }
+        }.single().captureAs("available", Type.Boolean).after { capture("available").assign(bool(true)) }
         editSettings()
     }
 }
 
-/** Hides and rewords rif's settings and the theme screen's shop. */
+/** Removes and rewords rif's settings and hides the theme screen's shop. */
 private fun PatchRuntime.editSettings() {
     val requiresAds = resources.names("string").mapNotNull { name ->
         resources.getString(name)?.let(ProTexts::withoutRequiresAds)?.let { name to it }
@@ -85,11 +78,7 @@ private fun PatchRuntime.editSettings() {
         check(resources.setString(name, text)) { "No string $name" }
     }
     ProScreens.SCREENS.forEach { name ->
-        resources.xml("xml", name).use { screen ->
-            screen.declareNamespace("app", ProScreens.APP_NAMESPACE)
-            ProScreens.edit(name, screen.rootNode()).run()
-        }
-        moveNamespacesAfterPools(name)
+        resources.xml("xml", name).use { ProScreens.edit(name, it.rootNode()).run() }
     }
     resources.xml("layout", "theme_activity").use { themes ->
         resources.xml("menu", "themeshop").use { menu ->
