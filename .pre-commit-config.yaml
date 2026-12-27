@@ -53,22 +53,28 @@ repos:
 
   - repo: local
     hooks:
-      # Even with --isolated, uv can use an active environment's base interpreter.
       - id: skills-lock
         name: Validate project skill pins and ignore rules offline
         language: system
-        env: { VIRTUAL_ENV: "", CONDA_PREFIX: "" }
-        entry: uv run --isolated --managed-python --no-project --python 3.15 python scripts/dev/skills_update.py --validate
+        # uv rejects --managed-python alongside an inherited UV_PYTHON_PREFERENCE.
+        # Even with --isolated, uv can use an active environment's base interpreter.
+        env: &managed-python
+          UV_MANAGED_PYTHON: "0"
+          UV_NO_MANAGED_PYTHON: "0"
+          UV_PYTHON_PREFERENCE: only-managed
+          VIRTUAL_ENV: ""
+          CONDA_PREFIX: ""
+        entry: uv run --isolated --no-project --python 3.15 python scripts/dev/skills_update.py --validate
         pass_filenames: false
         always_run: true
 
       - id: just-check
         name: Check just recipes and formatting
         language: system
-        env: { VIRTUAL_ENV: "", CONDA_PREFIX: "" }
+        env: *managed-python
         # Keep just in sync with the Reseam job in .github/workflows/ci.yml.
         entry: >-
-          uv run --isolated --managed-python --no-project --python 3.15 --with just-bin==1.59.0
+          uv run --isolated --no-project --python 3.15 --with just-bin==1.59.0
           sh -ec 'just --list >/dev/null;
           for file in justfile ecosystems/*/recipes.just; do
             just --fmt --check --justfile "$file";
@@ -91,15 +97,15 @@ repos:
       - id: catalog-pages
         name: Catalog app pages and patch texts
         language: system
-        env: { VIRTUAL_ENV: "", CONDA_PREFIX: "" }
-        entry: uv run --isolated --managed-python --no-project --python 3.15 python scripts/catalog/render.py --check
+        env: *managed-python
+        entry: uv run --isolated --no-project --python 3.15 python scripts/catalog/render.py --check
         files: ^(catalog/|scripts/catalog/|docs/[^/]+\.md$|ecosystems/(morphe/.+/Catalog\.kt|reseam/.+/strings\.xml)$)
         pass_filenames: false
       - id: catalog-tests
         name: Catalog tests
         language: system
-        env: { VIRTUAL_ENV: "", CONDA_PREFIX: "" }
-        entry: uv run --isolated --managed-python --no-project --python 3.15 python scripts/catalog/test_catalog.py
+        env: *managed-python
+        entry: uv run --isolated --no-project --python 3.15 python scripts/catalog/test_catalog.py
         files: ^scripts/catalog/
         pass_filenames: false
       - id: shared-java-edition-free
