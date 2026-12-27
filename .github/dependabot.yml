@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# From edbfi-ci templates/dependabot.special.yml, plus a Gradle entry per edition. rea (.rea/) is bumped by hand with
-# its skill lock, so it has no entry here.
+# From edbfi-ci shared_ci/templates/dependabot/dependabot.special.yml, plus a Gradle entry per edition.
+# rea (.rea/) is bumped by hand with its skill lock, so it has no entry here.
 version: 2
 updates:
   - package-ecosystem: github-actions
