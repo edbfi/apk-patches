@@ -101,6 +101,7 @@ jobs:
       # No signing key here, so the Gradle plugin leaves the bundle unsigned; morphe-sign signs it.
       - run: ./gradlew --no-build-cache "-Pversion=$VERSION" check :patches:buildAndroid
         working-directory: ecosystems/morphe
+        env: { UV_MANAGED_PYTHON: "1", UV_ISOLATED: "1" }
       - id: check
         name: Check the bundle
         run: |
@@ -465,6 +466,7 @@ jobs:
         run: ./gradlew --no-build-cache unsignedBundle
       - id: bundle
         name: Verify catalog and record release artifact
+        env: { UV_MANAGED_PYTHON: "1", UV_ISOLATED: "1" }
         run: |
           set -euo pipefail
           bundle=ecosystems/reseam/build/reseam/unsigned/edbfi-patches.reseam
