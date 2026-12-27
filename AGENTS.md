@@ -10,10 +10,11 @@ Follow [edbfi-ci](https://github.com/edbfi/edbfi-ci).
 Run `just` from the repository root and `./gradlew` from the relevant `ecosystems/<edition>/` directory.
 Coordinate with other agents. **Run only one build, patch run or device boot at a time** on this machine.
 
-- Install hooks with `just hooks-install`. Run `just skills-install` with Bun in each new checkout or worktree.
+- Put uv and prek 0.5.0 or later on PATH, then install hooks with `just hooks-install`.
+  Run `just skills-install` with Bun in each new checkout or worktree.
   Save local skill edits first because the frozen restore can overwrite them.
 - `just check` runs hooks, the release feed fixture and both bundle checks. `just build` builds both bundles.
-  Set `ANDROID_HOME` to the SDK. Install uv for hooks and catalog checks. Run `uv python install` from the root
+  Set `ANDROID_HOME` to the SDK. Run `uv python install` from the root
   to install the Python version in `.python-version`.
 - Run the affected editions' `just morphe-check` or `just reseam-check`. Verify the bundle and patch an APK
   with the pinned CLI using `just morphe-patch <apk>` or `just reseam-patch <apk>`.
