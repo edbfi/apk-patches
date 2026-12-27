@@ -53,9 +53,11 @@ repos:
 
   - repo: local
     hooks:
+      # Even with --isolated, uv can use an active environment's base interpreter.
       - id: skills-lock
         name: Validate project skill pins and ignore rules offline
         language: system
+        env: { VIRTUAL_ENV: "", CONDA_PREFIX: "" }
         entry: uv run --isolated --managed-python --no-project --python 3.15 python scripts/dev/skills_update.py --validate
         pass_filenames: false
         always_run: true
@@ -63,6 +65,7 @@ repos:
       - id: just-check
         name: Check just recipes and formatting
         language: system
+        env: { VIRTUAL_ENV: "", CONDA_PREFIX: "" }
         # Keep just in sync with the Reseam job in .github/workflows/ci.yml.
         entry: >-
           uv run --isolated --managed-python --no-project --python 3.15 --with just-bin==1.59.0
@@ -88,12 +91,14 @@ repos:
       - id: catalog-pages
         name: Catalog app pages and patch texts
         language: system
+        env: { VIRTUAL_ENV: "", CONDA_PREFIX: "" }
         entry: uv run --isolated --managed-python --no-project --python 3.15 python scripts/catalog/render.py --check
         files: ^(catalog/|scripts/catalog/|docs/[^/]+\.md$|ecosystems/(morphe/.+/Catalog\.kt|reseam/.+/strings\.xml)$)
         pass_filenames: false
       - id: catalog-tests
         name: Catalog tests
         language: system
+        env: { VIRTUAL_ENV: "", CONDA_PREFIX: "" }
         entry: uv run --isolated --managed-python --no-project --python 3.15 python scripts/catalog/test_catalog.py
         files: ^scripts/catalog/
         pass_filenames: false
