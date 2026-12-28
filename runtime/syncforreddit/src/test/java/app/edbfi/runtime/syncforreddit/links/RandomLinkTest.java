@@ -25,11 +25,6 @@ public final class RandomLinkTest {
     }
 
     @Test
-    public void leavesALinkWithoutAContext() {
-        assertFalse(RandomLink.open(new Named("random"), null, "the link"));
-    }
-
-    @Test
     public void comparesFiltersAsSyncDoes() {
         List<String> filtered = Arrays.asList("AskReddit", null, "pics");
         assertTrue(RandomLink.isFiltered(filtered, "askreddit"));

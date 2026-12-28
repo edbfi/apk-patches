@@ -24,8 +24,11 @@ public final class RandomLink {
         List<String> filtered();
     }
 
-    /** The link that waits for its pick. A later one replaces it, so that tapping twice opens one subreddit. */
-    private static Object waiting;
+    /**
+     * What the link that waits for its pick shows meanwhile. A later link replaces it, so that tapping twice opens one
+     * subreddit.
+     */
+    private static Toast waiting;
 
     private RandomLink() {}
 
@@ -38,27 +41,29 @@ public final class RandomLink {
     public static boolean open(Sync sync, Context context, String link) {
         if (context == null || !isRandom(sync, link)) return false;
         LateLink late = new LateLink(context);
-        Toast picking = Toast.makeText(late.application, "Picking a random subreddit", Toast.LENGTH_SHORT);
-        picking.show();
-        Object self = new Object();
-        waiting = self;
-        pick(sync, late, picking, self);
+        if (waiting != null) waiting.cancel();
+        waiting = Toast.makeText(late.application, "Picking a random subreddit", Toast.LENGTH_LONG);
+        waiting.show();
+        pick(sync, late, waiting);
         return true;
     }
 
-    /** Ends when the user filters out every subreddit too: the request then fails, once each has come. */
-    private static void pick(Sync sync, LateLink late, Toast picking, Object self) {
+    /**
+     * Ends when the user filters out every subreddit too: the request then fails, once each has come. Android may not let
+     * a link from another app open its pick after about ten seconds. Another try then has the names at hand.
+     */
+    private static void pick(Sync sync, LateLink late, Toast picking) {
         sync.request(late.application, subreddit -> {
-            if (waiting != self) return;
+            if (waiting != picking) return;
             if (isFiltered(sync.filtered(), subreddit)) {
-                pick(sync, late, picking, self);
+                pick(sync, late, picking);
                 return;
             }
             waiting = null;
             picking.cancel();
             late.open(sync, "https://www.reddit.com/r/" + subreddit);
         }, error -> {
-            if (waiting != self) return;
+            if (waiting != picking) return;
             waiting = null;
             picking.cancel();
             // As Sync's sheet says it.
