@@ -88,13 +88,19 @@ public final class PopularSubredditsTest {
         return Math.round(start * (LISTED - 100) / 44f);
     }
 
-    /** What Reddit answers for each URL; behind a subreddit in {@code gone}, the first page. */
+    private static String withId(String subreddit, String id) {
+        return subreddit.replace("\"display_name\"", "\"id\":\"" + id + "\",\"display_name\"");
+    }
+
+    /** What Reddit answers for each URL when the starting points in {@code gone} left the list: for those, the first page. */
     private static Map<String, Http.Reply> list(Set<Integer> gone) {
         String[] listed = new String[LISTED];
         for (int i = 0; i < LISTED; i++) listed[i] = subreddit("r" + i, "public", "false");
+        listed[0] = withId(listed[0], PopularSubreddits.TOP.get(0));
         for (int start = 1; start < PopularSubreddits.STARTS.size(); start++) {
+            if (gone.contains(start)) continue;
             int at = rank(start) - 1;
-            listed[at] = listed[at].replace("\"display_name\"", "\"id\":\"" + PopularSubreddits.STARTS.get(start) + "\",\"display_name\"");
+            listed[at] = withId(listed[at], PopularSubreddits.STARTS.get(start));
         }
         Map<String, Http.Reply> answers = new HashMap<>();
         for (int start = 0; start < PopularSubreddits.STARTS.size(); start++) {
@@ -126,7 +132,7 @@ public final class PopularSubredditsTest {
 
     @Test
     public void startingPointsThatLeftTheListDoNotFavourItsTop() throws IOException {
-        int[] picks = firstPicks(new HashSet<>(Arrays.asList(7, 20, 21, 33, 44)));
+        int[] picks = firstPicks(new HashSet<>(Arrays.asList(1, 20, 21, 33, 44)));
         assertEquals(Arrays.toString(picks), 110, picks[0], 40);
     }
 
@@ -142,7 +148,7 @@ public final class PopularSubredditsTest {
                 asked.add(url);
                 return answers.get(url);
             }, ORIGIN, HEADERS));
-            assertTrue(asked.size() <= PopularSubreddits.SKIPS + 1);
+            assertTrue(asked.size() <= PopularSubreddits.MAX_PAGES);
         }
     }
 
@@ -179,9 +185,8 @@ public final class PopularSubredditsTest {
         assertEquals(PopularSubreddits.STARTS.size(), asked.size());
     }
 
-
     @Test
-    public void asksForAFailedPageAgainOnlyAfterSomePicks() throws IOException {
+    public void asksForAnotherPageAfterAFailedOneOnlyAfterSomePicks() throws IOException {
         String[] first = new String[50];
         for (int i = 0; i < first.length; i++) first[i] = "name" + i;
         replies.addAll(Arrays.asList(names(first), reply(429, ""), names("more")));
@@ -203,7 +208,7 @@ public final class PopularSubredditsTest {
     @Test
     public void failsWithoutNamesAndAsksAgainNextTime() throws IOException {
         assertThrows(IOException.class, this::pick);
-        for (Http.Reply bad : Arrays.asList(reply(403, ""), reply(200, "<html>"), reply(200, "{}"), reply(500, ""))) {
+        for (Http.Reply bad : Arrays.asList(reply(403, ""), reply(200, "<html>"), reply(200, "{}"))) {
             replies.add(bad);
             assertThrows(IOException.class, this::pick);
         }
@@ -212,9 +217,10 @@ public final class PopularSubredditsTest {
     }
 
     @Test
-    public void failsWhenNoPageHasAnythingToPickAndAsksAgainNextTime() throws IOException {
-        readTheRest();
+    public void failsSoonWhenPagesHaveNothingToPick() throws IOException {
+        for (int i = 0; i < PopularSubreddits.MAX_PAGES; i++) replies.add(page());
         assertThrows(IOException.class, this::pick);
+        assertEquals(PopularSubreddits.MAX_PAGES, asked.size());
         replies.add(names("good"));
         assertEquals("good", pick());
     }

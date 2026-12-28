@@ -31,19 +31,19 @@ public final class PopularSubreddits {
     private static final int MAX_BYTES = 8 * 1024 * 1024;
     /**
      * Where to start reading: at the top, then behind each of these subreddits (IDs without {@code t5_}), every 98th of
-     * the 4,411 the list had in December 2026, so that these 45 pages of 100 cover it. It had none founded after
-     * February 2024, so it seems to change little. Where it does, some subreddits come more often or not at all.
+     * the 4,411 the list had in December 2026, so that these 45 pages of 100 cover it, each sharing two names with the
+     * next. The list seems to change little: a sample of a third of it had none founded after February 2024. Where it
+     * does change, some subreddits come more often or not at all.
      */
     static final List<String> STARTS = Collections.unmodifiableList(Arrays.asList((" "
             + "2ql0i 3onkg 3ndbi 2zdqr 2rk3b 1136aw 2xbci 2qtr8 2s8e9 2qhv6 2qx4j 3mrre 2qkt4 481xkf 38vt9 2t9mw 3276u "
             + "2rzr5 2wlgc 2xr5s 2rpgi 2tf29 4sb4no 2qln3 3g0q1 2qi76 2xezv 2spif 2qpo5 2tsiy 2scmr 2qpsr 8l5wbz 2wizt3 "
             + "2qhvy 2qh2l 2r3ex 4s7i7j 3ejub 2ymn6 34em3 wsr3a 3clbk 2qhu4").split(" ")));
-    /**
-     * The starting points that left the list a pick skips. Should most be gone one day, the top of the list is better than
-     * a long wait.
-     */
-    static final int SKIPS = 2;
-    /** The picks after a failed page that don't ask for it again: Sync may ask many times in a row. */
+    /** The three at the top of the list, by which to tell its first page. */
+    static final List<String> TOP = Collections.unmodifiableList(Arrays.asList("2qs0k", "2qh1i", "2w844"));
+    /** The pages a pick reads at most, should the first ones give it no new name. */
+    static final int MAX_PAGES = 3;
+    /** The picks after a failed page that don't ask for another: Sync may ask many times in a row. */
     static final int PICKS_WITHOUT_PAGE = 10;
     private static final Pattern NAME = Pattern.compile("[A-Za-z0-9_]+");
 
@@ -75,10 +75,10 @@ public final class PopularSubreddits {
             account = asking;
         }
         if (withoutPage > 0) withoutPage--;
-        int skips = SKIPS;
-        while (!starts.isEmpty() && (withoutPage == 0 || left.isEmpty())) {
+        for (int more = MAX_PAGES - 1; more >= 0 && !starts.isEmpty() && (withoutPage == 0 || left.isEmpty()); more--) {
             try {
-                if (!readPage(transport, origin, headers, skips > 0)) skips--;
+                // Should most starting points be gone one day, the top of the list is better than nothing.
+                readPage(transport, origin, headers, more > 0);
                 withoutPage = 0;
             } catch (IOException error) {
                 if (names.isEmpty()) throw error;
@@ -113,9 +113,9 @@ public final class PopularSubreddits {
 
     /**
      * Adds the names of the page behind a random starting point. For one that left the list, Reddit answers with the
-     * first page: with {@code skipGone} this then adds nothing, or the top would come more often, and returns false.
+     * first page: with {@code skipGone} this then adds nothing, or the top would come more often.
      */
-    private boolean readPage(Http.Transport transport, String origin, Map<String, String> headers, boolean skipGone)
+    private void readPage(Http.Transport transport, String origin, Map<String, String> headers, boolean skipGone)
             throws IOException {
         int index = random.nextInt(starts.size());
         String start = starts.get(index);
@@ -129,8 +129,7 @@ public final class PopularSubreddits {
             JSONArray children = data.getJSONArray("children");
             for (int i = 0; i < children.length(); i++) {
                 JSONObject subreddit = children.getJSONObject(i).getJSONObject("data");
-                // The first page ends just after the second starting point.
-                first |= STARTS.get(1).equals(subreddit.optString("id"));
+                first |= TOP.contains(subreddit.optString("id"));
                 String name = name(subreddit);
                 if (name != null) page.add(name);
             }
@@ -138,9 +137,8 @@ public final class PopularSubreddits {
             throw new IOException("Unexpected answer for " + url, error);
         }
         starts.remove(index);
-        if (first && !start.isEmpty() && skipGone) return false;
+        if (first && !start.isEmpty() && skipGone) return;
         for (String name : page) if (names.add(name)) left.add(name);
-        return true;
     }
 
     /** The subreddit's name if anyone can read it and it isn't marked as over 18, else null. */
