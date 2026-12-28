@@ -191,10 +191,13 @@ redditthemes.com, so Enable golden platinum hides their settings, menu items and
 [[note]]
 title = "Images in comments"
 text = """
-With **Show images in comments** applied, a comment shows up to five images. GIFs, further images and links with words of
-their own stay links, and so does an image that fails to load, until the comments are loaded again. Tapping an image
-opens its link as before. **Show thumbnails** in rif's data usage settings decides whether images load. Links
-left on screen from before Wi-Fi was back become images once they are scrolled well away and back, or loaded again.
+With **Show images in comments** applied, a comment shows up to five images, also in NSFW threads. GIFs, further images
+and links with words of their own stay links, and so does an image that fails to load, until the comments are loaded
+again. Tapping an image opens its link as before, and so does the space beside it when text follows. Several images can
+make a card taller than the screen, as each counts as one of its lines.
+
+**Show thumbnails** in rif's data usage settings decides whether images load. With it on Wi-Fi only, images that became
+links on mobile data come back once Wi-Fi is on and they are scrolled well away and back, or loaded again.
 """
 
 [[note]]
