@@ -42,6 +42,24 @@ public final class SyncMembers {
             "Ly8/k0;->b(Landroid/content/Context;Ljava/lang/String;Ljava/lang/String;Lo8/g;Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;",
             "submit.json?url=", "search.json?q=");
 
+    /** Asks for a random subreddit, or for an NSFW one, which Reddit retired, with the boolean. */
+    public static final AppMethod RANDOM_REQUEST = AppMethod.from("RandomRequest.java",
+            "Lr8/d;-><init>(Landroid/content/Context;ZLcom/android/volley/Response$Listener;Lcom/android/volley/Response$ErrorListener;)V");
+
+    /** Sends a request to Reddit as the current account, once it has a token. The listeners run on the main thread. */
+    public static final AppMethod SEND_REQUEST =
+            AppMethod.from("OAuthRequestManager.java", "Lm8/a;->c(Landroid/content/Context;Lx8/a;)V");
+
+    /** The user's filters. */
+    public static final AppMethod FILTERS = AppMethod.from("FilterHelper.java", "Lt7/m;->e()Lt7/m;");
+
+    /** One list of {@link #FILTERS}: {@link #SUBREDDIT_FILTER} for the subreddits. */
+    public static final AppMethod FILTER_LIST =
+            AppMethod.from("FilterHelper.java", "Lt7/m;->c(I)Ljava/util/ArrayList;", "Invalid mode");
+
+    /** The list the Random sheet checks a pick against. */
+    public static final int SUBREDDIT_FILTER = 2;
+
     // Login
 
     /** The redirect URI, for the authorize URL, the WebView's catch and the token exchange. */
@@ -102,6 +120,24 @@ public final class SyncMembers {
     /** Hands a link alone to {@link #ROUTE_LINK}. */
     public static final AppMethod OPEN_LINK =
             AppMethod.from("LinkHelper.java", "Ly7/b;->b(Landroid/content/Context;Ljava/lang/String;)Z");
+
+    /**
+     * Opens every subreddit link, given a URL, a path or the name alone. For r/random it shows the sheet of the Random
+     * button, whose pick only a feed opens, or, outside Sync's own screens, a feed named "random".
+     */
+    public static final AppMethod OPEN_SUBREDDIT = AppMethod.from("LinkHandler.java",
+            "Ly7/a;->T(Landroid/content/Context;Ljava/lang/String;)V", "Opening subreddit link: ");
+
+    /** The subreddit's name of such a link. */
+    public static final AppMethod SUBREDDIT_NAME =
+            AppMethod.from("LinkHandler.java", "Ly7/a;->o(Ljava/lang/String;)Ljava/lang/String;", "reddit.com/r/", "/r/");
+
+    /**
+     * Whether a link is to a subreddit. {@link #START} asks it of the link that started Sync: it opens a subreddit as its
+     * own feed, and hands any other link to {@link #OPEN_LINK}.
+     */
+    public static final AppMethod IS_SUBREDDIT =
+            AppMethod.from("LinkTypeHelper.java", "Ly7/c;->B(Ljava/lang/String;)Z", "about/rules");
 
     /**
      * Sync's own test for a Gfycat link: a host ending in gfycat.com, other than the site's homepage. It is what sends
@@ -189,7 +225,7 @@ public final class SyncMembers {
     public static final AppMethod SHOWS_ADS =
             AppMethod.from("SyncIapHelper.java", "Ll9/a;->b(Landroid/content/Context;)Z", "ADS ENABLED ID: ");
 
-    /** Shows the Sync for Lemmy sheet on a fresh start. */
+    /** Opens the link that started Sync, or the home feed, and shows the Sync for Lemmy sheet on a fresh start. */
     public static final AppMethod START =
             AppMethod.kept("Lcom/laurencedawson/reddit_sync/ui/activities/MainActivity;->onCreate(Landroid/os/Bundle;)V");
 

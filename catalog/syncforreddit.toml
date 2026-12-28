@@ -97,7 +97,7 @@ reseam_id = "app.edbfi.patches.syncforreddit.media.thumbnails.fixPostThumbnails"
 id = "random"
 area = "api"
 name = "Fix Random"
-description = "Fixes Random failing to load, by opening a random popular subreddit. Reddit retired its own random pick."
+description = "Fixes Random and links to r/random failing to load, by opening a random popular subreddit. Reddit retired its own random pick."
 default = true
 reseam_id = "app.edbfi.patches.syncforreddit.api.random.fixRandom"
 
@@ -296,8 +296,3 @@ doesn't stop it: the translation appears once the model has downloaded."""
 [[known_issue]]
 symptom = "Random NSFW fails."
 cause = "Reddit retired it along with Random. **Fix Random** only picks subreddits that aren't marked as NSFW."
-
-[[known_issue]]
-symptom = "Links to r/random don't open a subreddit."
-cause = """In a post or comment, Sync picks a subreddit but doesn't open it, as only its feeds do. From another app, it opens \
-an empty r/random. Use the Random button, or search for "random" and tap **Open r/random**."""
