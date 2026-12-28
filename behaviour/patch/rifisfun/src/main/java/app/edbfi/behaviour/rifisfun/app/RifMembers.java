@@ -22,6 +22,7 @@ public final class RifMembers {
     private static final String LOGIN = RIF + "login/oauth2/OAuth2Activity";
     private static final String OAUTH = RIF + "login/oauth2/c;";
     private static final String REDGIFS = RIF + "browser/gfycat/redgifs/a;";
+    private static final String REDGIFS_ITEM = RIF + "browser/gfycat/redgifs/RedgifsItem;";
     private static final String HISTORY_SETTINGS = RIF + "settings/HistorySettingsFragment;";
     private static final String THEME_SHOP = RIF + "theme/shop/ThemeShopActivity;";
     private static final String MORE_COMMENTS = "Lp2/b;";
@@ -353,6 +354,24 @@ public final class RifMembers {
 
     /** The gif's API path from its ID. */
     public static final AppMethod REDGIFS_PATH = AppMethod.holding("La2/a;->R(" + STRING + ")" + STRING, "/v2/gifs/");
+
+    /** The parser of the lookup's reply, which reads only the gif's ID and URLs. */
+    public static final AppMethod PARSE_REDGIFS =
+            AppMethod.beside("La2/a;->S(" + INPUT_STREAM + ")" + REDGIFS_ITEM, "/v2/gifs/", "api.redgifs.com");
+
+    /**
+     * Whether the video has sound, as the player asks each of its video hosts: always false for Redgifs. The player also
+     * finds out from the video's tracks, but by then its default setting, which plays only silent videos by themselves,
+     * has started it muted.
+     */
+    public static final AppMethod REDGIFS_HAS_SOUND = AppMethod.beside(
+            "La2/d;->a()Z", "https://redgifs.com/watch/", "com.andrewshu.android.reddit.KEY_GIF_ITEM");
+
+    /** That host's gif, or null before its lookup is done. */
+    public static final AppField REDGIFS_GIF = new AppField("La2/d;->b:" + REDGIFS_ITEM);
+
+    /** The gif's ID, which RedgifsLookup reads through a compile-only stub. */
+    public static final AppMethod REDGIFS_GIF_ID = AppMethod.kept(REDGIFS_ITEM + "->getId()" + STRING);
 
     /**
      * OkHttp's {@code CertificatePinner.Builder.add(pattern, vararg pins)}, which only the class that builds rif's

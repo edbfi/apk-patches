@@ -108,7 +108,7 @@ Changes under `runtime/` or `facades/` run the checks of what uses them, in both
 - `rifisfun/media`: `PostPage` and `GalleryRepair` for `PostListings`, `MediaLinks` for `RedditVideoLookup` in rif.
   **Proxy** — answer a video's `DASHPlaylist.mpd` with 404: the video still opens. Hold it and leave the player, then
   rotate: no crash, and nothing opens late.
-- `rifisfun/redgifs` (`RedgifsLookup`): the Redgifs check in rif.
+- `rifisfun/redgifs` (`RedgifsLookup`): the Redgifs check in rif and `RedgifsSound`.
 - `syncforreddit/links` (`ShareLinkOpener`): `ShareLinks` in Sync.
 - `syncforreddit/network` (`GalleryResponse`, `MoreCommentsAnswer`, `RedgifsAnswer`, `ImgurAnswer`, `ImgurCovers`,
   `SyncHttp`): Sync's `PostPage`, `GalleryRepair`, `MoreComments`, Redgifs, `ImgurAlbums`, Tenor and `ShareLinks`
@@ -179,6 +179,15 @@ Open a mixed-case Redgifs watch link. Logs and proxy show the API resolving an M
 Save in rif, peek and download in Sync. Verify Enhanced autoplay plays the video, or resolves it in the logs.
 Hold `/v2/auth/temporary` unanswered from a cold start and open the link a few times in a row. The log shows one failed
 token request after one timeout, not one after another. Let it through and open the link again: it loads.
+
+### `RedgifsSound` · rif
+
+Open a Redgifs video with sound and one without in each autoplay setting, and compare with a Reddit video with sound.
+
+- “Autoplay GIFs only (default)”: the one with sound waits, and a tap on play plays it with sound, also after a
+  rotation. The silent one plays by itself. Redgifs says of a few silent videos that they have sound: those wait too.
+- “Autoplay always, muted” and “Autoplay always, with sound” play both, with sound only in the second.
+- “Autoplay never” plays neither before a tap.
 
 ### `TenorLinks` or `TenorThumbnails` · Sync · proxy
 
