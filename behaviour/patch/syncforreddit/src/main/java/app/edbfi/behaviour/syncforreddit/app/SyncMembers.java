@@ -114,7 +114,24 @@ public final class SyncMembers {
     public static final AppMethod RENDER_HTML =
             AppMethod.from("SyncHtmlToSpannedConverter.java", "Lnc/d;->e(Loc/c;Lnc/a;Lnc/b;)V", "tenor.com");
 
+    /** Hands {@link #RENDER_HTML}'s class all HTML Sync shows, with options that may be null. */
+    public static final AppMethod SHOW_HTML = AppMethod.from("SyncHtmlParser.java",
+            "Lnc/c;->a(Loc/c;Lnc/a;Ljava/lang/String;)V", "Sync failed to parse this content\n");
+
+    /** Redraws the text an image is in, once it has loaded, if the text is on the screen. */
+    public static final AppMethod REDRAW_IMAGE = AppMethod.from("EmoteImageSpan.java", "Lnb/c;->l()V", "Skipped Invalidating: Shown: ");
+
+    /** The options' width for images uploaded to Reddit, 0 where they show as links. */
+    public static final AppField IMAGE_WIDTH = new AppField("Lnc/a;->e:I");
+
     // Posts and media
+
+    /**
+     * Parses a post or comment from its JSON, the third parameter, into a row of Sync's database. It saves a comment's
+     * text twice: as Markdown, {@code body_raw}, to quote and edit, and as HTML, {@code body_processed}, to show and search.
+     */
+    public static final AppMethod PARSE_POST = AppMethod.from("PostParserHelper.java",
+            "Lc9/c;->a(Landroid/content/Context;ILorg/json/JSONObject;Ljava/util/ArrayList;IZZLjava/lang/String;)V", "body_raw", "body_processed");
 
     /**
      * Parses a post's media, given the post's JSON, its link type and the preview's size. It shows a Gfycat link, type
@@ -150,6 +167,17 @@ public final class SyncMembers {
     /** Reads a v.redd.it DASH manifest into the video and audio URLs a download muxes. */
     public static final AppMethod PARSE_MANIFEST = AppMethod.from("RedditVideoRequest.java",
             "Lr8/g;->parseNetworkResponse(Lcom/android/volley/NetworkResponse;)Lcom/android/volley/Response;", "AdaptationSet", "DASH_audio");
+
+    // Settings
+
+    private static final String SETTINGS = "Lcom/laurencedawson/reddit_sync/singleton/SettingsSingleton$Settings;";
+
+    /** The account's settings. */
+    public static final AppMethod SETTINGS_NOW = AppMethod.from(
+            "SettingsSingleton.java", "Lcom/laurencedawson/reddit_sync/singleton/SettingsSingleton;->x()" + SETTINGS);
+
+    /** "Inline image previews": small previews in comments and text posts. */
+    public static final AppField INLINE_PREVIEWS = new AppField(SETTINGS + "->inlineImagePreviews:Z");
 
     // Screens
 

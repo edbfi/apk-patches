@@ -28,6 +28,7 @@ Patches for Sync for Reddit, package `com.laurencedawson.reddit_sync`, for use w
 | Fix video downloads | Fixes downloaded Reddit videos having only audio. | On |
 | Fix View more comments | Fixes "View more" not loading further comments. | On |
 | Hide Gfycat link previews | Hides the blank previews of Gfycat links in comments and posts. Gfycat shut down in 2023. | On |
+| Show images in comments | Shows images uploaded to comments at full width instead of as a link. | On |
 | Spoof client | Restores login and browsing by using another app's Reddit OAuth client. | On |
 
 ## Options
@@ -88,9 +89,15 @@ translations".
 **Image options → Extract text** reads the image's text on the phone, to select or **Copy text**. When it can't, it
 says why and closes, also when the image fails to load.
 
+## Images in comments
+
+Images uploaded to comments show at full width in a post's comments. Turn off **Inline image previews** in Sync's image
+settings to get links alone. Comments loaded before you added the patch show their images once they load again.
+
 ## Known issues
 
 - **"Other discussions" can miss a post of the same link, or show a post of a different one.** It searches Reddit for the link.
+- **Some images uploaded to comments still show as links.** Sync shows links alone outside a post's comments, as on profiles, and in spoilers and tables. GIFs, images over three times as long as wide and links with a text of their own stay links too. So does a comment's image after you reveal a spoiler in it or translate it, until the comments load again. An image that can't load, as offline, leaves an empty space.
 - **Website previews make your phone load every linked page they show.** Once you turn **Website previews** on, each linked site sees your IP address when a link scrolls into view, much as if you opened it. They used to be on by default, and Sync saved that as your choice if you opened Sync Ultra's settings or searched the settings: check the switch after updating.
 - **Paints and tags stay on the device.** Paint users' **Force refresh** does nothing, and **Clear all** only says "TODO". Ultra synced them, and cleared them, through Sync's servers, which only serve accounts that bought Ultra. Remove them one at a time.
 - **Settings cloud backup is gone.** It kept backups on Sync's servers. It is gone for accounts that bought Ultra too. The app's local backup still works.
