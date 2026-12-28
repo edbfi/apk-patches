@@ -22,7 +22,7 @@ Patches for Sync for Reddit, package `com.laurencedawson.reddit_sync`, for use w
 | Fix media links | Opens reddit.com/media links and Reddit's video player links as the image or video they show. | On |
 | Fix Other discussions | Fixes "Other discussions" failing to load, by searching Reddit for the link instead. | On |
 | Fix post thumbnails | Fixes post thumbnails not loading. | On |
-| Fix Random | Fixes Random failing to load, by opening a random popular subreddit. Reddit retired its own random pick. | On |
+| Fix Random | Fixes Random and links to r/random failing to load, by opening a random popular subreddit. Reddit retired its own random pick. | On |
 | Fix Redgifs | Fixes Redgifs videos not loading, Enhanced autoplay's included. | On |
 | Fix Tenor previews | Fixes previews of Tenor links in comments and posts staying blank. | On |
 | Fix video downloads | Fixes downloaded Reddit videos having only audio. | On |
@@ -107,4 +107,4 @@ patch also fixes images, emotes and GIFs in comments and posts that stayed blank
 - **Translate can't detect the language, and Extract text doesn't work, without Google Play services.** They run ML Kit modules that Play services supplies. Translate then says so and opens **Translate from** to choose the language; Extract text says so and closes.
 - **Translate spins the first time for each language.** Sync downloads that language's translation model, about 30 MB, over Wi-Fi only. Closing the sheet doesn't stop it: the translation appears once the model has downloaded.
 - **Random NSFW fails.** Reddit retired it along with Random. **Fix Random** only picks subreddits that aren't marked as NSFW.
-- **Links to r/random don't open a subreddit.** In a post or comment, Sync picks a subreddit but doesn't open it, as only its feeds do. From another app, it opens an empty r/random. Use the Random button, or search for "random" and tap **Open r/random**.
+- **Links to a subreddit with a question mark in them don't open it.** Sync takes `reddit.com/r/pics/?utm_source=share` for a post, which fails to load, and opens `reddit.com/r/pics?utm_source=share` as a web page. Links to r/random are no exception. Without the question mark and what follows, they work.

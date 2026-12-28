@@ -142,7 +142,8 @@ Changes under `runtime/` or `facades/` run the checks of what uses them, in both
   **Proxy** — answer a video's `DASHPlaylist.mpd` with 404: the video still opens. Hold it and leave the player, then
   rotate: no crash, and nothing opens late.
 - `rifisfun/redgifs` (`RedgifsLookup`): the Redgifs check in rif and `RedgifsSound`.
-- `syncforreddit/links` (`ShareLinkOpener`): `ShareLinks` in Sync.
+- `syncforreddit/links`: in Sync, `ShareLinks` for `ShareLinkOpener`, `PopularSubreddits` for `RandomLink` and both for
+  `LateLink`.
 - `syncforreddit/network` (`GalleryResponse`, `MoreCommentsAnswer`, `RandomAnswer`, `RedgifsAnswer`, `ImgurAnswer`,
   `ImgurCovers`, `SyncHttp`): Sync's `PostPage`, `GalleryRepair`, `MoreComments`, `PopularSubreddits`, Redgifs,
   `ImgurAlbums`, Tenor and `ShareLinks` checks. **Proxy** — repeat View more, an Imgur album, a Redgifs link, the
@@ -257,14 +258,19 @@ Run logged out too, on a fresh install, and **logged in**. Repeat with only Fix 
   subreddit, with r/random below it. The second page and another sort stay on it, the sidebar is its own, and refresh
   shows another. Set Random as the homepage and restart.
 - In Sync, use the **Random** chip on the front page and the one in the actions sheet, and search for `random` and tap
-  **Open r/random**. Each opens a subreddit as if tapped, and its pages, sort and sidebar follow. Links to `/r/random`
-  don't open one: see the known issue.
+  **Open r/random**. Each opens a subreddit as if tapped, and its pages, sort and sidebar follow.
+- In Sync, open links to `/r/random` in a comment and a self post, and from outside the app with Sync running and not.
+  Each says “Picking a random subreddit” and opens one on top: a cold start's over the home feed. Tap one twice: one
+  opens. Tap one, then a link to another subreddit before the answer: only the other opens. Tap one in a post and
+  rotate, or go back to the feed, before the answer: it still opens, without a crash. A link to another subreddit opens
+  that, as Sync's first feed on a cold start.
 - The log names each pick. The first reads one page of `/subreddits/popular`, each later one the next page,
   until the list ends.
-- In Sync, filter subreddits until a pick is filtered. It picks again and opens another.
+- In Sync, filter subreddits until a pick is filtered, for the button and for a link. It picks again and opens another.
 - Block the connection and restart the app. On the guest, use an `ip rule` for the app's UID, as airplane mode leaves its
   network up. Both apps show their usual error. Connected again, Random works.
-- `randnsfw` in rif and **Random NSFW** in Sync still fail, without a pick in the log.
+- `randnsfw` in rif, and **Random NSFW** and links to `/r/randnsfw` and `/r/random_nsfw` in Sync, still fail, without a
+  pick in the log.
 
 ### `MarkdownLinks` · rif · proxy
 

@@ -78,7 +78,7 @@ internal object Catalog {
     val RANDOM =
         CatalogPatch(
             name = "Fix Random",
-            description = "Fixes Random failing to load, by opening a random popular subreddit. Reddit retired its own random pick.",
+            description = "Fixes Random and links to r/random failing to load, by opening a random popular subreddit. Reddit retired its own random pick.",
             default = true,
         )
 
