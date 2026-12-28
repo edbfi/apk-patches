@@ -244,7 +244,8 @@ says why and closes, also when the image fails to load.
 title = "Images in comments"
 text = """
 Images uploaded to comments show at full width in a post's comments. Turn off **Inline image previews** in Sync's image
-settings to get links alone. Comments loaded before you added the patch show their images once they load again.
+settings to get links alone. Comments loaded before you added the patch show their images once they load again. The
+patch also fixes images, emotes and GIFs in comments and posts that stayed blank until you touched the screen.
 """
 
 [[known_issue]]

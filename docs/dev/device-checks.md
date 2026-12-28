@@ -123,7 +123,7 @@ Test a fresh install. Also update from a build without the patch after saving a 
   So do all images in the author's profile. Tap one there: it opens.
 - **Copy text**, **Share** and, **logged in**, **Reply** with the comment quoted never contain `&height`. Discard the draft.
 - Turn off **Inline image previews**: links alone. Turn it on again.
-- A text post's own images look as they do without the patch.
+- A text post's own images, emotes and Giphy GIFs look as they do without the patch.
 
 ## Runtime checks
 
