@@ -222,11 +222,12 @@ Run logged out too, on a fresh install, and **logged in**. Repeat with only Fix 
 - In rif, choose **random** in the subreddit picker, type `random` and open a link to `/r/random/`. The title names the
   subreddit, with r/random below it. The second page and another sort stay on it, the sidebar is its own, and refresh
   shows another. Set Random as the homepage and restart.
-- In Sync, use the **Random** chip on the front page and the one in the actions sheet, search for `random` and tap a
-  link to `/r/random` in a comment. Each opens a subreddit as if tapped, and its pages, sort and sidebar follow.
+- In Sync, use the **Random** chip on the front page and the one in the actions sheet, search for `random` and tap
+  **Open r/random**, and tap a link to `/r/random` in a comment. Each opens a subreddit as if tapped, and its pages, sort and sidebar follow.
 - The log names each pick. The first reads one page of `/subreddits/popular`, each later one the next page.
 - In Sync, filter subreddits until a pick is filtered. It picks again and opens another.
-- In airplane mode both apps show their usual error. Turned off again, Random works.
+- Without a connection (on the guest, an `ip rule` for the app's UID: airplane mode leaves its network up) both apps
+  show their usual error. Connected again, Random works.
 - `randnsfw` in rif and **Random NSFW** in Sync still fail, without a pick in the log.
 
 ### `MarkdownLinks` · rif · proxy
