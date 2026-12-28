@@ -226,7 +226,8 @@ Run logged out too, on a fresh install, and **logged in**. Repeat with only Fix 
 - In Sync, use the **Random** chip on the front page and the one in the actions sheet, and search for `random` and tap
   **Open r/random**. Each opens a subreddit as if tapped, and its pages, sort and sidebar follow. Links to `/r/random`
   don't open one: see the known issue.
-- The log names each pick. The first reads one page of `/subreddits/popular`, each later one the next page.
+- The log names each pick. The first reads one page of `/subreddits/popular`, each later one the next page,
+  until the list ends.
 - In Sync, filter subreddits until a pick is filtered. It picks again and opens another.
 - Block the connection and restart the app. On the guest, use an `ip rule` for the app's UID, as airplane mode leaves its
   network up. Both apps show their usual error. Connected again, Random works.

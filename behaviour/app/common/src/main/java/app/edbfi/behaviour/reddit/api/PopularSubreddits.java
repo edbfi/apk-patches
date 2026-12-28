@@ -18,8 +18,9 @@ import org.json.JSONObject;
 
 /**
  * Picks a random subreddit from Reddit's list of popular ones, in place of {@code /r/random}, which Reddit retired. It
- * keeps the names in memory, for one account at a time, and reads one more page of the list with each pick until it has
- * them all, so that the first pick is quick and later ones come from further down the list.
+ * keeps the names in memory, for one token at a time, and reads one more page of the list with each pick until it has
+ * them all, so that the first pick is quick and later ones come from further down the list. It starts over with a new
+ * token, the same account's too.
  */
 public final class PopularSubreddits {
     private static final int TIMEOUT_MS = 10_000;
