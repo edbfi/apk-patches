@@ -264,8 +264,8 @@ Run logged out too, on a fresh install, and **logged in**. Repeat with only Fix 
   opens. Tap one, then a link to another subreddit before the answer: only the other opens. Tap one in a post and
   rotate, or go back to the feed, before the answer: it still opens, without a crash. A link to another subreddit opens
   that, as Sync's first feed on a cold start.
-- The log names each pick. The first reads one page of `/subreddits/popular`, each later one the next page,
-  until the list ends.
+- The log names each pick. Each reads one page of `/subreddits/popular`, from anywhere in the list: first picks after
+  several restarts are rarely among its top 100.
 - In Sync, filter subreddits until a pick is filtered, for the button and for a link. It picks again and opens another.
 - Block the connection and restart the app. On the guest, use an `ip rule` for the app's UID, as airplane mode leaves its
   network up. Both apps show their usual error. Connected again, Random works.
