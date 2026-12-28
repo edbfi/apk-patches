@@ -89,6 +89,13 @@ internal object Catalog {
             default = true,
         )
 
+    val SUBREDDITLINKS =
+        CatalogPatch(
+            name = "Fix subreddit and user links",
+            description = "Opens links to subreddits, users and multireddits with a question mark after the name, as shared links have.",
+            default = true,
+        )
+
     val TENOR =
         CatalogPatch(
             name = "Fix Tenor previews",

@@ -110,6 +110,14 @@ default = true
 reseam_id = "app.edbfi.patches.syncforreddit.media.redgifs.fixRedgifs"
 
 [[patch]]
+id = "subredditlinks"
+area = "links"
+name = "Fix subreddit and user links"
+description = "Opens links to subreddits, users and multireddits with a question mark after the name, as shared links have."
+default = true
+reseam_id = "app.edbfi.patches.syncforreddit.links.subredditlinks.fixSubredditLinks"
+
+[[patch]]
 id = "tenor"
 area = "media"
 name = "Fix Tenor previews"
@@ -298,7 +306,5 @@ symptom = "Random NSFW fails."
 cause = "Reddit retired it along with Random. **Fix Random** only picks subreddits that aren't marked as NSFW."
 
 [[known_issue]]
-symptom = "Links to a subreddit with a question mark in them don't open it."
-cause = """Sync takes `reddit.com/r/pics/?utm_source=share` for a post, which fails to load, and opens \
-`reddit.com/r/pics?utm_source=share` as a web page. Links to r/random are no exception. Without the question mark and \
-what follows, they work."""
+symptom = "Links to subreddits and users on np.reddit.com or new.reddit.com don't open in Sync's own screens."
+cause = "Sync knows them only on reddit.com, www, m and old. Change the link to `www.reddit.com`."

@@ -241,6 +241,20 @@ Open a Redgifs video with sound and one without in each autoplay setting, and co
 - Open a share link to a wiki page and press Home before the reply. Sync doesn't crash.
 - Offline, expect a failure toast, then rif's browser. Leave rif mid-resolution. Returning opens the post.
 
+### `LinkQueries` · Sync · proxy
+
+Logged in and logged out, open each link from an injected comment, a self post and outside the app, with Sync running
+and not.
+
+- `/r/pics/?utm_source=share`, `/r/pics?utm_source=share`, `/r/pics/#x` and `/r/pics/top/?t=week` open r/pics, in its
+  usual sort, as does the relative link `/r/pics?a=/b`. `/r/random/?utm_source=share` opens a random subreddit.
+- `/user/<name>/?utm_source=share` and `/user/<name>/m/<multireddit>/?utm_source=share` open the profile and the
+  multireddit. The relative link `/u/<name>?a=b` opens the profile.
+- With a query too, a post, a comment, `/s/`, `/r/pics/wiki/index`, `/r/pics/search?q=cat`, `/message/compose`,
+  `/r/pics/duplicates/<id>/` and `/r/pics/about/rules` open as they do without the patch.
+- Search subreddits for `cats` and for `what?` from the subreddit list, and open the full results. Search for posts in a
+  subreddit, open a profile and use **Swipe mode** on both. Each shows its own feed, not a subreddit named after it.
+
 ### `MoreComments` · both apps · proxy
 
 Expand nested, sibling and top-level “more” rows in a large thread. **Logged in** — repeat.

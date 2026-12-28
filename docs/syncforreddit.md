@@ -24,6 +24,7 @@ Patches for Sync for Reddit, package `com.laurencedawson.reddit_sync`, for use w
 | Fix post thumbnails | Fixes post thumbnails not loading. | On |
 | Fix Random | Fixes Random and links to r/random failing to load, by opening a random popular subreddit. Reddit retired its own random pick. | On |
 | Fix Redgifs | Fixes Redgifs videos not loading, Enhanced autoplay's included. | On |
+| Fix subreddit and user links | Opens links to subreddits, users and multireddits with a question mark after the name, as shared links have. | On |
 | Fix Tenor previews | Fixes previews of Tenor links in comments and posts staying blank. | On |
 | Fix video downloads | Fixes downloaded Reddit videos having only audio. | On |
 | Fix View more comments | Fixes "View more" not loading further comments. | On |
@@ -107,4 +108,4 @@ patch also fixes images, emotes and GIFs in comments and posts that stayed blank
 - **Translate can't detect the language, and Extract text doesn't work, without Google Play services.** They run ML Kit modules that Play services supplies. Translate then says so and opens **Translate from** to choose the language; Extract text says so and closes.
 - **Translate spins the first time for each language.** Sync downloads that language's translation model, about 30 MB, over Wi-Fi only. Closing the sheet doesn't stop it: the translation appears once the model has downloaded.
 - **Random NSFW fails.** Reddit retired it along with Random. **Fix Random** only picks subreddits that aren't marked as NSFW.
-- **Links to a subreddit with a question mark in them don't open it.** Sync takes `reddit.com/r/pics/?utm_source=share` for a post, which fails to load, and opens `reddit.com/r/pics?utm_source=share` as a web page. Links to r/random are no exception. Without the question mark and what follows, they work.
+- **Links to subreddits and users on np.reddit.com or new.reddit.com don't open in Sync's own screens.** Sync knows them only on reddit.com, www, m and old. Change the link to `www.reddit.com`.
