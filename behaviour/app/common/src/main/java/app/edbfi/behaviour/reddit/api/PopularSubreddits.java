@@ -28,6 +28,8 @@ public final class PopularSubreddits {
     private static final int MAX_BYTES = 8 * 1024 * 1024;
     /** The list had 12 pages in December 2026. */
     static final int MAX_PAGES = 30;
+    /** The picks after a failed page that don't ask for it again: Sync may ask many times in a row. */
+    static final int PICKS_WITHOUT_PAGE = 10;
     private static final Pattern NAME = Pattern.compile("[A-Za-z0-9_]+");
 
     private final Random random;
@@ -40,8 +42,7 @@ public final class PopularSubreddits {
     private String after;
     private int pages;
     private boolean complete;
-    /** The last page failed, so the names it has come first: Sync may ask many times in a row. */
-    private boolean failed;
+    private int withoutPage;
 
     public PopularSubreddits(Random random) {
         this.random = random;
@@ -59,13 +60,14 @@ public final class PopularSubreddits {
             forget();
             account = asking;
         }
-        while (!complete && !(failed && !left.isEmpty())) {
+        if (withoutPage > 0) withoutPage--;
+        while (!complete && (withoutPage == 0 || left.isEmpty())) {
             try {
                 readPage(transport, origin, headers);
-                failed = false;
             } catch (IOException error) {
-                if (left.isEmpty()) throw error;
-                failed = true;
+                if (names.isEmpty()) throw error;
+                withoutPage = PICKS_WITHOUT_PAGE + 1;
+                break;
             }
             if (!left.isEmpty()) break;
         }
@@ -91,7 +93,7 @@ public final class PopularSubreddits {
         after = null;
         pages = 0;
         complete = false;
-        failed = false;
+        withoutPage = 0;
     }
 
     private void readPage(Http.Transport transport, String origin, Map<String, String> headers) throws IOException {

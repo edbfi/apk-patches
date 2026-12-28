@@ -275,5 +275,6 @@ symptom = "Random NSFW fails."
 cause = "Reddit retired it along with Random. **Fix Random** only picks subreddits that aren't marked as NSFW."
 
 [[known_issue]]
-symptom = "A link to r/random from another app opens an empty feed."
-cause = "Sync opens it as an ordinary subreddit. Links tapped in Sync, the Random buttons and search work."
+symptom = "Links to r/random don't open a subreddit."
+cause = """In a post or comment, Sync picks a subreddit but doesn't open it, as only its feeds do. From another app, it opens \
+an empty r/random. Use the Random button, or search for "random" and tap **Open r/random**."""

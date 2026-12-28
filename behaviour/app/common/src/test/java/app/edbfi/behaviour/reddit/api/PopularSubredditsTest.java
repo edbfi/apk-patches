@@ -109,12 +109,23 @@ public final class PopularSubredditsTest {
     }
 
     @Test
-    public void picksWhatItHasBeforeItAsksForAFailedPageAgain() throws IOException {
-        replies.addAll(Arrays.asList(names("t5_a", "one", "two", "three"), reply(429, ""), names(null, "four")));
-        for (int i = 0; i < 3; i++) assertNotNull(pick());
-        assertEquals(2, asked.size());
-        assertEquals("four", pick());
-        assertEquals(Arrays.asList(FIRST, FIRST + "&after=t5_a", FIRST + "&after=t5_a"), asked);
+    public void asksForAFailedPageAgainOnlyAfterSomePicks() throws IOException {
+        String[] first = new String[50];
+        for (int i = 0; i < first.length; i++) first[i] = "name" + i;
+        replies.addAll(Arrays.asList(names("t5_a", first), reply(429, ""), names(null, "more")));
+        for (int i = 0; i < 2 + PopularSubreddits.PICKS_WITHOUT_PAGE; i++) assertNotNull(pick());
+        assertEquals(Arrays.asList(FIRST, FIRST + "&after=t5_a"), asked);
+        assertNotNull(pick());
+        assertEquals(3, asked.size());
+    }
+
+    @Test
+    public void startsOverWithWhatItHasWhenTheNextPageKeepsFailing() throws IOException {
+        replies.add(names("t5_a", "one", "two"));
+        for (int round = 0; round < 3; round++) {
+            assertNotEquals(pick(), pick());
+            assertNull(pick());
+        }
     }
 
     @Test
