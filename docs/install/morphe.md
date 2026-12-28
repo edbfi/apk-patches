@@ -57,6 +57,8 @@ gpg --import release-signing.asc
 gpg --verify patches-X.Y.Z.mpp.asc patches-X.Y.Z.mpp
 ```
 
+`gh attestation verify` works for every `.mpp` release that has a `.sigstore.json` file.
+
 <details>
 <summary>Updating the bundle signer from v0.4.0 to v0.5.0</summary>
 
