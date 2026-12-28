@@ -64,6 +64,7 @@ public final class PopularSubreddits {
         while (!complete && (withoutPage == 0 || left.isEmpty())) {
             try {
                 readPage(transport, origin, headers);
+                withoutPage = 0;
             } catch (IOException error) {
                 if (names.isEmpty()) throw error;
                 withoutPage = PICKS_WITHOUT_PAGE + 1;
