@@ -96,6 +96,13 @@ internal object Catalog {
             default = true,
         )
 
+    val COMMENTIMAGES =
+        CatalogPatch(
+            name = "Show images in comments",
+            description = "Shows still images uploaded to Reddit in comments, where their links were, when the thumbnails setting allows it.",
+            default = true,
+        )
+
     val SPOOFCLIENT =
         CatalogPatch(
             name = "Spoof client",

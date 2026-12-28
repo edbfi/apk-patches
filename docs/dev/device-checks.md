@@ -37,6 +37,24 @@ Where marked **proxy**, inspect traffic and inject or delay responses as directe
 Select WebView. Open `watch`, `m.youtube.com`, `youtu.be` and `shorts` links.
 Logs show the player page loading with the app's origin. No error 0 toast.
 
+### Show images in comments · rif
+
+Find comments with uploads in r/pics or r/Animemes. **Logged in** and logged out.
+
+- In a thread, a profile's comments and cards, each still upload shows as an image where its link was. GIFs, Giphy and
+  links with words of their own stay links. A comment shows at most five images.
+- Fling up and down a thread with many. Images never show in another comment, rows keep their height and
+  `dumpsys meminfo` settles. Collapse and expand, load more comments, rotate, and leave and return.
+- Tap an image: rif's link dialog names that image. Long-press, select, copy and quote work on the text around it.
+- An image in a spoiler shows only once the spoiler is revealed.
+- **Show thumbnails** on never: only links, and no request to `preview.redd.it` or `i.redd.it` for them. On Wi-Fi only
+  with mobile data: the same. Leave Wi-Fi while an image loads and return to rif: it turns into its link without another
+  request, and images already shown stay. Offline with a cleared cache, each image turns into its link and stays one
+  until the thread reloads.
+- Set cards to two columns and open **Saved**: images fit their cards.
+- Try the largest text, a dark theme, a comment ten levels deep, a very tall and a very wide image.
+- On Android 7, images appear in rows without a touch or a scroll.
+
 ### Enable golden platinum · rif · proxy
 
 - Start without **Disable ads** or **Enable golden platinum**. Enable Synccit with a dummy username and key
@@ -105,7 +123,8 @@ Changes under `runtime/` or `facades/` run the checks of what uses them, in both
 - `rifisfun/api`: in rif, `MoreComments` for `CommentRequest` and `PopularSubreddits` for `RandomLoad`.
 - `rifisfun/imgur` (`ImgurLoader`): `ImgurAlbums` in rif.
 - `rifisfun/links` (`ShareLinkOpener`): `ShareLinks` in rif.
-- `rifisfun/media`: `PostPage` and `GalleryRepair` for `PostListings`, `MediaLinks` for `RedditVideoLookup` in rif.
+- `rifisfun/media`: `PostPage` and `GalleryRepair` for `PostListings`, `MediaLinks` for `RedditVideoLookup`, and
+  **Show images in comments** for `CommentText` and `CommentImage` in rif.
   **Proxy** — answer a video's `DASHPlaylist.mpd` with 404: the video still opens. Hold it and leave the player, then
   rotate: no crash, and nothing opens late.
 - `rifisfun/redgifs` (`RedgifsLookup`): the Redgifs check in rif and `RedgifsSound`.

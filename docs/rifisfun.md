@@ -25,6 +25,7 @@ Patches for rif is fun, package `com.andrewshu.android.reddit`, for use with Mor
 | Fix Redgifs | Fixes Redgifs videos not loading, and plays those with sound like Reddit videos. | On |
 | Fix YouTube player | Fixes the built-in YouTube player, which showed a black screen and error code 0. | On |
 | Keep typed text in view | Keeps the line being typed in view when writing a long reply. | On |
+| Show images in comments | Shows still images uploaded to Reddit in comments, where their links were, when the thumbnails setting allows it. | On |
 | Spoof client | Restores login and browsing by using another app's Reddit OAuth client. | On |
 
 ## Options
@@ -52,6 +53,13 @@ After a client change, the app gets a new logged-out token by itself.
 With **Enable golden platinum** applied, **Settings → General settings → Show ads** switches only the ads in feeds,
 banners and image albums. Cards, native albums, the tablet layout, moderator tools and themes stay on either way.
 **Disable ads** takes precedence over **Show ads** and also disables ad consent and SDK startup.
+
+## Images in comments
+
+With **Show images in comments** applied, a comment shows up to five images. GIFs, further images and links with words of
+their own stay links, and so does an image that fails to load, until the comments are loaded again. Tapping an image
+opens its link as before. **Show thumbnails** in rif's data usage settings decides whether images load. Links
+left on screen from before Wi-Fi was back become images once they are scrolled well away and back, or loaded again.
 
 ## Reddit videos
 

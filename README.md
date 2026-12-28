@@ -23,7 +23,7 @@
 
 | App | Package | Morphe | Reseam preview |
 | --- | --- | --- | --- |
-| rif is fun | `com.andrewshu.android.reddit` | [13 patches](docs/rifisfun.md) | [13 patches](docs/rifisfun.md) |
+| rif is fun | `com.andrewshu.android.reddit` | [14 patches](docs/rifisfun.md) | [14 patches](docs/rifisfun.md) |
 | Sync for Reddit | `com.laurencedawson.reddit_sync` | [16 patches](docs/syncforreddit.md) | [16 patches](docs/syncforreddit.md) |
 
 ## Install
