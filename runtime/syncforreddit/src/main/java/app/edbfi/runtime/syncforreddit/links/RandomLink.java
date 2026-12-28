@@ -25,8 +25,8 @@ public final class RandomLink {
     }
 
     /**
-     * What the link that waits for its pick shows meanwhile. A later link replaces it, so that tapping twice opens one
-     * subreddit.
+     * What the link that waits for its pick shows meanwhile. A later link to any subreddit ends it, so that tapping twice
+     * opens one, and no pick opens over what the user went to since.
      */
     private static Toast waiting;
 
@@ -39,9 +39,11 @@ public final class RandomLink {
 
     /** Called first by Sync's opener of subreddit links, on the main thread. Returns true when it takes the link over. */
     public static boolean open(Sync sync, Context context, String link) {
-        if (context == null || !isRandom(sync, link)) return false;
-        LateLink late = new LateLink(context);
+        if (context == null) return false;
         if (waiting != null) waiting.cancel();
+        waiting = null;
+        if (!isRandom(sync, link)) return false;
+        LateLink late = new LateLink(context);
         waiting = Toast.makeText(late.application, "Picking a random subreddit", Toast.LENGTH_LONG);
         waiting.show();
         pick(sync, late, waiting);

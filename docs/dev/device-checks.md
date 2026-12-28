@@ -261,8 +261,9 @@ Run logged out too, on a fresh install, and **logged in**. Repeat with only Fix 
   **Open r/random**. Each opens a subreddit as if tapped, and its pages, sort and sidebar follow.
 - In Sync, open links to `/r/random` in a comment and a self post, and from outside the app with Sync running and not.
   Each says “Picking a random subreddit” and opens one on top: a cold start's over the home feed. Tap one twice: one
-  opens. Tap one in a post and rotate, or go back to the feed, before the answer: it still opens, without a crash. A
-  link to another subreddit opens that, as Sync's first feed on a cold start.
+  opens. Tap one, then a link to another subreddit before the answer: only the other opens. Tap one in a post and
+  rotate, or go back to the feed, before the answer: it still opens, without a crash. A link to another subreddit opens
+  that, as Sync's first feed on a cold start.
 - The log names each pick. The first reads one page of `/subreddits/popular`, each later one the next page,
   until the list ends.
 - In Sync, filter subreddits until a pick is filtered, for the button and for a link. It picks again and opens another.
