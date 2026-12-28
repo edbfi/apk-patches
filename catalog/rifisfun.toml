@@ -86,6 +86,14 @@ default = true
 reseam_id = "app.edbfi.patches.rifisfun.links.medialinks.fixMediaLinks"
 
 [[patch]]
+id = "random"
+area = "api"
+name = "Fix Random"
+description = "Fixes Random failing to load, by opening a random popular subreddit. Reddit retired its own random pick."
+default = true
+reseam_id = "app.edbfi.patches.rifisfun.api.random.fixRandom"
+
+[[patch]]
 id = "redgifs"
 area = "media"
 name = "Fix Redgifs"
@@ -180,3 +188,11 @@ With **Fix media links** applied, a Reddit video that rif hasn't loaded with its
 playlist from `v.redd.it`: a video without sound, a GIF or a video uploaded muted, loops as Reddit's GIFs do. When
 the playlist can't be read, such a video plays once instead, until rif restarts or has loaded 20 other videos.
 """
+
+[[known_issue]]
+symptom = "r/randnsfw doesn't load."
+cause = "Reddit retired it along with r/random. **Fix Random** only picks subreddits that aren't marked as NSFW."
+
+[[known_issue]]
+symptom = "A home screen widget of r/random doesn't load."
+cause = "Widgets load their posts in a way of their own, which **Fix Random** doesn't change."

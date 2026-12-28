@@ -20,6 +20,8 @@
     <string name="markdownlinks_description">Shows markdown links that Reddit leaves as raw text, such as links to u/name, as links.</string>
     <string name="medialinks">Fix media links</string>
     <string name="medialinks_description">Opens reddit.com/media links and Reddit\'s video player links as the image or video they show.</string>
+    <string name="random">Fix Random</string>
+    <string name="random_description">Fixes Random failing to load, by opening a random popular subreddit. Reddit retired its own random pick.</string>
     <string name="redgifs">Fix Redgifs</string>
     <string name="redgifs_description">Fixes Redgifs videos not loading, and plays those with sound like Reddit videos.</string>
     <string name="youtube">Fix YouTube player</string>

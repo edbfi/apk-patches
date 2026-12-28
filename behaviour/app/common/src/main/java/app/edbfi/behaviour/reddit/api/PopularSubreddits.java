@@ -1,0 +1,125 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+package app.edbfi.behaviour.reddit.api;
+
+import app.edbfi.behaviour.net.http.Http;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Random;
+import java.util.Set;
+import java.util.regex.Pattern;
+import org.json.JSONArray;
+import org.json.JSONException;
+import org.json.JSONObject;
+
+/**
+ * Picks a random subreddit from Reddit's list of popular ones, in place of {@code /r/random}, which Reddit retired. It
+ * keeps the names in memory, for one token at a time, and reads one more page of the list with each pick until it has
+ * them all, so that the first pick is quick and later ones come from further down the list. It starts over with a new
+ * token, the same account's too.
+ */
+public final class PopularSubreddits {
+    private static final int TIMEOUT_MS = 10_000;
+    /** For a page that only adds to the names it has. */
+    private static final int MORE_TIMEOUT_MS = 3_000;
+    private static final int MAX_BYTES = 8 * 1024 * 1024;
+    /** The list had 12 pages in December 2026. */
+    static final int MAX_PAGES = 30;
+    /** The picks after a failed page that don't ask for it again: Sync may ask many times in a row. */
+    static final int PICKS_WITHOUT_PAGE = 10;
+    private static final Pattern NAME = Pattern.compile("[A-Za-z0-9_]+");
+
+    private final Random random;
+    /** The account's token, as a hash: tells accounts apart without keeping their tokens. */
+    private int account;
+    private final Set<String> names = new LinkedHashSet<>();
+    /** The names not picked yet. */
+    private final List<String> left = new ArrayList<>();
+    private String last;
+    private String after;
+    private int pages;
+    private boolean complete;
+    private int withoutPage;
+
+    public PopularSubreddits(Random random) {
+        this.random = random;
+    }
+
+    /**
+     * A public subreddit not marked as over 18, requested from {@code origin}, the one the app sends its token to, with
+     * {@code headers}, the token and Reddit's User-Agent among them. No name comes twice until each has come once. Then
+     * it returns null, once, and starts over: Sync asks again for as long as it gets a subreddit the user filters out,
+     * and this ends that. Throws when Reddit gave no names to pick from.
+     */
+    public synchronized String pick(Http.Transport transport, String origin, Map<String, String> headers) throws IOException {
+        int asking = Objects.hashCode(headers.get("Authorization"));
+        if (asking != account) {
+            forget();
+            account = asking;
+        }
+        if (withoutPage > 0) withoutPage--;
+        while (!complete && (withoutPage == 0 || left.isEmpty())) {
+            try {
+                readPage(transport, origin, headers);
+                withoutPage = 0;
+            } catch (IOException error) {
+                if (names.isEmpty()) throw error;
+                withoutPage = PICKS_WITHOUT_PAGE + 1;
+                break;
+            }
+            if (!left.isEmpty()) break;
+        }
+        if (names.isEmpty()) {
+            forget();
+            throw new IOException("Reddit listed no popular subreddits");
+        }
+        if (left.isEmpty()) {
+            left.addAll(names);
+            return null;
+        }
+        int next = random.nextInt(left.size());
+        // Only the first pick after starting over can be the last one again.
+        if (left.size() > 1 && left.get(next).equals(last)) next = (next + 1) % left.size();
+        last = left.remove(next);
+        return last;
+    }
+
+    private void forget() {
+        names.clear();
+        left.clear();
+        last = null;
+        after = null;
+        pages = 0;
+        complete = false;
+        withoutPage = 0;
+    }
+
+    private void readPage(Http.Transport transport, String origin, Map<String, String> headers) throws IOException {
+        String url = origin + "/subreddits/popular.json?limit=100&raw_json=1" + (after == null ? "" : "&after=" + after);
+        Http.Reply reply = transport.send("GET", url, headers, null, left.isEmpty() ? TIMEOUT_MS : MORE_TIMEOUT_MS, MAX_BYTES);
+        if (reply.status != 200) throw new IOException("Reddit returned " + reply.status + " for " + url);
+        try {
+            JSONObject data = new JSONObject(new String(reply.body, StandardCharsets.UTF_8)).getJSONObject("data");
+            JSONArray children = data.getJSONArray("children");
+            for (int i = 0; i < children.length(); i++) {
+                String name = name(children.getJSONObject(i).getJSONObject("data"));
+                if (name != null && names.add(name)) left.add(name);
+            }
+            after = data.isNull("after") ? "" : data.optString("after");
+        } catch (JSONException error) {
+            throw new IOException("Unexpected answer for " + url, error);
+        }
+        complete = ++pages == MAX_PAGES || !NAME.matcher(after).matches();
+    }
+
+    /** The subreddit's name if anyone can read it and it isn't marked as over 18, else null. */
+    private static String name(JSONObject subreddit) {
+        String name = subreddit.optString("display_name");
+        boolean open = "public".equals(subreddit.optString("subreddit_type")) && !subreddit.optBoolean("over18", true);
+        return open && NAME.matcher(name).matches() ? name : null;
+    }
+}
