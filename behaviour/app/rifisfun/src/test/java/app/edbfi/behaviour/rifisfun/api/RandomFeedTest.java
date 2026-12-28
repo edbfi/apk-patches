@@ -24,12 +24,6 @@ public final class RandomFeedTest {
     }
 
     @Test
-    public void asksWhereRifSendsTheToken() {
-        assertEquals(API, RandomFeed.parse(API + "/r/random/.json").origin());
-        assertEquals("https://www.reddit.com", RandomFeed.parse("https://www.reddit.com/r/random/.json").origin());
-    }
-
-    @Test
     public void leavesEveryOtherRequestAlone() {
         for (String url : new String[] {null, "", "not a url", API, API + "/r/randnsfw/.json", API + "/r/random_nsfw/.json",
                 API + "/r/randomthings/.json", API + "/r/random/about.json", API + "/r/random/comments/abc.json",

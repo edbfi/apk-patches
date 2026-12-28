@@ -23,6 +23,8 @@ import org.json.JSONObject;
  */
 public final class PopularSubreddits {
     private static final int TIMEOUT_MS = 10_000;
+    /** For a page that only adds to the names it has. */
+    private static final int MORE_TIMEOUT_MS = 3_000;
     private static final int MAX_BYTES = 8 * 1024 * 1024;
     /** The list had 12 pages in December 2026. */
     static final int MAX_PAGES = 30;
@@ -38,6 +40,8 @@ public final class PopularSubreddits {
     private String after;
     private int pages;
     private boolean complete;
+    /** The last page failed, so the names it has come first: Sync may ask many times in a row. */
+    private boolean failed;
 
     public PopularSubreddits(Random random) {
         this.random = random;
@@ -55,12 +59,13 @@ public final class PopularSubreddits {
             forget();
             account = asking;
         }
-        while (!complete) {
+        while (!complete && !(failed && !left.isEmpty())) {
             try {
                 readPage(transport, origin, headers);
+                failed = false;
             } catch (IOException error) {
-                // The next pick asks for the page again.
                 if (left.isEmpty()) throw error;
+                failed = true;
             }
             if (!left.isEmpty()) break;
         }
@@ -70,10 +75,12 @@ public final class PopularSubreddits {
         }
         if (left.isEmpty()) {
             left.addAll(names);
-            if (left.size() > 1) left.remove(last);
             return null;
         }
-        last = left.remove(random.nextInt(left.size()));
+        int next = random.nextInt(left.size());
+        // Only the first pick after starting over can be the last one again.
+        if (left.size() > 1 && left.get(next).equals(last)) next = (next + 1) % left.size();
+        last = left.remove(next);
         return last;
     }
 
@@ -84,11 +91,12 @@ public final class PopularSubreddits {
         after = null;
         pages = 0;
         complete = false;
+        failed = false;
     }
 
     private void readPage(Http.Transport transport, String origin, Map<String, String> headers) throws IOException {
         String url = origin + "/subreddits/popular.json?limit=100&raw_json=1" + (after == null ? "" : "&after=" + after);
-        Http.Reply reply = transport.send("GET", url, headers, null, TIMEOUT_MS, MAX_BYTES);
+        Http.Reply reply = transport.send("GET", url, headers, null, left.isEmpty() ? TIMEOUT_MS : MORE_TIMEOUT_MS, MAX_BYTES);
         if (reply.status != 200) throw new IOException("Reddit returned " + reply.status + " for " + url);
         try {
             JSONObject data = new JSONObject(new String(reply.body, StandardCharsets.UTF_8)).getJSONObject("data");

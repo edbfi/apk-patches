@@ -102,7 +102,7 @@ Changes under `runtime/` or `facades/` run the checks of what uses them, in both
   Its failed images stay missing, and appear when it is opened again without the 403 (in rif, from another post:
   the open post page keeps its gallery).
 - `previews` (`RecentFailures`): `ImgurAlbums` in both apps, and **Website previews** and the Tenor check in Sync.
-- `rifisfun/api`: `MoreComments` in rif for `CommentRequest`, `PopularSubreddits` for `RandomLoad`.
+- `rifisfun/api`: in rif, `MoreComments` for `CommentRequest` and `PopularSubreddits` for `RandomLoad`.
 - `rifisfun/imgur` (`ImgurLoader`): `ImgurAlbums` in rif.
 - `rifisfun/links` (`ShareLinkOpener`): `ShareLinks` in rif.
 - `rifisfun/media`: `PostPage` and `GalleryRepair` for `PostListings`, `MediaLinks` for `RedditVideoLookup` in rif.
@@ -128,11 +128,12 @@ Changes under `runtime/` or `facades/` run the checks of what uses them, in both
 
 ### `Http` · both apps
 
-Run the `PostPage`, `GalleryRepair`, `MoreComments`, `ShareLinks`, Redgifs, Imgur and Tenor checks, and rif's `MediaLinks`.
+Run the `PostPage`, `GalleryRepair`, `MoreComments`, `PopularSubreddits`, `ShareLinks`, Redgifs, Imgur and Tenor checks,
+and rif's `MediaLinks`.
 
 ### `RedditHost` or `WebLinks` · both apps
 
-Run the `AppToken`, `PostPage`, `ShareLinks` and `MediaLinks` checks. For `WebLinks`, also
+Run the `AppToken`, `PostPage`, `RandomFeed`, `ShareLinks` and `MediaLinks` checks. For `WebLinks`, also
 the `GalleryRepair`, Redgifs, Imgur and Tenor ones.
 
 ### `AppToken` · rif
@@ -223,11 +224,12 @@ Run logged out too, on a fresh install, and **logged in**. Repeat with only Fix 
   subreddit, with r/random below it. The second page and another sort stay on it, the sidebar is its own, and refresh
   shows another. Set Random as the homepage and restart.
 - In Sync, use the **Random** chip on the front page and the one in the actions sheet, search for `random` and tap
-  **Open r/random**, and tap a link to `/r/random` in a comment. Each opens a subreddit as if tapped, and its pages, sort and sidebar follow.
+  **Open r/random**, and tap a link to `/r/random` in a comment. Each opens a subreddit as if tapped, and its pages,
+  sort and sidebar follow.
 - The log names each pick. The first reads one page of `/subreddits/popular`, each later one the next page.
 - In Sync, filter subreddits until a pick is filtered. It picks again and opens another.
-- Without a connection (on the guest, an `ip rule` for the app's UID: airplane mode leaves its network up) both apps
-  show their usual error. Connected again, Random works.
+- Block the connection and restart the app. On the guest, use an `ip rule` for the app's UID, as airplane mode leaves its
+  network up. Both apps show their usual error. Connected again, Random works.
 - `randnsfw` in rif and **Random NSFW** in Sync still fail, without a pick in the log.
 
 ### `MarkdownLinks` · rif · proxy

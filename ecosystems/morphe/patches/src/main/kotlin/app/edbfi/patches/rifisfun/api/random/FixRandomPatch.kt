@@ -10,7 +10,6 @@ import app.edbfi.patches.shared.catalogPatch
 import app.edbfi.patches.shared.fillStandIn
 import app.edbfi.patches.shared.insert
 import app.edbfi.patches.shared.mutable
-import app.edbfi.patches.shared.smali
 
 private val RANDOM = facade("RandomFeed")
 
@@ -24,14 +23,6 @@ val fixRandomPatch =
             // rif keeps the URI it asked for, so a refresh asks for another subreddit.
             RifMembers.LOADER_HEADERS.mutable().insert(0, "invoke-static { p2, p3, p4 }, ${RANDOM["redirect"]}")
             fillStandIn(RANDOM.method("userAgent"), RifMembers.USER_AGENT)
-            fillStandIn(
-                RANDOM.method("setUrl"),
-                locals = 0,
-                """
-                    check-cast p0, ${RifMembers.SET_URL.owner}
-                    invoke-virtual { p0, p1 }, ${RifMembers.SET_URL.smali()}
-                    return-void
-                """,
-            )
+            fillStandIn(RANDOM.method("setUrl"), RifMembers.SET_URL)
         }
     }

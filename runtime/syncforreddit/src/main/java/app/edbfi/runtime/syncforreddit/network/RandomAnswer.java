@@ -36,7 +36,7 @@ public final class RandomAnswer {
     public static NetworkResponse answer(Request<?> request, SyncHttp.Client client) {
         if (!handles(request.getUrl())) return null;
         try {
-            String subreddit = RandomSubreddits.pick(new SyncHttp(client), API, request.getHeaders());
+            String subreddit = RandomSubreddits.pick(new SyncHttp(client), API, request.getHeaders(), false);
             if (subreddit != null) return Answers.json(200, listing(subreddit));
         } catch (AuthFailureError error) {
             Log.w(Answers.TAG, "Random failed", error);

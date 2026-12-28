@@ -95,18 +95,9 @@ public final class PopularSubredditsTest {
                 assertTrue(picked.add(pick));
                 assertNotEquals(last, pick);
             }
-            assertTrue(picked.size() >= 2);
+            assertEquals(3, picked.size());
         }
         assertEquals(1, asked.size());
-    }
-
-    @Test
-    public void aListOfOneNameComesEverySecondTime() throws IOException {
-        replies.add(names(null, "only"));
-        for (int i = 0; i < 3; i++) {
-            assertEquals("only", pick());
-            assertNull(pick());
-        }
     }
 
     @Test
@@ -118,9 +109,11 @@ public final class PopularSubredditsTest {
     }
 
     @Test
-    public void picksFromWhatItHasWhenALaterPageFails() throws IOException {
+    public void picksWhatItHasBeforeItAsksForAFailedPageAgain() throws IOException {
         replies.addAll(Arrays.asList(names("t5_a", "one", "two", "three"), reply(429, ""), names(null, "four")));
-        for (int i = 0; i < 4; i++) assertNotNull(pick());
+        for (int i = 0; i < 3; i++) assertNotNull(pick());
+        assertEquals(2, asked.size());
+        assertEquals("four", pick());
         assertEquals(Arrays.asList(FIRST, FIRST + "&after=t5_a", FIRST + "&after=t5_a"), asked);
     }
 

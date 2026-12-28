@@ -12,8 +12,7 @@ public final class RandomFeed {
     /** Called first by the hook that adds the token to each request rif's loaders build, on their background thread. */
     @Export
     public static void redirect(Object request, String token, Uri uri) {
-        String url = RandomLoad.url(String.valueOf(uri), token, RandomFeed::userAgent);
-        if (url != null) setUrl(request, url);
+        RandomLoad.redirect(url -> setUrl(request, url), String.valueOf(uri), token, RandomFeed::userAgent);
     }
 
     /** rif's User-Agent, Spoof client's if applied: the patch makes this call rif's getter. */

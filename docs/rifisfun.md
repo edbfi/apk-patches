@@ -66,3 +66,4 @@ the playlist can't be read, such a video plays once instead, until rif restarts 
 - **Some YouTube videos cannot play in rif.** The video must be available and allow embedding.
 - **Synccit, new post notifications and downloadable themes are gone.** They need servers that no longer answer: synccit.com, and rif's rifnotifier.talklittle.com and redditthemes.com, so Enable golden platinum hides their settings, menu items and theme list.
 - **r/randnsfw doesn't load.** Reddit retired it along with r/random. **Fix Random** only picks subreddits that aren't marked as NSFW.
+- **A home screen widget of r/random doesn't load.** Widgets load their posts in a way of their own, which **Fix Random** doesn't change.

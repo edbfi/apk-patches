@@ -192,3 +192,7 @@ the playlist can't be read, such a video plays once instead, until rif restarts 
 [[known_issue]]
 symptom = "r/randnsfw doesn't load."
 cause = "Reddit retired it along with r/random. **Fix Random** only picks subreddits that aren't marked as NSFW."
+
+[[known_issue]]
+symptom = "A home screen widget of r/random doesn't load."
+cause = "Widgets load their posts in a way of their own, which **Fix Random** doesn't change."

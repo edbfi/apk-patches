@@ -17,20 +17,24 @@ public final class RandomLoad {
         String get();
     }
 
+    /** Changes the URL of the request rif is about to send. */
+    public interface Request {
+        void setUrl(String url);
+    }
+
     private RandomLoad() {}
 
     /**
-     * What rif requests instead of {@code url}, which it sends with {@code token} (null or empty for none), or null to
-     * leave the request alone: any other one, and Random when there is no subreddit for it, so that rif reports Reddit's
-     * failure.
+     * Changes {@code request}, which rif sends to {@code url} with {@code token} (null or empty for none), if it is for
+     * Random. It stays as it is when there is no subreddit for it, so that rif reports Reddit's failure.
      */
-    public static String url(String url, String token, UserAgent userAgent) {
+    public static void redirect(Request request, String url, String token, UserAgent userAgent) {
         RandomFeed feed = RandomFeed.parse(url);
-        if (feed == null) return null;
+        if (feed == null) return;
         Map<String, String> headers = new LinkedHashMap<>();
         headers.put("User-Agent", userAgent.get());
         if (token != null && !token.isEmpty()) headers.put("Authorization", "bearer " + token);
-        String subreddit = RandomSubreddits.pick(Http.NETWORK, feed.origin(), headers);
-        return subreddit == null ? null : feed.of(subreddit);
+        String subreddit = RandomSubreddits.pick(Http.NETWORK, feed.origin(), headers, true);
+        if (subreddit != null) request.setUrl(feed.of(subreddit));
     }
 }

@@ -15,10 +15,14 @@ public final class RandomSubreddits {
 
     private RandomSubreddits() {}
 
-    /** {@link PopularSubreddits#pick}, or null for a failure too. Blocks. */
-    public static String pick(Http.Transport transport, String origin, Map<String, String> headers) {
+    /**
+     * {@link PopularSubreddits#pick}, or null for a failure too. With {@code startOver} it picks again at once when every
+     * subreddit has come: only for an app that never asks again by itself. Blocks.
+     */
+    public static String pick(Http.Transport transport, String origin, Map<String, String> headers, boolean startOver) {
         try {
             String subreddit = POPULAR.pick(transport, origin, headers);
+            if (subreddit == null && startOver) subreddit = POPULAR.pick(transport, origin, headers);
             Log.i(TAG, subreddit == null ? "Random has shown every popular subreddit once" : "Random: r/" + subreddit);
             return subreddit;
         } catch (IOException error) {
