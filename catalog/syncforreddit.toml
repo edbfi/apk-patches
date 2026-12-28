@@ -296,3 +296,9 @@ doesn't stop it: the translation appears once the model has downloaded."""
 [[known_issue]]
 symptom = "Random NSFW fails."
 cause = "Reddit retired it along with Random. **Fix Random** only picks subreddits that aren't marked as NSFW."
+
+[[known_issue]]
+symptom = "Links to a subreddit with a question mark in them don't open it."
+cause = """Sync takes `reddit.com/r/pics/?utm_source=share` for a post, which fails to load, and opens \
+`reddit.com/r/pics?utm_source=share` as a web page. Links to r/random are no exception. Without the question mark and \
+what follows, they work."""
