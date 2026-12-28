@@ -89,7 +89,7 @@ reseam_id = "app.edbfi.patches.rifisfun.links.medialinks.fixMediaLinks"
 id = "redgifs"
 area = "media"
 name = "Fix Redgifs"
-description = "Fixes Redgifs videos not loading."
+description = "Fixes Redgifs videos not loading, and plays those with sound like Reddit videos."
 default = true
 reseam_id = "app.edbfi.patches.rifisfun.media.redgifs.fixRedgifs"
 

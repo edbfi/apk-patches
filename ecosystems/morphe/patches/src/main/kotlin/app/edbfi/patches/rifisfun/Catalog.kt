@@ -71,7 +71,7 @@ internal object Catalog {
     val REDGIFS =
         CatalogPatch(
             name = "Fix Redgifs",
-            description = "Fixes Redgifs videos not loading.",
+            description = "Fixes Redgifs videos not loading, and plays those with sound like Reddit videos.",
             default = true,
         )
 

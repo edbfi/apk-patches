@@ -21,7 +21,7 @@ Patches for rif is fun, package `com.andrewshu.android.reddit`, for use with Mor
 | Fix load more comments | Fixes "load more comments" not loading further comments. | On |
 | Fix markdown links | Shows markdown links that Reddit leaves as raw text, such as links to u/name, as links. | On |
 | Fix media links | Opens reddit.com/media links and Reddit's video player links as the image or video they show. | On |
-| Fix Redgifs | Fixes Redgifs videos not loading. | On |
+| Fix Redgifs | Fixes Redgifs videos not loading, and plays those with sound like Reddit videos. | On |
 | Fix YouTube player | Fixes the built-in YouTube player, which showed a black screen and error code 0. | On |
 | Keep typed text in view | Keeps the line being typed in view when writing a long reply. | On |
 | Spoof client | Restores login and browsing by using another app's Reddit OAuth client. | On |
