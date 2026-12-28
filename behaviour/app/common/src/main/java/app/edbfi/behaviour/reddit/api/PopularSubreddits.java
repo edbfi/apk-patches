@@ -35,8 +35,8 @@ public final class PopularSubreddits {
      * the next. The list seems to change little: a sample of a third of it had none founded after February 2024. Where it
      * does change, some subreddits come more often or not at all.
      */
-    static final List<String> STARTS = Collections.unmodifiableList(Arrays.asList((" "
-            + "2ql0i 3onkg 3ndbi 2zdqr 2rk3b 1136aw 2xbci 2qtr8 2s8e9 2qhv6 2qx4j 3mrre 2qkt4 481xkf 38vt9 2t9mw 3276u "
+    static final List<String> STARTS = Collections.unmodifiableList(Arrays.asList(("" // The top.
+            + " 2ql0i 3onkg 3ndbi 2zdqr 2rk3b 1136aw 2xbci 2qtr8 2s8e9 2qhv6 2qx4j 3mrre 2qkt4 481xkf 38vt9 2t9mw 3276u "
             + "2rzr5 2wlgc 2xr5s 2rpgi 2tf29 4sb4no 2qln3 3g0q1 2qi76 2xezv 2spif 2qpo5 2tsiy 2scmr 2qpsr 8l5wbz 2wizt3 "
             + "2qhvy 2qh2l 2r3ex 4s7i7j 3ejub 2ymn6 34em3 wsr3a 3clbk 2qhu4").split(" ")));
     /** The three at the top of the list, by which to tell its first page. */
@@ -65,8 +65,9 @@ public final class PopularSubreddits {
     /**
      * A public subreddit not marked as over 18, requested from {@code origin}, the one the app sends its token to, with
      * {@code headers}, the token and Reddit's User-Agent among them. No name comes twice until each has come once, or
-     * until {@link #MAX_PAGES} pages in a row bring no new one. Then it returns null, once, and starts over: Sync asks again for as long as it gets a subreddit the user filters out,
-     * and this ends that. Throws when Reddit gave no names to pick from.
+     * until {@link #MAX_PAGES} pages in a row bring no new one. Then it returns null, once, and starts over: Sync asks
+     * again for as long as it gets a subreddit the user filters out, and this ends that. Throws when Reddit gave no
+     * names to pick from.
      */
     public synchronized String pick(Http.Transport transport, String origin, Map<String, String> headers) throws IOException {
         int asking = Objects.hashCode(headers.get("Authorization"));

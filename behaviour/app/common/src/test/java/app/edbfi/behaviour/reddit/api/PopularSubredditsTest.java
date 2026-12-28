@@ -216,4 +216,12 @@ public final class PopularSubredditsTest {
         pick();
         assertEquals("other", popular.pick(this::send, ORIGIN, Collections.singletonMap("Authorization", "bearer two")));
     }
+
+    @Test
+    public void readsBehindEveryStartAgainForANewToken() throws IOException {
+        int pages = PopularSubreddits.STARTS.size();
+        for (int i = 0; i <= pages; i++) replies.add(names("name" + i));
+        for (int i = 0; i < pages; i++) pick();
+        assertEquals("name" + pages, popular.pick(this::send, ORIGIN, Collections.singletonMap("Authorization", "bearer two")));
+    }
 }
