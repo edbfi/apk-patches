@@ -57,7 +57,9 @@ distrust() {
     done
     [ -z "$(holders)" ] && break
   done
-  [ -z "$(holders)" ] && rm -rf $own
+  left=$(holders)
+  [ -z "$left" ] || { echo still mounted: $left >&2; return 1; }
+  rm -rf $own
 }
 """
 
