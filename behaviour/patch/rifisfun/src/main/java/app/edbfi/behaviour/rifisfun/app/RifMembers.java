@@ -104,6 +104,12 @@ public final class RifMembers {
     public static final AppMethod READ_SAVED_AD =
             AppMethod.beside(RIF + "things/objects/NativeAdThreadThing;->b(Lb4/a;)V", "NativeAdT3");
 
+    // Fix Random.
+
+    /** OkHttp's {@code Request.Builder.url(String)}. */
+    public static final AppMethod SET_URL =
+            AppMethod.holding("Lokhttp3/c0$a;->x(" + STRING + ")Lokhttp3/c0$a;", "url");
+
     // Fix load more comments.
 
     /** Makes the loader of a "load more comments" row, whose form holds the row's comments. */

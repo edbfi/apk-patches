@@ -21,6 +21,7 @@ Patches for rif is fun, package `com.andrewshu.android.reddit`, for use with Mor
 | Fix load more comments | Fixes "load more comments" not loading further comments. | On |
 | Fix markdown links | Shows markdown links that Reddit leaves as raw text, such as links to u/name, as links. | On |
 | Fix media links | Opens reddit.com/media links and Reddit's video player links as the image or video they show. | On |
+| Fix Random | Fixes Random failing to load, by opening a random popular subreddit. Reddit retired its own random pick. | On |
 | Fix Redgifs | Fixes Redgifs videos not loading, and plays those with sound like Reddit videos. | On |
 | Fix YouTube player | Fixes the built-in YouTube player, which showed a black screen and error code 0. | On |
 | Keep typed text in view | Keeps the line being typed in view when writing a long reply. | On |
@@ -64,3 +65,4 @@ the playlist can't be read, such a video plays once instead, until rif restarts 
 - **Imgur uploads fail.** The app uploads through a RapidAPI proxy of Imgur's API that no longer accepts its key ("You are not subscribed to this API").
 - **Some YouTube videos cannot play in rif.** The video must be available and allow embedding.
 - **Synccit, new post notifications and downloadable themes are gone.** They need servers that no longer answer: synccit.com, and rif's rifnotifier.talklittle.com and redditthemes.com, so Enable golden platinum hides their settings, menu items and theme list.
+- **r/randnsfw doesn't load.** Reddit retired it along with r/random. **Fix Random** only picks subreddits that aren't marked as NSFW.

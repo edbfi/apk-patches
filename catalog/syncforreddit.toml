@@ -94,6 +94,14 @@ default = true
 reseam_id = "app.edbfi.patches.syncforreddit.media.thumbnails.fixPostThumbnails"
 
 [[patch]]
+id = "random"
+area = "api"
+name = "Fix Random"
+description = "Fixes Random failing to load, by opening a random popular subreddit. Reddit retired its own random pick."
+default = true
+reseam_id = "app.edbfi.patches.syncforreddit.api.random.fixRandom"
+
+[[patch]]
 id = "redgifs"
 area = "media"
 name = "Fix Redgifs"
@@ -261,3 +269,7 @@ choose the language; Extract text says so and closes."""
 symptom = "Translate spins the first time for each language."
 cause = """Sync downloads that language's translation model, about 30 MB, over Wi-Fi only. Closing the sheet \
 doesn't stop it: the translation appears once the model has downloaded."""
+
+[[known_issue]]
+symptom = "Random NSFW fails."
+cause = "Reddit retired it along with Random. **Fix Random** only picks subreddits that aren't marked as NSFW."

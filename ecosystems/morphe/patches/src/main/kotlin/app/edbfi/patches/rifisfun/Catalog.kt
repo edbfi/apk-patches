@@ -68,6 +68,13 @@ internal object Catalog {
             default = true,
         )
 
+    val RANDOM =
+        CatalogPatch(
+            name = "Fix Random",
+            description = "Fixes Random failing to load, by opening a random popular subreddit. Reddit retired its own random pick.",
+            default = true,
+        )
+
     val REDGIFS =
         CatalogPatch(
             name = "Fix Redgifs",

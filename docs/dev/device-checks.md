@@ -97,12 +97,12 @@ Test a fresh install. Also update from a build without the patch after saving a 
 
 Changes under `runtime/` or `facades/` run the checks of what uses them, in both editions. By package:
 
-- `reddit/api` (`CommentPages`): `MoreComments`.
+- `reddit/api`: `MoreComments` for `CommentPages`, `PopularSubreddits` for `RandomSubreddits`.
 - `reddit/media` (`ImageProbe`): `GalleryRepair`. **Proxy** — answer one gallery's `i.redd.it` HEADs with 403.
   Its failed images stay missing, and appear when it is opened again without the 403 (in rif, from another post:
   the open post page keeps its gallery).
 - `previews` (`RecentFailures`): `ImgurAlbums` in both apps, and **Website previews** and the Tenor check in Sync.
-- `rifisfun/api` (`CommentRequest`): `MoreComments` in rif.
+- `rifisfun/api`: `MoreComments` in rif for `CommentRequest`, `PopularSubreddits` for `RandomLoad`.
 - `rifisfun/imgur` (`ImgurLoader`): `ImgurAlbums` in rif.
 - `rifisfun/links` (`ShareLinkOpener`): `ShareLinks` in rif.
 - `rifisfun/media`: `PostPage` and `GalleryRepair` for `PostListings`, `MediaLinks` for `RedditVideoLookup` in rif.
@@ -110,12 +110,13 @@ Changes under `runtime/` or `facades/` run the checks of what uses them, in both
   rotate: no crash, and nothing opens late.
 - `rifisfun/redgifs` (`RedgifsLookup`): the Redgifs check in rif and `RedgifsSound`.
 - `syncforreddit/links` (`ShareLinkOpener`): `ShareLinks` in Sync.
-- `syncforreddit/network` (`GalleryResponse`, `MoreCommentsAnswer`, `RedgifsAnswer`, `ImgurAnswer`, `ImgurCovers`,
-  `SyncHttp`): Sync's `PostPage`, `GalleryRepair`, `MoreComments`, Redgifs, `ImgurAlbums`, Tenor and `ShareLinks`
-  checks. **Proxy** — repeat View more, an Imgur album, a Redgifs link, the gallery with failed images, a Tenor share
-  link and a `/s/` link with DNS over HTTPS off and on, restarting Sync after each change. For what it looks up, set no
-  proxy in Android and watch the network instead: when on, `dns.google` is asked for their hosts and the system's DNS
-  for none, except where Sync's own player loads a video. Signed in, Sync keeps the setting per account.
+- `syncforreddit/network` (`GalleryResponse`, `MoreCommentsAnswer`, `RandomAnswer`, `RedgifsAnswer`, `ImgurAnswer`,
+  `ImgurCovers`, `SyncHttp`): Sync's `PostPage`, `GalleryRepair`, `MoreComments`, `PopularSubreddits`, Redgifs,
+  `ImgurAlbums`, Tenor and `ShareLinks` checks. **Proxy** — repeat View more, an Imgur album, a Redgifs link, the
+  gallery with failed images, a Tenor share link and a `/s/` link with DNS over HTTPS off and on, restarting Sync
+  after each change. For what it looks up, set no proxy in Android and watch the network instead: when on,
+  `dns.google` is asked for their hosts and the system's DNS for none, except where Sync's own player loads a video.
+  Signed in, Sync keeps the setting per account.
 - `syncforreddit/gfycat` (`GfycatPreviews`): **Hide Gfycat link previews**.
 - `syncforreddit/mlkit` (`MlKitSheets`): Sync's Translate and Extract text checks.
 - `syncforreddit/settingssearch` (`RetiredRows`): the Settings Search step of **Enable Sync Ultra**.
@@ -213,6 +214,20 @@ Hold every page but the first, tap a large top-level row (Sync loads the last on
 post. No further pages are requested.
 Answer every page after the first with `X-Ratelimit-Remaining: 0`. The next row sends nothing and stays (in rif, only its
 first comment loads). After switching to another account or logging out, rows load in full.
+
+### `PopularSubreddits` or `RandomFeed` · both apps
+
+Run logged out too, on a fresh install, and **logged in**. Repeat with only Fix Random and Spoof client.
+
+- In rif, choose **random** in the subreddit picker, type `random` and open a link to `/r/random/`. The title names the
+  subreddit, with r/random below it. The second page and another sort stay on it, the sidebar is its own, and refresh
+  shows another. Set Random as the homepage and restart.
+- In Sync, use the **Random** chip on the front page and the one in the actions sheet, search for `random` and tap a
+  link to `/r/random` in a comment. Each opens a subreddit as if tapped, and its pages, sort and sidebar follow.
+- The log names each pick. The first reads one page of `/subreddits/popular`, each later one the next page.
+- In Sync, filter subreddits until a pick is filtered. It picks again and opens another.
+- In airplane mode both apps show their usual error. Turned off again, Random works.
+- `randnsfw` in rif and **Random NSFW** in Sync still fail, without a pick in the log.
 
 ### `MarkdownLinks` · rif · proxy
 
