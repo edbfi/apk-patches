@@ -117,6 +117,13 @@ internal object Catalog {
             default = true,
         )
 
+    val COMMENTIMAGES =
+        CatalogPatch(
+            name = "Show images in comments",
+            description = "Shows images uploaded to comments at full width instead of as a link.",
+            default = true,
+        )
+
     val SPOOFCLIENT =
         CatalogPatch(
             name = "Spoof client",

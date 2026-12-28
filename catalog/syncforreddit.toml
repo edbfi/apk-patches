@@ -142,6 +142,14 @@ default = true
 reseam_id = "app.edbfi.patches.syncforreddit.layout.gfycat.hideGfycatLinkPreviews"
 
 [[patch]]
+id = "commentimages"
+area = "media"
+name = "Show images in comments"
+description = "Shows images uploaded to comments at full width instead of as a link."
+default = true
+reseam_id = "app.edbfi.patches.syncforreddit.media.commentimages.showCommentImages"
+
+[[patch]]
 id = "spoofclient"
 area = "api"
 name = "Spoof client"
@@ -232,9 +240,24 @@ text = """
 says why and closes, also when the image fails to load.
 """
 
+[[note]]
+title = "Images in comments"
+text = """
+Images uploaded to comments show at full width in a post's comments. Turn off **Inline image previews** in Sync's image
+settings to get links alone. Comments loaded before you added the patch show their images once they load again. The
+patch also fixes images, emotes and GIFs in comments and posts that stayed blank until you touched the screen.
+"""
+
 [[known_issue]]
 symptom = '"Other discussions" can miss a post of the same link, or show a post of a different one.'
 cause = "It searches Reddit for the link."
+
+[[known_issue]]
+symptom = "Some images uploaded to comments still show as links."
+cause = """Sync shows links alone outside a post's comments, as on profiles, and in spoilers and tables. GIFs, images \
+over three times as long as wide and links with a text of their own stay links too. So does a comment's image after you \
+reveal a spoiler in it or translate it, until the comments load again. An image that can't load, as offline, leaves an \
+empty space."""
 
 [[known_issue]]
 symptom = "Website previews make your phone load every linked page they show."

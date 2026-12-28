@@ -34,6 +34,8 @@
     <string name="morecomments_description">Fixes \"View more\" not loading further comments.</string>
     <string name="gfycat">Hide Gfycat link previews</string>
     <string name="gfycat_description">Hides the blank previews of Gfycat links in comments and posts. Gfycat shut down in 2023.</string>
+    <string name="commentimages">Show images in comments</string>
+    <string name="commentimages_description">Shows images uploaded to comments at full width instead of as a link.</string>
     <string name="spoofclient">Spoof client</string>
     <string name="spoofclient_description">Restores login and browsing by using another app\'s Reddit OAuth client.</string>
     <string name="spoofclient_clientid">OAuth client ID</string>

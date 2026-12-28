@@ -111,6 +111,20 @@ Test a fresh install. Also update from a build without the patch after saving a 
 - Open twice on the same image and rotate after loading. The second sheet responds.
 - Delay success and failure past dismissal and rotation. No late message or crash. A recreated sheet gets its own result.
 
+### Show images in comments · Sync · `CommentImages`
+
+- Open comments with an uploaded image below 2000 px, one of 2000 px or more, several images, and text around one.
+  Find recent ones in r/pics or r/Animemes, or inject them. Each image shows once at full width, sharp and in its own
+  proportions, with no link or numbered preview. Scroll away and back.
+- Open a comment with an image and replies with images directly, several times from a stopped app. Every image appears
+  without touching the screen.
+- Tap an image: the viewer opens it, and swipes through the thread's other images. Collapse and expand its comment.
+- Uploaded GIFs, labelled links, links in spoilers or tables, and images over three times as long as wide stay links.
+  So do all images in the author's profile. Tap one there: it opens.
+- **Copy text**, **Share** and, **logged in**, **Reply** with the comment quoted never contain `&height`. Discard the draft.
+- Turn off **Inline image previews**: links alone. Turn it on again.
+- A text post's own images, emotes and Giphy GIFs look as they do without the patch.
+
 ## Runtime checks
 
 Changes under `runtime/` or `facades/` run the checks of what uses them, in both editions. By package:
