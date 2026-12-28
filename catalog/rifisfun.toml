@@ -118,6 +118,14 @@ default = true
 reseam_id = "app.edbfi.patches.rifisfun.layout.typedtext.keepTypedTextInView"
 
 [[patch]]
+id = "commentimages"
+area = "media"
+name = "Show images in comments"
+description = "Shows still images uploaded to Reddit in comments, where their links were, when the thumbnails setting allows it."
+default = true
+reseam_id = "app.edbfi.patches.rifisfun.media.commentimages.showCommentImages"
+
+[[patch]]
 id = "spoofclient"
 area = "api"
 name = "Spoof client"
@@ -179,6 +187,18 @@ cause = "The video must be available and allow embedding."
 symptom = "Synccit, new post notifications and downloadable themes are gone."
 cause = """They need servers that no longer answer: synccit.com, and rif's rifnotifier.talklittle.com and \
 redditthemes.com, so Enable golden platinum hides their settings, menu items and theme list."""
+
+[[note]]
+title = "Images in comments"
+text = """
+With **Show images in comments** applied, a comment shows up to five images, also in NSFW threads. GIFs, further images
+and links with words of their own stay links, and so does an image that fails to load, until the comments are loaded
+again. Tapping an image opens its link as before, and so does the space beside it when text follows. Several images can
+make a card taller than the screen, as each counts as one of its lines.
+
+**Show thumbnails** in rif's data usage settings decides whether images load. With it on Wi-Fi only, images that became
+links on mobile data come back once Wi-Fi is on and they are scrolled well away and back, or loaded again.
+"""
 
 [[note]]
 title = "Reddit videos"

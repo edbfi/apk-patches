@@ -394,6 +394,40 @@ public final class RifMembers {
      */
     public static final AppMethod YOUTUBE_OPTIONS = AppMethod.holding("Lqe/a$a;-><init>()V", "origin", "enablejsapi", "iv_load_policy");
 
+    // Show images in comments.
+
+    private static final String COMMENT = RIF + "things/objects/CommentThing;";
+    private static final String BIND_COMMENT = "(Ln2/m;" + COMMENT + "Landroidx/fragment/app/Fragment;)V";
+    private static final String GLIDE_TARGET = "Lcom/bumptech/glide/request/target/i;";
+
+    /**
+     * Fill a comment's row in a list (a thread, or a profile's comments) and its card in a list of cards. Each sets the
+     * body last: the text rif made of its HTML or, until that is ready, {@link #COMMENT_BODY}. The literals beside them
+     * are the marks of an edited comment and of an award given more than once.
+     */
+    public static final List<AppMethod> BIND_COMMENTS = Collections.unmodifiableList(Arrays.asList(
+            AppMethod.beside("Ln2/o;->h" + BIND_COMMENT, "*", "x"), AppMethod.beside("Ln2/c;->e" + BIND_COMMENT, "*", "x")));
+
+    /** A comment's body as markdown. Both methods above read it right before they set the row's text. */
+    public static final AppMethod COMMENT_BODY = AppMethod.kept(COMMENT + "->getBody()" + STRING);
+
+    /** Whether "Show thumbnails" allows images now: always, on Wi-Fi or never. */
+    public static final AppMethod SHOWS_THUMBNAILS =
+            AppMethod.beside("Lo5/l;->c(Landroid/content/Context;)Z", "connectivity");
+
+    /**
+     * What CommentImage calls of Glide through compile-only stubs: {@code Glide.with}, {@code RequestManager.load} and
+     * {@code clear}, {@code BaseRequestOptions.optionalCenterInside}, {@code RequestBuilder.into} and
+     * {@code SizeReadyCallback.onSizeReady}.
+     */
+    public static final List<AppMethod> GLIDE = Collections.unmodifiableList(Arrays.asList(
+            AppMethod.beside("Lcom/bumptech/glide/c;->t(Landroid/content/Context;)Lcom/bumptech/glide/n;", "Cannot register already registered manager"),
+            AppMethod.beside("Lcom/bumptech/glide/n;->k(" + STRING + ")Lcom/bumptech/glide/m;", "{tracker=", ", treeNode="),
+            AppMethod.beside("Lcom/bumptech/glide/n;->e(" + GLIDE_TARGET + ")V", "{tracker=", ", treeNode="),
+            AppMethod.beside("Lr6/a;->Q()Lr6/a;", "You cannot modify locked T, consider clone()"),
+            AppMethod.beside("Lcom/bumptech/glide/m;->r0(" + GLIDE_TARGET + ")" + GLIDE_TARGET, "You must call #load() before calling #into()"),
+            AppMethod.unproven("Lcom/bumptech/glide/request/target/h;->d(II)V")));
+
     private static AppMethod pro(String smali) {
         return AppMethod.holding(smali, PAID_PACKAGE);
     }
