@@ -44,11 +44,6 @@ public final class PopularSubredditsTest {
         return popular.pick(this::send, ORIGIN, HEADERS);
     }
 
-    /** Prepares empty pages for the starting points that have no reply yet. */
-    private void readTheRest() {
-        while (replies.size() < PopularSubreddits.STARTS.size()) replies.add(page());
-    }
-
     private static Http.Reply reply(int status, String body) {
         return new Http.Reply(status, body.getBytes(StandardCharsets.UTF_8), Collections.emptyMap());
     }
@@ -88,20 +83,11 @@ public final class PopularSubredditsTest {
         return Math.round(start * (LISTED - 100) / 44f);
     }
 
-    private static String withId(String subreddit, String id) {
-        return subreddit.replace("\"display_name\"", "\"id\":\"" + id + "\",\"display_name\"");
-    }
-
     /** What Reddit answers for each URL when the starting points in {@code gone} left the list: for those, the first page. */
     private static Map<String, Http.Reply> list(Set<Integer> gone) {
         String[] listed = new String[LISTED];
         for (int i = 0; i < LISTED; i++) listed[i] = subreddit("r" + i, "public", "false");
-        listed[0] = withId(listed[0], PopularSubreddits.TOP.get(0));
-        for (int start = 1; start < PopularSubreddits.STARTS.size(); start++) {
-            if (gone.contains(start)) continue;
-            int at = rank(start) - 1;
-            listed[at] = withId(listed[at], PopularSubreddits.STARTS.get(start));
-        }
+        listed[0] = listed[0].replace("\"display_name\"", "\"id\":\"" + PopularSubreddits.TOP.get(0) + "\",\"display_name\"");
         Map<String, Http.Reply> answers = new HashMap<>();
         for (int start = 0; start < PopularSubreddits.STARTS.size(); start++) {
             int from = gone.contains(start) ? 0 : rank(start);
@@ -157,7 +143,7 @@ public final class PopularSubredditsTest {
         replies.add(page(subreddit("adult", "public", "true"), subreddit("unknown", "public", "null"),
                 subreddit("closed", "private", "false"), subreddit("limited", "restricted", "false"),
                 subreddit("old", "archived", "false"), subreddit("../x", "public", "false"), subreddit("good", "public", "false")));
-        readTheRest();
+        for (int i = 0; i < PopularSubreddits.MAX_PAGES; i++) replies.add(page());
         assertEquals("good", pick());
         assertNull(pick());
     }
@@ -171,8 +157,7 @@ public final class PopularSubredditsTest {
     /** Sync asks again as long as it filters the pick out: a list it filters out whole must end. */
     @Test
     public void endsOnceEveryNameHasComeAndThenStartsOver() throws IOException {
-        replies.add(names("one", "two", "three"));
-        readTheRest();
+        for (int i = 0; i < PopularSubreddits.STARTS.size(); i++) replies.add(names("name" + i));
         String last = null;
         for (int round = 0; round < 20; round++) {
             Set<String> picked = new HashSet<>();
@@ -180,7 +165,7 @@ public final class PopularSubredditsTest {
                 assertTrue(picked.add(pick));
                 assertNotEquals(last, pick);
             }
-            assertEquals(3, picked.size());
+            assertEquals(PopularSubreddits.STARTS.size(), picked.size());
         }
         assertEquals(PopularSubreddits.STARTS.size(), asked.size());
     }

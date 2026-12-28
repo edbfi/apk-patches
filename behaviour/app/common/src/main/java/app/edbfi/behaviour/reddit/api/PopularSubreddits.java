@@ -31,8 +31,8 @@ public final class PopularSubreddits {
     private static final int MAX_BYTES = 8 * 1024 * 1024;
     /**
      * Where to start reading: at the top, then behind each of these subreddits (IDs without {@code t5_}), every 98th of
-     * the 4,411 the list had in December 2026, so that these 45 pages of 100 cover it, each sharing two names with the
-     * next. The list seems to change little: a sample of a third of it had none founded after February 2024. Where it
+     * the 4,411 the list had in December 2026, so that these 45 pages of 100 cover it, sharing two or three names with
+     * the next. The list seems to change little: a sample of a third of it had none founded after February 2024. Where it
      * does change, some subreddits come more often or not at all.
      */
     static final List<String> STARTS = Collections.unmodifiableList(Arrays.asList((" "
@@ -64,8 +64,8 @@ public final class PopularSubreddits {
 
     /**
      * A public subreddit not marked as over 18, requested from {@code origin}, the one the app sends its token to, with
-     * {@code headers}, the token and Reddit's User-Agent among them. No name comes twice until each has come once. Then
-     * it returns null, once, and starts over: Sync asks again for as long as it gets a subreddit the user filters out,
+     * {@code headers}, the token and Reddit's User-Agent among them. No name comes twice until each has come once, or
+     * until {@link #MAX_PAGES} pages in a row bring no new one. Then it returns null, once, and starts over: Sync asks again for as long as it gets a subreddit the user filters out,
      * and this ends that. Throws when Reddit gave no names to pick from.
      */
     public synchronized String pick(Http.Transport transport, String origin, Map<String, String> headers) throws IOException {
