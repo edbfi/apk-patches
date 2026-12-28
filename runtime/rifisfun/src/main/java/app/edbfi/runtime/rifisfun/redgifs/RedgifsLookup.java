@@ -70,8 +70,8 @@ public final class RedgifsLookup {
     }
 
     /**
-     * Whether the player's gif has sound, by Redgifs' reply: rif then waits for a tap before it plays, as it does for a
-     * Reddit video. False while there is no gif yet, and for one restored after rif's process ended.
+     * Whether the player's gif has sound, by Redgifs' reply: by default rif then waits for a tap before it plays, as it
+     * does for a Reddit video. False while there is no gif yet, and for one restored after rif's process ended.
      */
     public static boolean hasSound(RedgifsItem gif) {
         return gif != null && SOUND.has(gif.getId());

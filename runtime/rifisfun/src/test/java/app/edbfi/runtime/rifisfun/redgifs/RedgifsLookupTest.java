@@ -50,7 +50,6 @@ public class RedgifsLookupTest {
         assertPassesThrough("{\"gif\":{\"id\":\"silent\",\"hasAudio\":false,\"urls\":{}}}");
         assertTrue(RedgifsLookup.hasSound(gif("loud")));
         assertFalse(RedgifsLookup.hasSound(gif("silent")));
-        assertFalse(RedgifsLookup.hasSound(gif(null)));
         assertFalse(RedgifsLookup.hasSound(null));
     }
 

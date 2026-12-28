@@ -19,11 +19,15 @@ public final class RedgifsSound {
     private final Set<String> withSound = new LinkedHashSet<>();
 
     /** Learns from one reply whether its gif has sound. Throws for a reply without a gif. */
-    public synchronized void learn(byte[] reply) throws JSONException {
+    public void learn(byte[] reply) throws JSONException {
         JSONObject gif = new JSONObject(new String(reply, StandardCharsets.UTF_8)).getJSONObject("gif");
-        String id = gif.getString("id");
+        // Parsed before the lock, which the main thread may wait for.
+        learn(gif.getString("id"), gif.optBoolean("hasAudio"));
+    }
+
+    private synchronized void learn(String id, boolean hasSound) {
         withSound.remove(id);
-        if (!gif.optBoolean("hasAudio")) return;
+        if (!hasSound) return;
         withSound.add(id);
         if (withSound.size() > MAX_GIFS) withSound.remove(withSound.iterator().next());
     }
