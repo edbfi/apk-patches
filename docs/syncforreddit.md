@@ -107,5 +107,5 @@ patch also fixes images, emotes and GIFs in comments and posts that stayed blank
 - **Paint user needs a connection.** Sync loads the user's Reddit profile before it saves the color, and shows "Error adding paint" when the profile doesn't load.
 - **Translate can't detect the language, and Extract text doesn't work, without Google Play services.** They run ML Kit modules that Play services supplies. Translate then says so and opens **Translate from** to choose the language; Extract text says so and closes.
 - **Translate spins the first time for each language.** Sync downloads that language's translation model, about 30 MB, over Wi-Fi only. Closing the sheet doesn't stop it: the translation appears once the model has downloaded.
-- **Random NSFW fails.** Reddit retired it along with Random. **Fix Random** only picks subreddits that aren't marked as NSFW.
+- **Random NSFW fails.** Reddit retired it along with Random. **Fix Random** doesn't replace it, and only picks subreddits that aren't marked as NSFW: for most that are, Reddit sends these apps only a post of its own, “Go to Reddit to view mature content”, even to an account with NSFW content turned on.
 - **Links to subreddits and users on np.reddit.com or new.reddit.com don't open in Sync's own screens.** Sync knows them only on reddit.com, www, m and old. Change the link to `www.reddit.com`.

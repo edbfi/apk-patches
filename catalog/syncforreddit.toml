@@ -303,7 +303,9 @@ doesn't stop it: the translation appears once the model has downloaded."""
 
 [[known_issue]]
 symptom = "Random NSFW fails."
-cause = "Reddit retired it along with Random. **Fix Random** only picks subreddits that aren't marked as NSFW."
+cause = """Reddit retired it along with Random. **Fix Random** doesn't replace it, and only picks subreddits \
+that aren't marked as NSFW: for most that are, Reddit sends these apps only a post of its own, “Go to Reddit to view \
+mature content”, even to an account with NSFW content turned on."""
 
 [[known_issue]]
 symptom = "Links to subreddits and users on np.reddit.com or new.reddit.com don't open in Sync's own screens."
