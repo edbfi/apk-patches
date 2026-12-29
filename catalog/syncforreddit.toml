@@ -113,7 +113,7 @@ reseam_id = "app.edbfi.patches.syncforreddit.media.redgifs.fixRedgifs"
 id = "subredditlinks"
 area = "links"
 name = "Fix subreddit and user links"
-description = "Opens links to subreddits, users and multireddits with a question mark after the name, as shared links have."
+description = "Opens links to subreddits, users and multireddits in Sync's own screens when they are on np.reddit.com or new.reddit.com, start with http://, or have a question mark after the name, as shared links do."
 default = true
 reseam_id = "app.edbfi.patches.syncforreddit.links.subredditlinks.fixSubredditLinks"
 
@@ -308,5 +308,6 @@ aren't marked as NSFW: for most that are, Reddit sends these apps only a post of
 mature content”, even to an account with NSFW content turned on."""
 
 [[known_issue]]
-symptom = "Links to subreddits and users on np.reddit.com or new.reddit.com don't open in Sync's own screens."
-cause = "Sync knows them only on reddit.com, www, m and old. Change the link to `www.reddit.com`."
+symptom = "Links to new.reddit.com in other apps don't open in Sync."
+cause = """Sync tells Android which addresses it opens, and new.reddit.com isn't one of them. Such links open when \
+tapped inside Sync."""
