@@ -228,6 +228,9 @@ public final class SyncMembers {
     /** "Inline image previews": small previews in comments and text posts. */
     public static final AppField INLINE_PREVIEWS = new AppField(SETTINGS + "->inlineImagePreviews:Z");
 
+    /** "Hide NSFW posts". */
+    public static final AppField HIDES_NSFW = new AppField(SETTINGS + "->nsfw:Z");
+
     // Screens
 
     /**
@@ -237,6 +240,17 @@ public final class SyncMembers {
      */
     public static final AppMethod SHOWS_ADS =
             AppMethod.from("SyncIapHelper.java", "Ll9/a;->b(Landroid/content/Context;)Z", "ADS ENABLED ID: ");
+
+    /**
+     * What shows the Random NSFW action: the check whether the actions sheet has an action, given its number, and the
+     * sheet's menu, whose "Action visibility" turns each on and off. Both leave it out while {@link #HIDES_NSFW} is on,
+     * which they read once, for this alone.
+     */
+    public static final List<AppMethod> RANDOM_NSFW_ACTION = Collections.unmodifiableList(Arrays.asList(
+            AppMethod.from("ActionsManager.java", "Lt7/b;->f(I)Z", "Unknown action"),
+            AppMethod.from("ActionsBottomSheetFragment.java",
+                    "Lcom/laurencedawson/reddit_sync/ui/fragment_dialogs/bottom/ActionsBottomSheetFragment;->showMore(Landroid/view/View;)V",
+                    "Action visibility", "Random nsfw")));
 
     /** Opens the link that started Sync, or the home feed, and shows the Sync for Lemmy sheet on a fresh start. */
     public static final AppMethod START =

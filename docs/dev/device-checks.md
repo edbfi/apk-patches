@@ -283,8 +283,11 @@ Run logged out too, on a fresh install, and **logged in**. Repeat with only Fix 
 - In Sync, filter subreddits until a pick is filtered, for the button and for a link. It picks again and opens another.
 - Block the connection and restart the app. On the guest, use an `ip rule` for the app's UID, as airplane mode leaves its
   network up. Both apps show their usual error. Connected again, Random works.
-- `randnsfw` in rif, and **Random NSFW** and links to `/r/randnsfw` and `/r/random_nsfw` in Sync, still fail, without a
-  pick in the log.
+- `randnsfw` in rif, and links to `/r/randnsfw` and `/r/random_nsfw` in Sync, still fail, without a pick in the log.
+- In Sync without Fix Random, turn **Hide NSFW posts** off and **Random nsfw** on, under **Action visibility** in the
+  actions sheet's menu, then update to the patched app. With **Hide NSFW posts** off and on, neither the sheet nor that
+  list has it, also after **Reset order**. The entries around it, **Random** and **Recently viewed**, each turn their own
+  action on and off, and `actions_random_nsfw` stays true in the app's preferences.
 
 ### `MarkdownLinks` · rif · proxy
 

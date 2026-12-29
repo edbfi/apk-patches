@@ -22,7 +22,7 @@ Patches for Sync for Reddit, package `com.laurencedawson.reddit_sync`, for use w
 | Fix media links | Opens reddit.com/media links and Reddit's video player links as the image or video they show. | On |
 | Fix Other discussions | Fixes "Other discussions" failing to load, by searching Reddit for the link instead. | On |
 | Fix post thumbnails | Fixes post thumbnails not loading. | On |
-| Fix Random | Fixes Random and links to r/random failing to load, by opening a random popular subreddit. Reddit retired its own random pick. | On |
+| Fix Random | Fixes Random and links to r/random failing to load, by opening a random popular subreddit, and removes Random NSFW. Reddit retired both. | On |
 | Fix Redgifs | Fixes Redgifs videos not loading, Enhanced autoplay's included. | On |
 | Fix subreddit and user links | Opens links to subreddits, users and multireddits with a question mark after the name, as shared links have. | On |
 | Fix Tenor previews | Fixes previews of Tenor links in comments and posts staying blank. | On |
@@ -107,5 +107,5 @@ patch also fixes images, emotes and GIFs in comments and posts that stayed blank
 - **Paint user needs a connection.** Sync loads the user's Reddit profile before it saves the color, and shows "Error adding paint" when the profile doesn't load.
 - **Translate can't detect the language, and Extract text doesn't work, without Google Play services.** They run ML Kit modules that Play services supplies. Translate then says so and opens **Translate from** to choose the language; Extract text says so and closes.
 - **Translate spins the first time for each language.** Sync downloads that language's translation model, about 30 MB, over Wi-Fi only. Closing the sheet doesn't stop it: the translation appears once the model has downloaded.
-- **Random NSFW fails.** Reddit retired it along with Random. **Fix Random** doesn't replace it, and only picks subreddits that aren't marked as NSFW: for most that are, Reddit sends these apps only a post of its own, “Go to Reddit to view mature content”, even to an account with NSFW content turned on.
+- **Links to r/randnsfw and r/random&#95;nsfw fail.** Reddit retired its random NSFW pick. **Fix Random** doesn't replace it, and only picks subreddits that aren't marked as NSFW: for most that are, Reddit sends these apps only a post of its own, “Go to Reddit to view mature content”, even to an account with NSFW content turned on.
 - **Links to subreddits and users on np.reddit.com or new.reddit.com don't open in Sync's own screens.** Sync knows them only on reddit.com, www, m and old. Change the link to `www.reddit.com`.

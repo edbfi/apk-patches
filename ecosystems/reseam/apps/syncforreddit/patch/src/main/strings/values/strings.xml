@@ -23,7 +23,7 @@
     <string name="thumbnails">Fix post thumbnails</string>
     <string name="thumbnails_description">Fixes post thumbnails not loading.</string>
     <string name="random">Fix Random</string>
-    <string name="random_description">Fixes Random and links to r/random failing to load, by opening a random popular subreddit. Reddit retired its own random pick.</string>
+    <string name="random_description">Fixes Random and links to r/random failing to load, by opening a random popular subreddit, and removes Random NSFW. Reddit retired both.</string>
     <string name="redgifs">Fix Redgifs</string>
     <string name="redgifs_description">Fixes Redgifs videos not loading, Enhanced autoplay\'s included.</string>
     <string name="subredditlinks">Fix subreddit and user links</string>
