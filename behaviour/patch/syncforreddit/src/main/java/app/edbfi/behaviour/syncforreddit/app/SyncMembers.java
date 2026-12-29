@@ -140,6 +140,19 @@ public final class SyncMembers {
             AppMethod.from("LinkTypeHelper.java", "Ly7/c;->B(Ljava/lang/String;)Z", "about/rules");
 
     /**
+     * The checks for a link to a subreddit, a user and a multireddit, then what reads each one's name out of the link.
+     * All take the link as their only parameter. The readers also get names alone, of Sync's own feeds too, such as
+     * {@code subs-search######cats}.
+     */
+    public static final List<AppMethod> NAMED_LINKS = Collections.unmodifiableList(Arrays.asList(
+            IS_SUBREDDIT,
+            AppMethod.from("LinkTypeHelper.java", "Ly7/c;->F(Ljava/lang/String;)Z", "comments", "/u/"),
+            AppMethod.from("LinkTypeHelper.java", "Ly7/c;->n(Ljava/lang/String;)Z"),
+            SUBREDDIT_NAME,
+            AppMethod.from("LinkHandler.java", "Ly7/a;->s(Ljava/lang/String;)Ljava/lang/String;", "reddit.com/user/", "/u/"),
+            AppMethod.from("LinkHandler.java", "Ly7/a;->i(Ljava/lang/String;)Ljava/lang/String;", "/user/", "/u/")));
+
+    /**
      * Sync's own test for a Gfycat link: a host ending in gfycat.com, other than the site's homepage. It is what sends
      * a link to Gfycat's dead hosts and the developer's dead image server.
      */
