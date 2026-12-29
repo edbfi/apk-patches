@@ -24,7 +24,7 @@ Patches for Sync for Reddit, package `com.laurencedawson.reddit_sync`, for use w
 | Fix post thumbnails | Fixes post thumbnails not loading. | On |
 | Fix Random | Fixes Random and links to r/random failing to load, by opening a random popular subreddit, and removes Random NSFW. Reddit retired both. | On |
 | Fix Redgifs | Fixes Redgifs videos not loading, Enhanced autoplay's included. | On |
-| Fix subreddit and user links | Opens links to subreddits, users and multireddits in Sync's own screens when they have a question mark after the name, as shared links do, start with http&#58;// or are on np.reddit.com or new.reddit.com. | On |
+| Fix subreddit and user links | Opens links to subreddits, users and multireddits in Sync's own screens when they are on np.reddit.com or new.reddit.com, start with http&#58;//, or have a question mark after the name, as shared links do. | On |
 | Fix Tenor previews | Fixes previews of Tenor links in comments and posts staying blank. | On |
 | Fix video downloads | Fixes downloaded Reddit videos having only audio. | On |
 | Fix View more comments | Fixes "View more" not loading further comments. | On |
@@ -108,3 +108,4 @@ patch also fixes images, emotes and GIFs in comments and posts that stayed blank
 - **Translate can't detect the language, and Extract text doesn't work, without Google Play services.** They run ML Kit modules that Play services supplies. Translate then says so and opens **Translate from** to choose the language; Extract text says so and closes.
 - **Translate spins the first time for each language.** Sync downloads that language's translation model, about 30 MB, over Wi-Fi only. Closing the sheet doesn't stop it: the translation appears once the model has downloaded.
 - **Links to r/randnsfw and r/random&#95;nsfw fail.** Reddit retired its random NSFW pick. **Fix Random** doesn't replace it, and only picks subreddits that aren't marked as NSFW: for most that are, Reddit sends these apps only a post of its own, “Go to Reddit to view mature content”, even to an account with NSFW content turned on.
+- **Links to new.reddit.com in other apps don't open in Sync.** Sync tells Android which addresses it opens, and new.reddit.com isn't one of them. Such links open when tapped inside Sync.
