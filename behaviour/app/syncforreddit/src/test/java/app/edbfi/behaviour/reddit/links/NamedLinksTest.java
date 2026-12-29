@@ -17,17 +17,16 @@ public class NamedLinksTest {
     }
 
     @Test
-    public void readsRedditsOtherAddressesAsWww() {
-        for (String host : new String[] {"np", "old", "new", "sh", "i", "amp", "de", "pt-br", "NP"}) {
-            assertEquals(host, "https://www.reddit.com/r/pics/", NamedLinks.plain("https://" + host + ".reddit.com/r/pics/"));
+    public void readsRedditsAddressesAsHttpsWww() {
+        for (String host : new String[] {"", "www.", "m.", "np.", "old.", "new.", "sh.", "i.", "amp.", "de.", "pt-br.", "NP."}) {
+            assertEquals(host, "https://www.reddit.com/r/pics/", NamedLinks.plain("http://" + host + "reddit.com/r/pics/"));
         }
-        assertEquals("https://www.reddit.com/r/pics", NamedLinks.plain("http://np.reddit.com/r/pics?a=b|c"));
+        assertEquals("https://www.reddit.com/r/pics", NamedLinks.plain("https://np.reddit.com/r/pics?a=b|c"));
     }
 
     @Test
     public void keepsOtherLinksAndSyncsOwnNames() {
-        for (String link : new String[] {"https://www.reddit.com/r/pics/", "https://reddit.com/r/pics", "https://m.reddit.com/r/pics",
-                "https://oauth.reddit.com/r/pics", "https://preview.reddit.com/r/pics",
+        for (String link : new String[] {"/r/pics", "https://oauth.reddit.com/r/pics", "https://preview.reddit.com/r/pics",
                 "https://np.notreddit.com/r/pics", "https://np.reddit.com.example.org/r/pics",
                 "https://example.org/np.reddit.com/r/pics", "pics", "", "np.reddit.com", "subs-search######cats",
                 "subs-search######r/pics?", "subs-search######https://np.reddit.com/r/pics", "user###Overview###spez###null"}) {

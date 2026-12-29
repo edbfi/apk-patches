@@ -251,7 +251,8 @@ and not.
 - `/user/<name>/?utm_source=share` and `/user/<name>/m/<multireddit>/?utm_source=share` open the profile and the
   multireddit. The relative link `/u/<name>?a=b` opens the profile.
 - On `np.reddit.com` and `new.reddit.com`, r/pics and `/user/<name>`, with and without a query, and `/r/random` on `np.`
-  open the same way. So does r/pics on `sh.`, `de.`, `pt-br.`, `www.`, `old.` and `m.`, and over `http://` on `np.`.
+  open the same way. So does r/pics on `sh.`, `de.`, `pt-br.`, `www.`, `old.` and `m.`, and over `http://` on
+  reddit.com, `www.`, `m.`, `old.` and `np.`.
   A post on `np.` opens with Sync's note about a read-only version, on `new.` without. From outside the app, Android
   itself offers Sync only `reddit.com`, `www.`, `m.`, `old.`, `np.` and `amp.`: name `.ui.activities.IntentActivity` for
   the others.

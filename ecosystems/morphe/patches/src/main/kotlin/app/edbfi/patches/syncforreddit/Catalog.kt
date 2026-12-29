@@ -92,7 +92,7 @@ internal object Catalog {
     val SUBREDDITLINKS =
         CatalogPatch(
             name = "Fix subreddit and user links",
-            description = "Opens links to subreddits, users and multireddits in Sync's own screens when they have a question mark after the name, as shared links do, or are on np.reddit.com or new.reddit.com.",
+            description = "Opens links to subreddits, users and multireddits in Sync's own screens when they have a question mark after the name, as shared links do, start with http:// or are on np.reddit.com or new.reddit.com.",
             default = true,
         )
 

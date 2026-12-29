@@ -24,7 +24,7 @@ Patches for Sync for Reddit, package `com.laurencedawson.reddit_sync`, for use w
 | Fix post thumbnails | Fixes post thumbnails not loading. | On |
 | Fix Random | Fixes Random and links to r/random failing to load, by opening a random popular subreddit, and removes Random NSFW. Reddit retired both. | On |
 | Fix Redgifs | Fixes Redgifs videos not loading, Enhanced autoplay's included. | On |
-| Fix subreddit and user links | Opens links to subreddits, users and multireddits in Sync's own screens when they have a question mark after the name, as shared links do, or are on np.reddit.com or new.reddit.com. | On |
+| Fix subreddit and user links | Opens links to subreddits, users and multireddits in Sync's own screens when they have a question mark after the name, as shared links do, start with http&#58;// or are on np.reddit.com or new.reddit.com. | On |
 | Fix Tenor previews | Fixes previews of Tenor links in comments and posts staying blank. | On |
 | Fix video downloads | Fixes downloaded Reddit videos having only audio. | On |
 | Fix View more comments | Fixes "View more" not loading further comments. | On |

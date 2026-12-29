@@ -13,14 +13,15 @@ import java.util.regex.Pattern;
  */
 public final class NamedLinks {
     /**
-     * Reddit's other addresses for the same pages: old, new, i, amp, and two letters with or without a region, which
-     * are np, sh and languages such as de or pt-br. Not its other hosts, such as oauth or preview.
+     * Reddit's addresses for the same pages: reddit.com, www, m, old, new, i, amp, and two letters with or without a
+     * region, which are np, sh and languages such as de or pt-br. Not its other hosts, such as oauth or preview.
      */
-    private static final Pattern SAME_SITE = Pattern.compile("(old|new|i|amp|[a-z]{2}(-[a-z]{2})?)\\.reddit\\.com");
+    private static final Pattern SAME_SITE =
+            Pattern.compile("((www|m|old|new|i|amp|[a-z]{2}(-[a-z]{2})?)\\.)?reddit\\.com");
 
     private NamedLinks() {}
 
-    /** The link up to its query or fragment, on https://www.reddit.com if on another of Reddit's addresses. */
+    /** The link up to its query or fragment, on https://www.reddit.com if on any of Reddit's addresses for it. */
     public static String plain(String link) {
         String stripped = strip(link);
         URI uri = RedditHost.parse(stripped);

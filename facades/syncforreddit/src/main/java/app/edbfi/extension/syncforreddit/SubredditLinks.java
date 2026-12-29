@@ -4,7 +4,7 @@ package app.edbfi.extension.syncforreddit;
 import app.edbfi.behaviour.reddit.links.NamedLinks;
 import app.reseam.runtime.Export;
 
-/** Links to subreddits, users and multireddits with a query or fragment, or on another of Reddit's addresses. */
+/** Links to subreddits, users and multireddits with a query or fragment, over http, or on another of Reddit's addresses. */
 public final class SubredditLinks {
     private SubredditLinks() {}
 
