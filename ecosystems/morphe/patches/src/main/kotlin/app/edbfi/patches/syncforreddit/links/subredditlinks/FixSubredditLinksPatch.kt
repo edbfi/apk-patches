@@ -10,7 +10,10 @@ import app.edbfi.patches.syncforreddit.SYNC_FOR_REDDIT
 import app.edbfi.patches.syncforreddit.extensionPatch
 import app.edbfi.patches.syncforreddit.facade
 
-/** Sync's checks and what reads the names see such a link without its query. Every other check still gets all of it. */
+/**
+ * Sync's checks and what reads the names see such a link without its query and on www.reddit.com. Every other check still
+ * gets it whole.
+ */
 @Suppress("unused")
 val fixSubredditLinksPatch =
     catalogPatch(Catalog.SUBREDDITLINKS) {
@@ -18,7 +21,7 @@ val fixSubredditLinksPatch =
         dependsOn(extensionPatch)
 
         execute {
-            val withoutQuery = facade("SubredditLinks").method("withoutQuery")
-            SyncMembers.NAMED_LINKS.forEach { it.mutable().pass(0, "p0", withoutQuery) }
+            val plain = facade("SubredditLinks").method("plain")
+            SyncMembers.NAMED_LINKS.forEach { it.mutable().pass(0, "p0", plain) }
         }
     }

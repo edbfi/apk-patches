@@ -27,7 +27,7 @@
     <string name="redgifs">Fix Redgifs</string>
     <string name="redgifs_description">Fixes Redgifs videos not loading, Enhanced autoplay\'s included.</string>
     <string name="subredditlinks">Fix subreddit and user links</string>
-    <string name="subredditlinks_description">Opens links to subreddits, users and multireddits with a question mark after the name, as shared links have.</string>
+    <string name="subredditlinks_description">Opens links to subreddits, users and multireddits in Sync\'s own screens when they have a question mark after the name, as shared links do, or are on np.reddit.com or new.reddit.com.</string>
     <string name="tenor">Fix Tenor previews</string>
     <string name="tenor_description">Fixes previews of Tenor links in comments and posts staying blank.</string>
     <string name="videodownloads">Fix video downloads</string>

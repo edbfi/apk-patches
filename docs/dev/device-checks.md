@@ -241,7 +241,7 @@ Open a Redgifs video with sound and one without in each autoplay setting, and co
 - Open a share link to a wiki page and press Home before the reply. Sync doesn't crash.
 - Offline, expect a failure toast, then rif's browser. Leave rif mid-resolution. Returning opens the post.
 
-### `LinkQueries` · Sync · proxy
+### `NamedLinks` · Sync · proxy
 
 Logged in and logged out, open each link from an injected comment, a self post and outside the app, with Sync running
 and not.
@@ -250,6 +250,11 @@ and not.
   usual sort, as does the relative link `/r/pics?a=/b`. `/r/random/?utm_source=share` opens a random subreddit.
 - `/user/<name>/?utm_source=share` and `/user/<name>/m/<multireddit>/?utm_source=share` open the profile and the
   multireddit. The relative link `/u/<name>?a=b` opens the profile.
+- On `np.reddit.com` and `new.reddit.com`, r/pics and `/user/<name>`, with and without a query, and `/r/random` on `np.`
+  open the same way. So does r/pics on `sh.`, `de.`, `pt-br.`, `www.`, `old.` and `m.`, and over `http://` on `np.`.
+  A post on `np.` opens with Sync's note about a read-only version, on `new.` without. From outside the app, Android
+  itself offers Sync only `reddit.com`, `www.`, `m.`, `old.`, `np.` and `amp.`: name `.ui.activities.IntentActivity` for
+  the others.
 - With a query too, a post, a comment, `/s/`, `/r/pics/wiki/index`, `/r/pics/search?q=cat`, `/message/compose`,
   `/r/pics/duplicates/<id>/` and `/r/pics/about/rules` open as they do without the patch.
 - Search subreddits for `cats` and for `what?` from the subreddit list, and open the full results. Search for posts in a

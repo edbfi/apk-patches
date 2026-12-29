@@ -13,9 +13,10 @@ val fixSubredditLinks = patch(SyncPatchStrings.subredditlinks) {
     description(SyncPatchStrings.subredditlinksDescription)
     compatibleWith(syncForReddit)
     execute {
-        // Sync's checks and what reads the names see such a link without its query. Every other check still gets all of it.
+        // Sync's checks and what reads the names see such a link without its query and on www.reddit.com. Every other
+        // check still gets it whole.
         SyncMembers.NAMED_LINKS.forEach { link ->
-            link.target().before { param(0).assign(SubredditLinks.withoutQuery(param(0))) }
+            link.target().before { param(0).assign(SubredditLinks.plain(param(0))) }
         }
     }
 }
