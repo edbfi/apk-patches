@@ -76,5 +76,5 @@ the playlist can't be read, such a video plays once instead, until rif restarts 
 - **Imgur uploads fail.** The app uploads through a RapidAPI proxy of Imgur's API that no longer accepts its key ("You are not subscribed to this API").
 - **Some YouTube videos cannot play in rif.** The video must be available and allow embedding.
 - **Synccit, new post notifications and downloadable themes are gone.** They need servers that no longer answer: synccit.com, and rif's rifnotifier.talklittle.com and redditthemes.com, so Enable golden platinum hides their settings, menu items and theme list.
-- **r/randnsfw doesn't load.** Reddit retired it along with r/random. **Fix Random** only picks subreddits that aren't marked as NSFW.
+- **r/randnsfw doesn't load.** Reddit retired it along with r/random. **Fix Random** doesn't replace it, and only picks subreddits that aren't marked as NSFW: for most that are, Reddit sends these apps only a post of its own, “Go to Reddit to view mature content”, even to an account with NSFW content turned on.
 - **A home screen widget of r/random doesn't load.** Widgets load their posts in a way of their own, which **Fix Random** doesn't change.
