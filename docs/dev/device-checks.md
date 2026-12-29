@@ -252,10 +252,9 @@ and not.
   multireddit. The relative link `/u/<name>?a=b` opens the profile.
 - On `np.reddit.com` and `new.reddit.com`, r/pics and `/user/<name>`, with and without a query, and `/r/random` on `np.`
   open the same way. So does r/pics on `sh.`, `de.`, `pt-br.`, `www.`, `old.` and `m.`, and over `http://` on
-  reddit.com, `www.`, `m.`, `old.` and `np.`.
-  A post on `np.` opens with Sync's note about a read-only version, on `new.` without. From outside the app, Android
-  itself offers Sync only `reddit.com`, `www.`, `m.`, `old.`, `np.` and `amp.`: name `.ui.activities.IntentActivity` for
-  the others.
+  reddit.com, `www.`, `m.`, `old.` and `np.`. A post on `np.` opens with Sync's note about a read-only version, on `new.`
+  without. From outside the app, Android itself offers Sync only `reddit.com`, `www.`, `m.`, `old.`, `np.` and `amp.`:
+  name `.ui.activities.IntentActivity` for the others.
 - With a query too, a post, a comment, `/s/`, `/r/pics/wiki/index`, `/r/pics/search?q=cat`, `/message/compose`,
   `/r/pics/duplicates/<id>/` and `/r/pics/about/rules` open as they do without the patch.
 - Search subreddits for `cats` and for `what?` from the subreddit list, and open the full results. Search for posts in a

@@ -11,8 +11,8 @@ import app.edbfi.patches.syncforreddit.extensionPatch
 import app.edbfi.patches.syncforreddit.facade
 
 /**
- * Sync's checks and what reads the names see such a link without its query and on www.reddit.com. Every other check still
- * gets it whole.
+ * Sync's checks and what reads the names see such a link without its query and on https://www.reddit.com. Every
+ * other check still gets it whole.
  */
 @Suppress("unused")
 val fixSubredditLinksPatch =
