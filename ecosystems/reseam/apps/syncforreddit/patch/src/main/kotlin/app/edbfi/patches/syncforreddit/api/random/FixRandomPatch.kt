@@ -11,6 +11,7 @@ import app.edbfi.patches.syncforreddit.volley
 import app.reseam.patch.Type
 import app.reseam.patch.after
 import app.reseam.patch.before
+import app.reseam.patch.dex.Opcode
 import app.reseam.patch.patch
 import app.reseam.patch.points
 import app.reseam.patch.redirectTo
@@ -51,9 +52,10 @@ private fun openRandomLinks() {
         .single().redirectTo(RandomFeed.isFeed)
 }
 
-/** Reddit's random NSFW feed is gone for good, so its action goes as while "Hide NSFW posts" is on. */
+/** Hides the Random NSFW action and its toggle as Sync does while "Hide NSFW posts" is on: Reddit retired the feed. */
 private fun removeRandomNsfw() = SyncMembers.RANDOM_NSFW_ACTION.forEach { method ->
     method.target().points("Read Hide NSFW posts") {
+        opcode(Opcode.IGET_BOOLEAN)
         field { owner(SyncMembers.HIDES_NSFW.owner); name(SyncMembers.HIDES_NSFW.name); type(SyncMembers.HIDES_NSFW.type) }
     }.single().captureAs("hidden", Type.Boolean).after { capture("hidden").assign(bool(true)) }
 }

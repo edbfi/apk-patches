@@ -284,10 +284,10 @@ Run logged out too, on a fresh install, and **logged in**. Repeat with only Fix 
 - Block the connection and restart the app. On the guest, use an `ip rule` for the app's UID, as airplane mode leaves its
   network up. Both apps show their usual error. Connected again, Random works.
 - `randnsfw` in rif, and links to `/r/randnsfw` and `/r/random_nsfw` in Sync, still fail, without a pick in the log.
-- In Sync, set `actions_random_nsfw` to true in the app's preferences and restart, with **Hide NSFW posts** off and on.
-  The actions sheet has no **Random NSFW**, nor has **Action visibility** in its menu, also after **Reset order**. The
-  entries around it, **Random** and **Recently viewed**, each turn their own action on and off, and the preference
-  stays true.
+- In Sync without Fix Random, turn **Random nsfw** on under **Action visibility** in the actions sheet's menu, then
+  update to the patched app. With **Hide NSFW posts** off and on, neither the sheet nor that list has it, also after
+  **Reset order**. The entries around it, **Random** and **Recently viewed**, each turn their own action on and off, and
+  `actions_random_nsfw` stays true in the app's preferences.
 
 ### `MarkdownLinks` · rif · proxy
 

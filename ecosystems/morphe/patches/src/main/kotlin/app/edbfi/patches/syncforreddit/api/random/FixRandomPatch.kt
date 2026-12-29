@@ -69,7 +69,7 @@ private fun openRandomLinks() {
     start.replace(check, "invoke-static { v${start.registers(check).single()} }, ${RANDOM["isFeed"]}")
 }
 
-/** Reddit's random NSFW feed is gone for good, so its action goes as while "Hide NSFW posts" is on. */
+/** Hides the Random NSFW action and its toggle as Sync does while "Hide NSFW posts" is on: Reddit retired the feed. */
 private fun removeRandomNsfw() = SyncMembers.RANDOM_NSFW_ACTION.forEach {
     val method = it.mutable()
     val read = method.only("read of Hide NSFW posts", fieldAccess(smali = SyncMembers.HIDES_NSFW.smali(), opcode = Opcode.IGET_BOOLEAN))
