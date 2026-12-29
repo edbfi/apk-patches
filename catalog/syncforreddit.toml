@@ -97,7 +97,7 @@ reseam_id = "app.edbfi.patches.syncforreddit.media.thumbnails.fixPostThumbnails"
 id = "random"
 area = "api"
 name = "Fix Random"
-description = "Fixes Random and links to r/random failing to load, by opening a random popular subreddit. Reddit retired its own random pick."
+description = "Fixes Random and links to r/random failing to load, by opening a random popular subreddit, and removes Random NSFW. Reddit retired both."
 default = true
 reseam_id = "app.edbfi.patches.syncforreddit.api.random.fixRandom"
 
@@ -302,9 +302,9 @@ cause = """Sync downloads that language's translation model, about 30 MB, over W
 doesn't stop it: the translation appears once the model has downloaded."""
 
 [[known_issue]]
-symptom = "Random NSFW fails."
-cause = """Reddit retired it along with Random. **Fix Random** doesn't replace it, and only picks subreddits \
-that aren't marked as NSFW: for most that are, Reddit sends these apps only a post of its own, “Go to Reddit to view \
+symptom = "Links to r/randnsfw and r/random_nsfw fail."
+cause = """Reddit retired its random NSFW pick. **Fix Random** doesn't replace it, and only picks subreddits that \
+aren't marked as NSFW: for most that are, Reddit sends these apps only a post of its own, “Go to Reddit to view \
 mature content”, even to an account with NSFW content turned on."""
 
 [[known_issue]]

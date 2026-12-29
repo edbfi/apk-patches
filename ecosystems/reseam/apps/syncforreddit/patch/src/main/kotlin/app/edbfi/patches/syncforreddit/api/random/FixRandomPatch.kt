@@ -8,6 +8,8 @@ import app.edbfi.patches.syncforreddit.SyncPatchStrings
 import app.edbfi.patches.syncforreddit.answerRequests
 import app.edbfi.patches.syncforreddit.syncForReddit
 import app.edbfi.patches.syncforreddit.volley
+import app.reseam.patch.Type
+import app.reseam.patch.after
 import app.reseam.patch.before
 import app.reseam.patch.patch
 import app.reseam.patch.points
@@ -22,6 +24,7 @@ val fixRandom = patch(SyncPatchStrings.random) {
         // Reddit retired the endpoint.
         answerRequests(RandomFeed.answer)
         openRandomLinks()
+        removeRandomNsfw()
     }
 }
 
@@ -46,4 +49,11 @@ private fun openRandomLinks() {
     // The link that starts Sync doesn't get there.
     SyncMembers.START.target().points("Check for a subreddit link") { calls(SyncMembers.IS_SUBREDDIT.target()) }
         .single().redirectTo(RandomFeed.isFeed)
+}
+
+/** Reddit's random NSFW feed is gone for good, so its action goes as while "Hide NSFW posts" is on. */
+private fun removeRandomNsfw() = SyncMembers.RANDOM_NSFW_ACTION.forEach { method ->
+    method.target().points("Read Hide NSFW posts") {
+        field { owner(SyncMembers.HIDES_NSFW.owner); name(SyncMembers.HIDES_NSFW.name); type(SyncMembers.HIDES_NSFW.type) }
+    }.single().captureAs("hidden", Type.Boolean).after { capture("hidden").assign(bool(true)) }
 }

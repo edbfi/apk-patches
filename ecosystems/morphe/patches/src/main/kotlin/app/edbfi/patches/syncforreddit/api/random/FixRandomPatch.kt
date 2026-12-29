@@ -16,6 +16,8 @@ import app.edbfi.patches.syncforreddit.SYNC_FOR_REDDIT
 import app.edbfi.patches.syncforreddit.answerRequests
 import app.edbfi.patches.syncforreddit.facade
 import app.edbfi.patches.syncforreddit.volleyPatch
+import app.morphe.patcher.fieldAccess
+import com.android.tools.smali.dexlib2.Opcode
 
 private val RANDOM = facade("RandomFeed")
 
@@ -28,6 +30,7 @@ val fixRandomPatch =
         execute {
             answerRequests("RandomFeed")
             openRandomLinks()
+            removeRandomNsfw()
         }
     }
 
@@ -64,4 +67,11 @@ private fun openRandomLinks() {
     val start = SyncMembers.START.mutable()
     val check = start.only("check for a subreddit link", callOf(SyncMembers.IS_SUBREDDIT))
     start.replace(check, "invoke-static { v${start.registers(check).single()} }, ${RANDOM["isFeed"]}")
+}
+
+/** Reddit's random NSFW feed is gone for good, so its action goes as while "Hide NSFW posts" is on. */
+private fun removeRandomNsfw() = SyncMembers.RANDOM_NSFW_ACTION.forEach {
+    val method = it.mutable()
+    val read = method.only("read of Hide NSFW posts", fieldAccess(smali = SyncMembers.HIDES_NSFW.smali(), opcode = Opcode.IGET_BOOLEAN))
+    method.replace(read, "const/4 v${method.registers(read).first()}, 0x1")
 }
