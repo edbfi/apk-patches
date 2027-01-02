@@ -2,7 +2,8 @@
 
 edbfi patches ships two editions, Morphe and Reseam. They share the catalog, app pages, behaviour, runtime, facades
 and release version. Each owns its matching, hooks and bundle.
-Follow [edbfi-ci](https://github.com/edbfi/edbfi-ci).
+For repository structure, README layout and shared CI, follow the current guidance in
+[edbfi-ci](https://github.com/edbfi/edbfi-ci).
 `CLAUDE.md` links to this file.
 
 ## Commands
